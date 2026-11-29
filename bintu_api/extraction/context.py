@@ -676,8 +676,18 @@ async def extract_context(
                     "source_url",
                     "final_url",
                     "content_sha256",
+                    "chunk_sha256",
+                    "content_fingerprint",
                     "extracted_at",
+                    "page_title",
+                    "page_title_source",
                     "page_context",
+                    "section_index",
+                    "chunk_strategy",
+                    "contains_code",
+                    "contains_table",
+                    "contains_links",
+                    "link_count",
                 )
                 for chunk in chunks:
                     for key in compact_stripped_keys:

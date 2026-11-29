@@ -145,5 +145,8 @@ def test_compact_chunks_true_strips_repeated_provenance_and_page_context():
         assert "final_url" not in chunk
         assert "content_sha256" not in chunk
         assert "extracted_at" not in chunk
+        assert "chunk_sha256" not in chunk
+        assert "content_fingerprint" not in chunk
+        assert "page_title" not in chunk
         assert "page_context" not in chunk
         assert chunk["chunk_id"].startswith("sha256:")

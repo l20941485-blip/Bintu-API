@@ -54,15 +54,24 @@ def test_compact_chunks_true_reduces_payload_and_keeps_identity():
 
     for full_chunk, compact_chunk in zip(full_ctx.chunks, compact_ctx.chunks, strict=True):
         assert compact_chunk["chunk_id"] == full_chunk["chunk_id"]
-        assert compact_chunk["chunk_sha256"] == full_chunk["chunk_sha256"]
         assert compact_chunk["text"] == full_chunk["text"]
 
         for stripped_key in (
             "source_url",
             "final_url",
             "content_sha256",
+            "chunk_sha256",
+            "content_fingerprint",
             "extracted_at",
+            "page_title",
+            "page_title_source",
             "page_context",
+            "section_index",
+            "chunk_strategy",
+            "contains_code",
+            "contains_table",
+            "contains_links",
+            "link_count",
         ):
             assert stripped_key not in compact_chunk
 
