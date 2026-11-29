@@ -81,4 +81,26 @@ def test_gateway_502_and_504_map_to_retryable_tool_errors():
     err_504 = _tool_error_for_extraction_exception(mcp_adapter.UpstreamHTTPError(504, "Gateway Timeout"))
     assert err_504.code == "upstream_timeout"
     assert err_504.retryable is True
-    assert err_504.retry_with == "retry_after_delay"
+    assert err_504.retry_with == "retry_later"
+
+
+def test_tool_errors_match_canonical_retry_policy():
+    from bintu_api.api import mcp_adapter
+    from bintu_api.errors.tool_errors import retry_policy_for_code
+    from bintu_api.mcp.protocol import _tool_error_for_extraction_exception
+
+    samples = [
+        mcp_adapter.UpstreamHTTPError(429, "Too Many Requests"),
+        mcp_adapter.UpstreamHTTPError(502, "Bad Gateway"),
+        mcp_adapter.UpstreamHTTPError(503, "Service Unavailable"),
+        mcp_adapter.UpstreamHTTPError(504, "Gateway Timeout"),
+        mcp_adapter.UpstreamHTTPError(403, "Forbidden"),
+        mcp_adapter.UpstreamRenderError("Render failed"),
+        TimeoutError("Timed out"),
+        ConnectionError("Connection refused"),
+    ]
+    for exc in samples:
+        err = _tool_error_for_extraction_exception(exc)
+        expected_retryable, expected_retry_with = retry_policy_for_code(err.code)
+        assert err.retryable is expected_retryable
+        assert err.retry_with == expected_retry_with
