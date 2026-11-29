@@ -311,7 +311,7 @@ class ScrapeService:
                     render_js,
                 )
             except Exception:
-                if memory_entry is None:
+                if memory_entry is None or skip_cache:
                     record_stage_trace(
                         request_id=request_id,
                         trace_id=get_or_create_trace_id(request_id),

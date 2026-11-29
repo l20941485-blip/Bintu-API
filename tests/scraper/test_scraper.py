@@ -554,6 +554,7 @@ if __name__ == "__main__":
 
 def test_transient_429_retries_then_succeeds() -> None:
     from unittest.mock import patch
+
     from bintu_api.scraper.fetcher import fetch_html_document
     from bintu_api.settings import Settings
 

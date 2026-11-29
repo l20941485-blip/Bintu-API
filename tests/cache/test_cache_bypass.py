@@ -9,6 +9,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from fastapi import HTTPException
+
 from bintu_api.extraction.cache_policy import compute_cache_key
 from bintu_api.extraction.cache_store import CachedMarkdown
 from bintu_api.settings import Settings
@@ -185,3 +187,24 @@ class CacheBypassTests(unittest.TestCase):
 
         fetch_m.assert_called_once()
         self.assertEqual(response.cache_layer, "none")
+
+    def test_skip_cache_fetch_failure_does_not_fallback_to_stale_memory(self):
+        """Explicit cache bypass (skip_cache=True) must raise on fetch failure instead of falling back."""
+        cache = FakeCache({cache_key(): fake_document()})
+        request = make_request(cache, db_client=None)
+        _, get_cached, upsert, proxy = self.patches()
+
+        with (
+            mock.patch(
+                "bintu_api.api.scrape_adapter.fetch_html_document",
+                side_effect=RuntimeError("origin unavailable"),
+            ),
+            get_cached,
+            upsert,
+            proxy,
+        ):
+            with self.assertRaises(HTTPException) as ctx:
+                run(request, skip_cache=True)
+
+        self.assertEqual(ctx.exception.status_code, 500)
+        self.assertEqual(ctx.exception.detail["code"], "internal_error")

@@ -66,3 +66,19 @@ def test_invalid_arguments_uses_error_contract(client):
     assert isinstance(detail["errors"], list)
 
 
+
+
+
+def test_gateway_502_and_504_map_to_retryable_tool_errors():
+    from bintu_api.api import mcp_adapter
+    from bintu_api.mcp.protocol import _tool_error_for_extraction_exception
+
+    err_502 = _tool_error_for_extraction_exception(mcp_adapter.UpstreamHTTPError(502, "Bad Gateway"))
+    assert err_502.code == "upstream_service_unavailable"
+    assert err_502.retryable is True
+    assert err_502.retry_with == "retry_after_delay"
+
+    err_504 = _tool_error_for_extraction_exception(mcp_adapter.UpstreamHTTPError(504, "Gateway Timeout"))
+    assert err_504.code == "upstream_timeout"
+    assert err_504.retryable is True
+    assert err_504.retry_with == "retry_after_delay"

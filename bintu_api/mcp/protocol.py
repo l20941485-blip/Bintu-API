@@ -340,6 +340,14 @@ def _tool_error_for_extraction_exception(error: Exception) -> ToolError:
                 retryable=True,
                 retry_with="retry_after_delay",
             )
+        if error.status_code in {502, 504}:
+            return ToolError(
+                "upstream_service_unavailable" if error.status_code == 502 else "upstream_timeout",
+                f"The target or gateway returned HTTP {error.status_code} and timed out or had a transient error.",
+                "Retry after a short delay or use another public URL.",
+                retryable=True,
+                retry_with="retry_after_delay",
+            )
         if error.status_code in UPSTREAM_ACCESS_DENIED_STATUSES:
             return ToolError(
                 "upstream_access_denied",
