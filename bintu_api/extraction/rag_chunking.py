@@ -84,14 +84,48 @@ def make_chunk_id(
     return f"sha256:{digest}"
 
 
+
+_SNIPPET_COMMENT_RE = re.compile(
+    r"^(?:"
+    r"version\s+in\s+(?:filename|query)"
+    r"|hash\s+in\s+(?:filename|query)"
+    r"|response\s+for\s+\S+"
+    r"|if\s+you\s+(?:never|can't|cannot)\b.*"
+    r")$",
+    re.IGNORECASE,
+)
+
+_SNIPPET_FOLLOW_RE = re.compile(
+    r"^(?:[A-Za-z0-9_.-]+\.(?:js|css|html|json|ts|tsx)(?:\?\S+)?|(?:Cache-Control|ETag|Content-Type|Last-Modified|Expires|Vary):\s*\S+)$"
+)
+
+
+def _is_snippet_comment_heading(
+    heading_text: str,
+    next_line: str | None,
+    stack: list[tuple[int, str]],
+) -> bool:
+    """Return True when a `#` line looks like a snippet comment rather than a section heading."""
+    if not stack:
+        return False
+    cleaned = heading_text.strip()
+    if not cleaned:
+        return True
+    if _SNIPPET_COMMENT_RE.match(cleaned):
+        return True
+    if next_line is not None and _SNIPPET_FOLLOW_RE.match(next_line.strip()):
+        return True
+    return False
+
 def _build_headings(text: str) -> list[_Heading]:
     headings: list[_Heading] = []
     stack: list[tuple[int, str]] = []
     offset = 0
     in_fence = False
     fence_marker = ""
+    raw_lines = text.splitlines(keepends=True)
 
-    for line in text.splitlines(keepends=True):
+    for idx, line in enumerate(raw_lines):
         line_start = offset
         line_end = offset + len(line)
         stripped = line.strip()
@@ -107,6 +141,11 @@ def _build_headings(text: str) -> list[_Heading]:
             if match:
                 level = len(match.group(1))
                 heading_text = match.group(2).strip()
+                next_line = raw_lines[idx + 1] if idx + 1 < len(raw_lines) else None
+
+                if _is_snippet_comment_heading(heading_text, next_line, stack):
+                    offset = line_end
+                    continue
 
                 while stack and stack[-1][0] >= level:
                     stack.pop()

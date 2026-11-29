@@ -1,3 +1,5 @@
+import itertools
+
 import pytest
 
 from bintu_api.extraction.rag_chunking import (
@@ -449,7 +451,25 @@ def test_long_section_char_start_advances_monotonically() -> None:
     chunks = split_semantic_chunks(doc, max_tokens=35, overlap_tokens=5)
 
     assert len(chunks) >= 3
-    for prev, curr in zip(chunks, chunks[1:]):
+    for prev, curr in itertools.pairwise(chunks):
         assert curr.char_start >= prev.char_start
         assert curr.char_end == curr.char_start + len(curr.text)
     assert chunks[-1].char_start > chunks[0].char_start
+
+
+def test_snippet_comments_do_not_reset_heading_hierarchy() -> None:
+    doc = (
+        "## Cache Busting\n\n"
+        "Use versioned URLs for static assets.\n\n"
+        "# version in filename\n"
+        "bundle.v123.js\n\n"
+        "# version in query\n"
+        "bundle.js?v=123\n"
+    )
+
+    chunks = split_semantic_chunks(doc, max_tokens=120, overlap_tokens=0)
+
+    assert len(chunks) >= 1
+    for chunk in chunks:
+        assert "Cache Busting" in chunk.heading_path
+        assert chunk.char_end == chunk.char_start + len(chunk.text)
