@@ -55,6 +55,8 @@ def normalize_idn_host(host: str) -> str:
                 encoded_labels.append(raw_label)
             else:
                 folded = unicodedata.normalize("NFC", raw_label.casefold())
+                if any(unicodedata.category(ch) in _FORBIDDEN_CATEGORIES for ch in folded):
+                    raise idna.IDNAError("Label contains forbidden characters") from None
                 puny = folded.encode("punycode").decode("ascii")
                 ace_label = f"xn--{puny}"
                 if len(ace_label) > 63:

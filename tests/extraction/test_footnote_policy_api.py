@@ -66,7 +66,7 @@ def _mcp_text(response, transport):
     payload = response.json()
     if transport == "streamable":
         payload = payload["result"]
-    return json.loads(payload["content"][0]["text"])["chunks"][0]["text"]
+    return json.loads(payload["content"][0]["text"])["text"]
 
 
 def test_rest_openapi_exposes_footnote_policy_options(client):

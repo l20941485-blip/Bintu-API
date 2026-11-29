@@ -398,10 +398,9 @@ class ScraperApiTests(unittest.TestCase):
 
         envelope = json.loads(payload["content"][0]["text"])
         self.assertEqual(envelope["mode"], "scrape")
-        self.assertEqual(
-            envelope["chunks"][0]["text"],
-            "MCP output",
-        )
+        self.assertEqual(envelope["text"], "MCP output")
+        self.assertEqual(envelope["chunks"], [])
+        self.assertEqual(envelope["chunk_count"], 0)
         self.assertIn("tokens", envelope)
 
 
