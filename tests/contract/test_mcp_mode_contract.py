@@ -86,8 +86,8 @@ class McpModeContractTests(unittest.TestCase):
 
         envelope = result["structuredContent"]
         self.assertEqual(envelope["mode"], "scrape")
-        self.assertEqual(envelope["chunk_count"], 1)
-        self.assertEqual(len(envelope["chunks"]), 1)
+        self.assertEqual(envelope["chunk_count"], 0)
+        self.assertEqual(envelope["chunks"], [])
         self.assertFalse(result["isError"])
 
     def test_chunk_mode_returns_chunk_envelope(self) -> None:

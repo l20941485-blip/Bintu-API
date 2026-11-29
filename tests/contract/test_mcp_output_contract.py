@@ -362,7 +362,7 @@ class MCPOutputContractTests(unittest.TestCase):
     def test_schema_rejects_wrong_chunk_text_type(self):
         result, _ = self.call(
             "streamable",
-            {"url": URL},
+            {"url": URL, "mode": "chunk"},
         )
 
         invalid = copy.deepcopy(result["structuredContent"])

@@ -535,14 +535,7 @@ async def extract_context(
                     raw_text,
                     max_tokens,
                 )
-                chunks = [
-                    {
-                        "index": 0,
-                        "text": final_text,
-                        "approx_tokens": count_tokens(final_text),
-                        "tokens": count_tokens(final_text),
-                    }
-                ]
+                chunks = []
                 scrape_baseline_tokens = count_tokens(raw_text)
                 approx_tokens = count_tokens(final_text)
                 transformation_truncated = content_truncated or token_truncated

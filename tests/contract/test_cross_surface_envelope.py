@@ -210,7 +210,7 @@ class CrossSurfaceEnvelopeTests(unittest.TestCase):
         mcp = json.loads(mcp_response.json()["content"][0]["text"])
 
         self.assertEqual(rest["url"], mcp["source_url"])
-        self.assertEqual(rest["text"], mcp["chunks"][0]["text"])
+        self.assertEqual(rest["text"], mcp["text"])
         self.assertEqual(rest["truncated"], mcp["truncated"])
         self.assertEqual(rest["approx_tokens"], mcp["approx_tokens"])
         self.assertEqual(rest["tokens"], mcp["tokens"])

@@ -44,7 +44,6 @@ the model can self-correct Ã¢â'¬â€ e.g. retrying with ``render_js=false
 import asyncio
 import json
 import logging
-import socket
 import time
 from typing import Any
 
@@ -54,7 +53,7 @@ from pydantic import ValidationError
 
 from bintu_api.api import mcp_adapter
 from bintu_api.api.scrape_adapter import fetch_and_extract as routes_common_fetch_and_extract
-from bintu_api.errors.tool_errors import ToolError, build_mcp_tool_error_result, retry_policy_for_code
+from bintu_api.errors.tool_errors import ToolError, build_mcp_tool_error_result
 from bintu_api.mcp.assistant import ASSISTANT_TOOL_NAME, call_assistant_tool
 from bintu_api.mcp.protocol import (
     AUTH_REQUIRED,
@@ -64,7 +63,8 @@ from bintu_api.mcp.protocol import (
     PARSE_ERROR,
     PUBLIC_MCP_METHODS,
     SUPPORTED_PROTOCOL_VERSIONS,
-    UPSTREAM_ACCESS_DENIED_STATUSES,
+    _tool_error_for_extraction_exception,
+    _tool_error_for_http_exception,
 )
 from bintu_api.mcp.protocol import (
     MAX_MCP_BODY_BYTES as _PROTOCOL_MAX_MCP_BODY_BYTES,
@@ -140,196 +140,6 @@ def _tool_error_result(error: ToolError) -> dict[str, Any]:
     return build_mcp_tool_error_result(error)
 
 
-def _tool_error_for_http_exception(error: HTTPException) -> ToolError:
-    detail = error.detail if isinstance(error.detail, dict) else {}
-    code = detail.get("code")
-    message = detail.get("message")
-    hint = detail.get("hint")
-
-    if code == "render_js_disabled":
-        return ToolError(
-            "render_js_disabled",
-            "JavaScript rendering is disabled on this service.",
-            "Retry with render_js=false for plain HTML extraction.",
-            retry_with="render_js=false",
-        )
-    if code == "invalid_or_unsafe_url":
-        return ToolError(
-            "invalid_or_unsafe_url",
-            "The target URL is invalid or unsafe.",
-            "Use an absolute public HTTP or HTTPS URL.",
-        )
-    if code == "robots_unreachable":
-        return ToolError(
-            "upstream_connection_error",
-            str(message or "The site's robots.txt could not be retrieved."),
-            str(hint or "Retry later or use another public URL."),
-            retryable=True,
-            retry_with="retry_later",
-        )
-    if code == "blocked_by_robots":
-        return ToolError(
-            "upstream_access_denied",
-            str(message or "The site does not permit this request."),
-            str(hint or "Respect the site's robots.txt rules."),
-        )
-    if code == "burst_rate_limit_exceeded":
-        return ToolError(
-            "upstream_rate_limited",
-            str(message or "The request rate limit was exceeded."),
-            "Wait for the Retry-After interval before retrying.",
-            retryable=True,
-            retry_with="retry_after_delay",
-        )
-
-    if isinstance(code, str) and code in {
-        "invalid_arguments",
-        "invalid_or_unsafe_url",
-        "unsupported_media_type",
-        "unsupported_content_encoding",
-        "payload_too_large",
-        "too_many_redirects",
-        "upstream_http_error",
-        "upstream_rate_limited",
-        "upstream_access_denied",
-        "upstream_timeout",
-        "upstream_connection_error",
-        "upstream_render_error",
-        "render_js_disabled",
-    }:
-        retryable, retry_with = retry_policy_for_code(code)
-        return ToolError(
-            code,
-            str(message or "The tool request could not be completed."),
-            str(hint) if hint else None,
-            retryable=retryable,
-            retry_with=retry_with,
-        )
-
-    if error.status_code == 413:
-        return ToolError(
-            "payload_too_large",
-            "The page exceeds the 1 MiB size limit.",
-            "Try a smaller page.",
-        )
-    if error.status_code == 415:
-        return ToolError(
-            "unsupported_media_type",
-            "Only HTML and XHTML pages are supported.",
-            "Use a public HTML page.",
-        )
-    if error.status_code == 429:
-        return ToolError(
-            "upstream_rate_limited",
-            "The target is rate limiting requests.",
-            "Retry after a short delay or use another public URL.",
-            retryable=True,
-            retry_with="retry_after_delay",
-        )
-    if error.status_code in {401, 402, 403}:
-        return ToolError(
-            "upstream_access_denied",
-            "The target denied access.",
-            "Try another public URL.",
-        )
-    if error.status_code == 504:
-        return ToolError(
-            "upstream_timeout",
-            "The target did not respond in time.",
-            "Retry later or use another public URL.",
-            retryable=True,
-            retry_with="retry_later",
-        )
-    if error.status_code == 400:
-        return ToolError(
-            "invalid_arguments",
-            str(message or "The tool request is invalid."),
-            str(hint) if hint else "Check the tool inputs and retry.",
-        )
-    return ToolError(
-        "upstream_connection_error",
-        "The target could not be reached.",
-        "Retry later or use another public URL.",
-        retryable=True,
-        retry_with="retry_later",
-    )
-
-
-def _tool_error_for_extraction_exception(error: Exception) -> ToolError:
-    if isinstance(error, mcp_adapter.UpstreamHTTPError):
-        if error.status_code == 429:
-            return ToolError(
-                "upstream_rate_limited",
-                f"The target returned HTTP {error.status_code} and is rate limiting requests.",
-                "Retry after a short delay or use another public URL.",
-                retryable=True,
-                retry_with="retry_after_delay",
-            )
-        if error.status_code == 503:
-            return ToolError(
-                "upstream_service_unavailable",
-                f"The target returned HTTP {error.status_code} and is temporarily unavailable.",
-                "Retry after a short delay or use another public URL.",
-                retryable=True,
-                retry_with="retry_after_delay",
-            )
-        if error.status_code in UPSTREAM_ACCESS_DENIED_STATUSES:
-            return ToolError(
-                "upstream_access_denied",
-                f"The target returned HTTP {error.status_code} and denied access.",
-                "Try another public URL.",
-            )
-        return ToolError(
-            "upstream_http_error",
-            f"The target returned HTTP {error.status_code}.",
-            "Try another public URL.",
-        )
-    if isinstance(error, mcp_adapter.UnsupportedMediaType):
-        return ToolError(
-            "unsupported_media_type",
-            "Only HTML and XHTML pages are supported.",
-            "Use a public HTML page.",
-        )
-    if isinstance(error, mcp_adapter.UnsupportedContentEncoding):
-        return ToolError(
-            "unsupported_content_encoding",
-            "The target returned an unsupported or invalid compressed response.",
-            "Use a page served with a supported content encoding.",
-        )
-    if isinstance(error, mcp_adapter.PayloadTooLarge):
-        return ToolError(
-            "payload_too_large",
-            "The page exceeds the 1 MiB size limit.",
-            "Try a smaller page.",
-        )
-    if isinstance(error, mcp_adapter.TooManyRedirects):
-        return ToolError(
-            "too_many_redirects",
-            "The page has too many redirects.",
-            "Try the final destination URL.",
-        )
-    if isinstance(error, mcp_adapter.UpstreamRenderError):
-        return ToolError(
-            "upstream_render_error",
-            "The target page could not be rendered.",
-            "Retry with render_js=false for plain HTML extraction.",
-            retry_with="render_js=false",
-        )
-    if isinstance(error, (TimeoutError, socket.timeout)):
-        return ToolError(
-            "upstream_timeout",
-            "The target did not respond in time.",
-            "Retry later or use another public URL.",
-            retryable=True,
-            retry_with="retry_later",
-        )
-    return ToolError(
-        "upstream_connection_error",
-        "Could not connect to the target.",
-        "The target server may be unavailable; retry later or use another public URL.",
-        retryable=True,
-        retry_with="retry_later",
-    )
 
 
 async def _read_mcp_body(request: Request) -> bytes | None:
@@ -612,6 +422,7 @@ async def _tools_call_result(
             chunk_strategy=arguments.chunk_strategy,
             overlap_tokens=arguments.overlap_tokens,
             return_metadata=arguments.return_metadata,
+            compact_chunks=arguments.compact_chunks,
             include_heading_path=arguments.include_heading_path,
             include_page_context=arguments.include_page_context,
             sections=sections,

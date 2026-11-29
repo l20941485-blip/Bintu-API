@@ -235,7 +235,7 @@ class McpStreamableTests(unittest.TestCase):
         envelope = json.loads(payload["content"][0]["text"])
         self.assertEqual(envelope["mode"], "scrape")
         self.assertGreater(envelope["tokens"], 0)
-        self.assertEqual(envelope["chunks"][0]["text"], "MCP stream")
+        self.assertEqual(envelope["text"], "MCP stream")
         self.assertFalse(payload["isError"])
 
     def test_tools_call_chunk_mode_returns_structured_json(self) -> None:
@@ -491,7 +491,7 @@ class McpStreamableTests(unittest.TestCase):
             authorized = client.post("/mcp", json=call_payload, headers={"X-API-Key": "owner-key"})
         self.assertEqual(authorized.status_code, 200)
         envelope = json.loads(authorized.json()["result"]["content"][0]["text"])
-        self.assertEqual(envelope["chunks"][0]["text"], "gated")
+        self.assertEqual(envelope["text"], "gated")
         self.assertIn("tokens", envelope)
 
     def test_initialize_is_public_so_gateway_probes_pass_without_key(self) -> None:
@@ -532,7 +532,7 @@ class McpStreamableTests(unittest.TestCase):
                     )
                     self.assertEqual(response.status_code, 200)
                     envelope = json.loads(response.json()["result"]["content"][0]["text"])
-                    self.assertEqual(envelope["chunks"][0]["text"], "bearer ok")
+                    self.assertEqual(envelope["text"], "bearer ok")
                     self.assertIn("tokens", envelope)
 
     def test_execution_rejects_invalid_bearer_with_premium_detail(self) -> None:

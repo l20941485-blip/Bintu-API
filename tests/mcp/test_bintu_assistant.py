@@ -872,6 +872,7 @@ def _make_request(headers: dict[str, str] | None = None):
 
 def test_resolve_knowledge_owner_accepts_mapped_mcp_api_key() -> None:
     import asyncio
+
     from bintu_api.mcp.assistant import _resolve_knowledge_owner
 
     settings = _make_settings()
@@ -883,7 +884,9 @@ def test_resolve_knowledge_owner_accepts_mapped_mcp_api_key() -> None:
 
 def test_resolve_knowledge_owner_rejects_unmapped_mcp_api_key() -> None:
     import asyncio
+
     from fastapi import HTTPException
+
     from bintu_api.mcp.assistant import _resolve_knowledge_owner
 
     settings = _make_settings(rag_api_key_owners_json="{}")
@@ -898,6 +901,7 @@ def test_resolve_knowledge_owner_rejects_unmapped_mcp_api_key() -> None:
 
 def test_resolve_knowledge_owner_accepts_master_key_with_default_owner() -> None:
     import asyncio
+
     from bintu_api.mcp.assistant import _resolve_knowledge_owner
 
     settings = _make_settings(rag_api_key_owners_json="{}")
@@ -909,6 +913,7 @@ def test_resolve_knowledge_owner_accepts_master_key_with_default_owner() -> None
 
 def test_resolve_knowledge_owner_routes_rapidapi_secret_without_api_key() -> None:
     import asyncio
+
     from bintu_api.mcp.assistant import _resolve_knowledge_owner
 
     settings = _make_settings(
@@ -922,7 +927,9 @@ def test_resolve_knowledge_owner_routes_rapidapi_secret_without_api_key() -> Non
 
 def test_resolve_knowledge_owner_rejects_invalid_api_key() -> None:
     import asyncio
+
     from fastapi import HTTPException
+
     from bintu_api.mcp.assistant import _resolve_knowledge_owner
 
     settings = _make_settings()
@@ -939,6 +946,7 @@ def test_resolve_knowledge_owner_falls_back_to_supabase_without_api_or_rapidapi_
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import asyncio
+
     from bintu_api.mcp import assistant as assistant_mod
 
     async def fake_verify_supabase_user(request, settings):

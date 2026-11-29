@@ -28,6 +28,7 @@ from bintu_api.mcp.assistant import (
     assistant_tool_definition,
     call_assistant_tool,
 )
+from bintu_api.mcp.protocol import _tool_error_for_extraction_exception
 from bintu_api.mcp.schemas import (
     TOOL_ANNOTATIONS,
     TOOL_DESCRIPTION,
@@ -170,6 +171,19 @@ async def call_tool(
             "The target URL is invalid or unsafe.",
             "Use an absolute public HTTP or HTTPS URL.",
         )
+    except (
+        mcp_adapter.UnsupportedMediaType,
+        mcp_adapter.UnsupportedContentEncoding,
+        mcp_adapter.PayloadTooLarge,
+        mcp_adapter.UpstreamHTTPError,
+        mcp_adapter.TooManyRedirects,
+        mcp_adapter.UpstreamRenderError,
+        TimeoutError,
+        OSError,
+    ) as error:
+        tool_error = _tool_error_for_extraction_exception(error)
+        logger.info("mcp_tool_error error_type=%s code=%s", type(error).__name__, tool_error.code)
+        return build_mcp_tool_error_result(tool_error)
     except HTTPException as error:
         detail = error.detail
         if isinstance(detail, dict) and isinstance(
@@ -203,6 +217,7 @@ async def call_tool(
         chunk_strategy=arguments.chunk_strategy,
         overlap_tokens=arguments.overlap_tokens,
         return_metadata=arguments.return_metadata,
+        compact_chunks=arguments.compact_chunks,
         include_heading_path=arguments.include_heading_path,
         include_page_context=arguments.include_page_context,
         sections=sections,

@@ -420,6 +420,13 @@ TOOL_INPUT_SCHEMA = {
                 "Include optional retrieval enrichment metadata. Core provenance and identifiers remain available."
             ),
         },
+        "compact_chunks": {
+            "type": "boolean",
+            "default": False,
+            "description": (
+                "Omit repeated per-chunk provenance and page-context fields to reduce chunk payload size."
+            ),
+        },
         "include_heading_path": {
             "type": "boolean",
             "default": True,

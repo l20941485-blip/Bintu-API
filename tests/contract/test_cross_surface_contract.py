@@ -143,8 +143,9 @@ class CrossSurfaceContractTests(unittest.TestCase):
     def _assert_valid_mcp_scrape_envelope(self, envelope: dict) -> None:
         self.assertEqual(set(envelope), MCP_ENVELOPE_FIELDS)
         self.assertEqual(envelope["mode"], "scrape")
-        self.assertEqual(envelope["chunks"][0]["text"], EXPECTED_TEXT)
-        self.assertEqual(envelope["chunk_count"], 1)
+        self.assertEqual(envelope["text"], EXPECTED_TEXT)
+        self.assertEqual(envelope["chunks"], [])
+        self.assertEqual(envelope["chunk_count"], 0)
         self.assertEqual(envelope["split"], False)
         self.assertEqual(envelope["truncated"], False)
         self.assertEqual(envelope["limiting_factor"], "none")
@@ -199,8 +200,8 @@ class CrossSurfaceContractTests(unittest.TestCase):
 
         # REST and MCP use different transport shapes, but must agree on the
         # semantic extraction result.
-        self.assertEqual(rest["text"], legacy["chunks"][0]["text"])
-        self.assertEqual(rest["text"], streamable["chunks"][0]["text"])
+        self.assertEqual(rest["text"], legacy["text"])
+        self.assertEqual(rest["text"], streamable["text"])
 
         self.assertEqual(rest["url"], legacy["source_url"])
         self.assertEqual(rest["url"], streamable["source_url"])

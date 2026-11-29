@@ -89,6 +89,7 @@ class McpToolMetadataContractTests(unittest.TestCase):
             "chunk_strategy",
             "overlap_tokens",
             "return_metadata",
+            "compact_chunks",
             "include_heading_path",
             "include_page_context",
             "cache",

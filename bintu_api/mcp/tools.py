@@ -46,6 +46,7 @@ class ToolArguments(BaseModel):
     chunk_strategy: Literal["sequential", "semantic"] = "sequential"
     overlap_tokens: int = Field(default=0, ge=0)
     return_metadata: bool = True
+    compact_chunks: bool = False
     include_heading_path: bool = True
     include_page_context: bool = True
     chunk_selection_policy: Literal["all", "first"] = "all"

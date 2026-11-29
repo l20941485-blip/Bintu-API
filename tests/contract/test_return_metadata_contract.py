@@ -117,3 +117,33 @@ def test_include_page_context_false_removes_only_page_context():
         assert "page_context" not in chunk
         assert "content_sha256" in chunk
         assert "extracted_at" in chunk
+
+
+def test_compact_chunks_true_strips_repeated_provenance_and_page_context():
+    context = asyncio.run(
+        extract_context(
+            request=MagicMock(),
+            url="https://example.com/page",
+            mode="chunk",
+            max_tokens=100,
+            chunk_strategy="semantic",
+            identity="test-identity",
+            raw_text=(
+                "# Heading\n\nFirst paragraph.\n\nSecond paragraph."
+            ),
+            html_source_text="<html><body><p>Example</p></body></html>",
+            extracted_at="2026-01-01T00:00:00+00:00",
+            settings=_settings(),
+            compact_chunks=True,
+            include_page_context=True,
+        )
+    )
+
+    assert context.chunks
+    for chunk in context.chunks:
+        assert "source_url" not in chunk
+        assert "final_url" not in chunk
+        assert "content_sha256" not in chunk
+        assert "extracted_at" not in chunk
+        assert "page_context" not in chunk
+        assert chunk["chunk_id"].startswith("sha256:")
