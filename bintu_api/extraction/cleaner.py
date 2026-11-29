@@ -48,6 +48,10 @@ NOISE_LINE_PATTERNS = [
     re.compile(r"^(?:slide|item|page) \d+ of \d+$", re.IGNORECASE),
     re.compile(r"^skip to (?:main )?content$", re.IGNORECASE),
     re.compile(r"may contain flashing|photosensitiv", re.IGNORECASE),
+    re.compile(
+        r"^(?:last\s+)?updated(?:\s*(?:on|:)?\s*(?:[\d/-]{6,}|\w+\s+\d{1,2},?\s+\d{2,4})?)?$",
+        re.IGNORECASE,
+    ),
     re.compile(r"^\u0627\u0644\u0645\u062d\u062a\u0648\u0649 \u0627\u0644\u0631\u0626\u064a\u0633\u064a$"),
     re.compile(r"^\u0642\u062f \u064a\u062d\u062a\u0648\u064a \u0647\u0630\u0627 \u0627\u0644\u0641\u064a\u062f\u064a\u0648"),
 ]
