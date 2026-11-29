@@ -475,19 +475,24 @@ def split_semantic_chunks(
             chunk_text_hash = hashlib.sha256(piece.encode("utf-8")).hexdigest()
 
             rel_offset = section.find(piece, search_cursor)
-            if rel_offset < 0:
-                rel_offset = section.find(piece)
+            if rel_offset < 0 and piece:
+                first_line = next((ln.strip() for ln in piece.splitlines() if ln.strip()), "")
+                anchor = first_line or piece[: min(40, len(piece))]
+                if anchor:
+                    rel_offset = section.find(anchor, search_cursor)
 
             if rel_offset >= 0:
                 char_start = start + rel_offset
-                search_cursor = rel_offset + len(piece)
-                char_end = min(end, char_start + len(piece))
+                search_cursor = max(search_cursor, rel_offset + len(piece))
             elif piece_idx in overlapped_indices:
-                char_start = start + search_cursor
-                char_end = min(end, char_start + len(piece))
+                overlap_chars = min(search_cursor, max(0, len(piece) - 1), overlap_tokens * 4)
+                char_start = start + max(0, search_cursor - overlap_chars)
+                search_cursor = max(search_cursor, char_start - start + len(piece))
             else:
-                char_start = start
-                char_end = min(end, char_start + len(piece))
+                char_start = start + min(search_cursor, len(section))
+                search_cursor = max(search_cursor, char_start - start + len(piece))
+
+            char_end = char_start + len(piece)
 
             chunks.append(
                 SemanticChunk(

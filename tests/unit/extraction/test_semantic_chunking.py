@@ -437,3 +437,19 @@ def test_semantic_chunks_skip_overlap_across_structural_boundaries() -> None:
         "| alpha | beta |" in c.text and "Follow-up prose after table" in c.text
         for c in chunks
     )
+
+
+def test_long_section_char_start_advances_monotonically() -> None:
+    entries = [
+        f"[{i}] Reference entry {i} with enough explanatory text to pack and split across multiple chunks."
+        for i in range(1, 25)
+    ]
+    doc = "## References\n\n" + "\n".join(entries)
+
+    chunks = split_semantic_chunks(doc, max_tokens=35, overlap_tokens=5)
+
+    assert len(chunks) >= 3
+    for prev, curr in zip(chunks, chunks[1:]):
+        assert curr.char_start >= prev.char_start
+        assert curr.char_end == curr.char_start + len(curr.text)
+    assert chunks[-1].char_start > chunks[0].char_start

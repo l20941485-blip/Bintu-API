@@ -550,3 +550,24 @@ if __name__ == "__main__":
 
 
 
+
+
+def test_transient_429_retries_then_succeeds() -> None:
+    from unittest.mock import patch
+    from bintu_api.scraper.fetcher import fetch_html_document
+    from bintu_api.settings import Settings
+
+    settings = Settings(api_key="test-key", rapidapi_proxy_secret="test-secret")
+    responses = [
+        FakeConnection(FakeResponse(status=429, headers={"Content-Type": "text/html", "Retry-After": "0.05"}, body=b"")),
+        FakeConnection(FakeResponse(status=200, headers={"Content-Type": "text/html"}, body=b"<p>ok</p>")),
+    ]
+    with (
+        patch("bintu_api.scraper.fetcher.socket.getaddrinfo", return_value=[dns_result("93.184.216.34")]),
+        patch("bintu_api.scraper.fetcher._make_connection", side_effect=responses),
+        patch("bintu_api.scraper.fetcher.time.sleep"),
+    ):
+        fetched = fetch_html_document("http://target.example/article", settings)
+
+    assert fetched.status == 200
+    assert fetched.body == b"<p>ok</p>"

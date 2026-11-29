@@ -508,6 +508,18 @@ def _is_nat64_or_6to4_address(host: str) -> bool:
     return not embedded.is_global or embedded.is_multicast
 
 
+
+def _compute_transient_retry_delay(retry_after_header: str | None, attempt: int) -> float:
+    base_delay = min(1.0, 0.25 * (2**attempt))
+    if retry_after_header:
+        try:
+            parsed = float(retry_after_header.strip())
+            if parsed >= 0:
+                return min(2.0, max(0.05, parsed))
+        except ValueError:
+            pass
+    return base_delay
+
 def fetch_html_document(
     url: str,
     settings: Settings,
@@ -518,7 +530,9 @@ def fetch_html_document(
     is_redirect_hop = False
     redirects: tuple[RedirectHop, ...] = ()
 
+    max_transient_retries = 2
     for _ in range(settings.max_redirects + 1):
+        retry_attempt = 0
         _raise_if_unsafe_numeric_ip(current_url, settings)
         parsed, host, port, path = _parse_target(
             current_url,
@@ -629,6 +643,23 @@ def fetch_html_document(
                     location,
                 )
                 is_redirect_hop = True
+                continue
+
+            if status in (429, 503) and retry_attempt < max_transient_retries:
+                delay = _compute_transient_retry_delay(
+                    response.getheader("Retry-After"),
+                    retry_attempt,
+                )
+                retry_attempt += 1
+                try:
+                    response.close()
+                except Exception:
+                    pass
+                try:
+                    connection.close()
+                except Exception:
+                    pass
+                time.sleep(delay)
                 continue
 
             if not 200 <= status < 300:
