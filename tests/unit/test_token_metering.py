@@ -331,7 +331,9 @@ class TokenMeteringTests(unittest.TestCase):
                 },
             )
         envelope = json.loads(response.json()["result"]["content"][0]["text"])
-        self.assertLessEqual(len(envelope["chunks"][0]["text"]), 40)
+        self.assertLessEqual(len(envelope["text"]), 40)
+        self.assertEqual(envelope["chunks"], [])
+        self.assertEqual(envelope["chunk_count"], 0)
         self.assertTrue(envelope["truncated"], "scrape mode hid the character cap")
 
     def test_chunk_mode_split_is_not_truncation(self) -> None:

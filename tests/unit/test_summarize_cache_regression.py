@@ -62,9 +62,8 @@ def test_cached_summarize_reports_request_specific_truncation() -> None:
     assert result.limiting_factor == "token_budget"
     assert result.approx_tokens <= 20
     assert result.tokens == result.approx_tokens
-    assert result.chunks is not None
     assert len(result.chunks) == 1
-    assert result.chunks[0]["approx_tokens"] == result.approx_tokens
+    assert result.chunk_count == 1
 
 
 def test_cached_summarize_within_budget_is_not_truncated() -> None:
@@ -116,9 +115,8 @@ def test_scrape_mode_enforces_max_tokens_and_reports_token_budget() -> None:
     assert result.limiting_factor == "token_budget"
     assert result.approx_tokens <= 20
     assert result.tokens == result.approx_tokens
-    assert result.chunks is not None
-    assert len(result.chunks) == 1
-    assert result.chunks[0]["approx_tokens"] == result.approx_tokens
+    assert result.chunks == []
+    assert result.chunk_count == 0
     # The delivered text must respect the requested token budget.
     assert len(result.text) <= 20 * 4
 
