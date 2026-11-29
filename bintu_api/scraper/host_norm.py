@@ -10,6 +10,27 @@ import idna
 _ASCII_LABEL_RE = re.compile(r"^[a-z0-9-]+$")
 
 
+_FORBIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zs", "Zl", "Zp"})
+
+
+def validate_symbol_ace_label(label: str) -> None:
+    """Accept only canonical Punycode that decodes to safe non-ASCII text."""
+    body = label[4:].lower()
+    if len(body) < 2 or body.endswith("-"):
+        raise idna.IDNAError("Malformed Punycode label")
+    try:
+        decoded = body.encode("ascii").decode("punycode")
+        reencoded = decoded.encode("punycode").decode("ascii")
+    except (UnicodeError, ValueError) as error:
+        raise idna.IDNAError("Malformed Punycode label") from error
+    if decoded.isascii() or reencoded != body:
+        raise idna.IDNAError("Non-canonical Punycode label")
+    if unicodedata.normalize("NFC", decoded) != decoded:
+        raise idna.IDNAError("Punycode label is not NFC")
+    if any(unicodedata.category(ch) in _FORBIDDEN_CATEGORIES for ch in decoded):
+        raise idna.IDNAError("Punycode label contains forbidden characters")
+
+
 def normalize_idn_host(host: str) -> str:
     """Normalize a domain host to ASCII Punycode, supporting emoji and symbol labels."""
     normalized = host.strip().rstrip(".").lower()
@@ -30,7 +51,7 @@ def normalize_idn_host(host: str) -> str:
                 if raw_label.startswith("-") or raw_label.endswith("-"):
                     raise idna.IDNAError(f"Invalid hyphen placement in label: {raw_label!r}") from None
                 if raw_label.startswith("xn--"):
-                    raise idna.IDNAError(f"Invalid ACE label: {raw_label!r}") from None
+                    validate_symbol_ace_label(raw_label)
                 encoded_labels.append(raw_label)
             else:
                 folded = unicodedata.normalize("NFC", raw_label.casefold())
