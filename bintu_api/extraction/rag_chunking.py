@@ -495,7 +495,10 @@ def split_semantic_chunks(
     chunks: list[SemanticChunk] = []
 
     for section_index, (start, end, heading_path) in enumerate(sections):
-        section = text[start:end].strip()
+        raw_section = text[start:end]
+        leading_trim = len(raw_section) - len(raw_section.lstrip())
+        section_base = start + leading_trim
+        section = raw_section.strip()
         if not section:
             continue
 
@@ -521,15 +524,15 @@ def split_semantic_chunks(
                     rel_offset = section.find(anchor, search_cursor)
 
             if rel_offset >= 0:
-                char_start = start + rel_offset
+                char_start = section_base + rel_offset
                 search_cursor = max(search_cursor, rel_offset + len(piece))
             elif piece_idx in overlapped_indices:
                 overlap_chars = min(search_cursor, max(0, len(piece) - 1), overlap_tokens * 4)
-                char_start = start + max(0, search_cursor - overlap_chars)
-                search_cursor = max(search_cursor, char_start - start + len(piece))
+                char_start = section_base + max(0, search_cursor - overlap_chars)
+                search_cursor = max(search_cursor, char_start - section_base + len(piece))
             else:
-                char_start = start + min(search_cursor, len(section))
-                search_cursor = max(search_cursor, char_start - start + len(piece))
+                char_start = section_base + min(search_cursor, len(section))
+                search_cursor = max(search_cursor, char_start - section_base + len(piece))
 
             char_end = char_start + len(piece)
 

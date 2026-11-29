@@ -473,3 +473,12 @@ def test_snippet_comments_do_not_reset_heading_hierarchy() -> None:
     for chunk in chunks:
         assert "Cache Busting" in chunk.heading_path
         assert chunk.char_end == chunk.char_start + len(chunk.text)
+
+
+def test_section_leading_whitespace_preserves_exact_text_slice() -> None:
+    text = "# First\n\nIntro paragraph.\n\n\n\n## Second\n\nSecond section body text."
+    chunks = split_semantic_chunks(text, max_tokens=100, overlap_tokens=0)
+
+    assert len(chunks) == 2
+    for chunk in chunks:
+        assert text[chunk.char_start:chunk.char_end] == chunk.text
