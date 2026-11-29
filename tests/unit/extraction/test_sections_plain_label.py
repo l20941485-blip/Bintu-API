@@ -63,3 +63,18 @@ async def test_scrape_sections_does_not_match_sentence_containing_selector():
     assert result.selected_sections == []
     assert result.text == ""
     assert result.tokens == 0
+
+
+def test_select_sections_populates_available_sections_from_plain_labels() -> None:
+    from bintu_api.extraction.sections import select_sections
+
+    doc = (
+        "HTTP basics\n"
+        "HTTP is an application-layer protocol.\n\n"
+        "MIME types\n"
+        "Content-Type headers describe payloads.\n"
+    )
+    selection = select_sections(doc, sections="MIME types", max_tokens=200)
+    assert "HTTP basics" in selection.available_sections
+    assert "MIME types" in selection.available_sections
+    assert selection.match_status == "matched"

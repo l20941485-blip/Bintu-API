@@ -440,6 +440,13 @@ def select_sections(
 
     headings = _parse_headings(text)
     available_sections = [heading["heading"] for heading in headings]
+    if not available_sections:
+        seen_labels: set[str] = set()
+        for item in [*_parse_plain_labels(text), *_parse_list_labels(text)]:
+            label = item["label"]
+            if label not in seen_labels:
+                seen_labels.add(label)
+                available_sections.append(label)
 
     def matches(selector: str, candidate: str) -> bool:
         normalized = _normalize_heading(candidate)

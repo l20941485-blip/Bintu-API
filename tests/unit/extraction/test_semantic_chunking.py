@@ -412,3 +412,28 @@ def test_semantic_chunking_preserves_abbreviations_and_versions() -> None:
     assert "v2.1" in joined
     assert not any(c.text.rstrip().endswith("e.g.") for c in chunks)
     assert not any(c.text.rstrip().endswith("i.e.") for c in chunks)
+
+
+def test_semantic_chunks_skip_overlap_across_structural_boundaries() -> None:
+    doc = (
+        "## Reference\n\n"
+        "Introductory prose line before a table block for chunking.\n\n"
+        "| col_a | col_b |\n"
+        "| --- | --- |\n"
+        "| alpha | beta |\n\n"
+        "Follow-up prose after table that should not receive table overlap.\n\n"
+        "```python\n"
+        "def helper():\n"
+        "    return True\n"
+        "```\n\n"
+        "Trailing paragraph after fenced code block."
+    )
+    chunks = split_semantic_chunks(doc, max_tokens=28, overlap_tokens=10)
+    assert len(chunks) >= 3
+    for chunk in chunks:
+        assert chunk.char_start >= 0
+        assert chunk.char_end == chunk.char_start + len(chunk.text)
+    assert not any(
+        "| alpha | beta |" in c.text and "Follow-up prose after table" in c.text
+        for c in chunks
+    )

@@ -273,6 +273,22 @@ def _tail_overlap(text: str, overlap_tokens: int) -> str:
     return " ".join(tail)
 
 
+def _touches_structural_boundary(prev_chunk: str, next_chunk: str) -> bool:
+    prev_tail = prev_chunk.strip().split("\n\n")[-1] if prev_chunk.strip() else ""
+    next_head = next_chunk.strip().split("\n\n")[0] if next_chunk.strip() else ""
+
+    if _is_table_block(prev_tail) or _is_table_block(next_head):
+        return True
+
+    if _FENCE_BLOCK.search(prev_tail) and prev_tail.rstrip().endswith(("```", "~~~")):
+        return True
+
+    if _FENCE_BLOCK.match(next_head.lstrip()):
+        return True
+
+    return False
+
+
 def _apply_overlap(
     chunks: list[str],
     max_tokens: int,
@@ -284,6 +300,10 @@ def _apply_overlap(
     result = [chunks[0]]
 
     for chunk in chunks[1:]:
+        if _touches_structural_boundary(result[-1], chunk):
+            result.append(chunk)
+            continue
+
         overlap = _tail_overlap(result[-1], overlap_tokens)
         candidate = f"{overlap}\n\n{chunk}" if overlap else chunk
 

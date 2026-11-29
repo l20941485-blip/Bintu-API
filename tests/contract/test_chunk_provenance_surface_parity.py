@@ -127,9 +127,17 @@ class ChunkProvenanceSurfaceParityTests(unittest.TestCase):
             strict=True,
         ):
             for field in SHARED_SEMANTIC_CHUNK_FIELDS:
+                rest_value = rest_chunk.get(field)
+                mcp_value = mcp_chunk.get(field)
+                if rest_value is None:
+                    self.assertNotIn(
+                        field,
+                        rest_chunk,
+                        f"{field} should be omitted on REST when None",
+                    )
                 self.assertEqual(
-                    rest_chunk[field],
-                    mcp_chunk[field],
+                    rest_value,
+                    mcp_value,
                     f"{field} differs between REST and MCP",
                 )
 

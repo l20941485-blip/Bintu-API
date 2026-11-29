@@ -74,6 +74,7 @@ def _resolve_chunk_strategy(
 @router.post(
     "/api/v1/scrape/chunks",
     response_model=ScrapeChunksResponse,
+    response_model_exclude_none=True,
     summary="Extract readable text as approximately token-budgeted chunks",
     description=(
         "Fetches a public HTML or XHTML page, extracts readable text, and "
