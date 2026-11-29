@@ -110,6 +110,30 @@ def suppress_boilerplate_lines(
 _INLINE_HEADING_RE = re.compile(r"(?<=[.!?)\]\u201d\"']) +(?=#{1,6} \S)")
 
 
+_MOJIBAKE_TOKEN_RE = re.compile(r"(?:â.{1,2}|Ã..{0,1}|Â..{0,1})")
+
+
+def _repair_mojibake(text: str) -> str:
+    """Repair UTF-8-as-CP1252/Latin-1 mojibake tokens in prose without altering normal text."""
+    if "â" not in text and "Ã" not in text and "Â" not in text:
+        return text
+
+    def _fix_match(match: re.Match[str]) -> str:
+        token = match.group(0)
+        for length in range(len(token), 1, -1):
+            candidate = token[:length]
+            for encoding in ("cp1252", "latin-1"):
+                try:
+                    fixed = candidate.encode(encoding).decode("utf-8")
+                except UnicodeError:
+                    continue
+                if fixed != candidate and "\ufffd" not in fixed:
+                    return fixed + token[length:]
+        return token
+
+    return _MOJIBAKE_TOKEN_RE.sub(_fix_match, text)
+
+
 def normalize_markdown(text: str) -> str:
     """Place glued Markdown headings on their own line without altering code."""
     parts = re.split(r"(```.*?(?:```|\Z))", text, flags=re.DOTALL)
@@ -117,6 +141,7 @@ def normalize_markdown(text: str) -> str:
     for index in range(0, len(parts), 2):
         part = _INLINE_HEADING_RE.sub("\n", parts[index])
         part = re.sub(r"[ \t]+\n", "\n", part)
+        part = _repair_mojibake(part)
         parts[index] = re.sub(r"\n{3,}", "\n\n", part)
 
     return "".join(parts).strip()

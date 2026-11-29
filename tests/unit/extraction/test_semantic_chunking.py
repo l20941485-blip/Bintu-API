@@ -482,3 +482,24 @@ def test_section_leading_whitespace_preserves_exact_text_slice() -> None:
     assert len(chunks) == 2
     for chunk in chunks:
         assert text[chunk.char_start:chunk.char_end] == chunk.text
+
+
+def test_normalize_markdown_repairs_mojibake_in_prose_only() -> None:
+    from bintu_api.extraction.cleaner import normalize_markdown
+
+    em_dash = "\u2014".encode("utf-8").decode("cp1252")
+    lquote = "\u201c".encode("utf-8").decode("cp1252")
+    rquote = "\u201d".encode("utf-8").decode("latin-1")
+    nbsp = "\u00a0".encode("utf-8").decode("cp1252")
+
+    raw = (
+        f"# hashlib {em_dash} Secure hashes\n\n"
+        f"Uses {lquote}smart quotes{rquote} and non-breaking spaces{nbsp}here.\n\n"
+        "```python\n"
+        f'sample = "{em_dash} untouched in code"\n'
+        "```"
+    )
+    cleaned = normalize_markdown(raw)
+    assert "# hashlib \u2014 Secure hashes" in cleaned
+    assert "\u201csmart quotes\u201d" in cleaned
+    assert f'sample = "{em_dash} untouched in code"' in cleaned
