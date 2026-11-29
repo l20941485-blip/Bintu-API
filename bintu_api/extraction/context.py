@@ -54,6 +54,8 @@ from bintu_api.security.auth import rate_limit_identity
 from bintu_api.security.url_safety import sanitize_url
 from bintu_api.settings import Settings
 
+from .encoding import resolve_html_encoding
+
 logger = logging.getLogger("bintu_api.context")
 
 
@@ -205,9 +207,8 @@ def _decode_source_text(document: FetchedHTML) -> str:
     delivered text tokens", the all-in number the cost-reduction story needs.
     """
     try:
-        if document.charset:
-            return document.body.decode(document.charset, errors="replace")
-        return document.body.decode("utf-8", errors="replace")
+        resolved_encoding = resolve_html_encoding(document.body, document.charset)
+        return document.body.decode(resolved_encoding, errors="replace")
     except Exception:  # pragma: no cover - decoder lookup is already guarded
         return ""
 
@@ -418,9 +419,7 @@ async def extract_context(
         "request_id",
         None,
     )
-    context_trace_id: str | None = (
-        get_or_create_trace_id(context_request_id) if context_request_id else None
-    )
+    context_trace_id: str | None = get_or_create_trace_id(context_request_id) if context_request_id else None
 
     log_cache_lookup_completed(
         request_id=context_request_id,
@@ -702,9 +701,7 @@ async def extract_context(
                 "source_url": sanitize_url(url),
                 "final_url": (
                     document.final_url
-                    if document is not None
-                    and isinstance(document, FetchedHTML)
-                    and document.final_url
+                    if document is not None and isinstance(document, FetchedHTML) and document.final_url
                     else sanitize_url(url)
                 ),
                 "content_sha256": hashlib.sha256(summary_text.encode("utf-8")).hexdigest(),
@@ -779,24 +776,26 @@ async def extract_context(
 
     # Stage 11 & 12: Usage metering and telemetry
     from bintu_api.metering.billing import classify_usage
+
     billing = classify_usage(
         tokens=approx_tokens,
         mode=mode,
         cache_hit=cache_hit,
         extraction_failed=False,
-        quality_rejected=quality_assessment.policy == 'enforce' and quality_assessment.score < getattr(settings, 'quality_minimum_score', 0.0),
+        quality_rejected=quality_assessment.policy == "enforce"
+        and quality_assessment.score < getattr(settings, "quality_minimum_score", 0.0),
     )
     usage_payload = {
-        'billable_units': billing.billable_units,
-        'unit': billing.unit,
-        'cache_credit_applied': billing.cache_credit_applied,
-        'estimated_cost_usd': billing.estimated_cost_usd,
+        "billable_units": billing.billable_units,
+        "unit": billing.unit,
+        "cache_credit_applied": billing.cache_credit_applied,
+        "estimated_cost_usd": billing.estimated_cost_usd,
     }
     telemetry_payload = {
-        'request_id': getattr(getattr(request, 'state', None), 'request_id', None),
-        'extractor_version': getattr(settings, 'service_version', '1.4.0'),
-        'quality_score': quality_assessment.score,
-        'tokens_returned': approx_tokens,
+        "request_id": getattr(getattr(request, "state", None), "request_id", None),
+        "extractor_version": getattr(settings, "service_version", "1.4.0"),
+        "quality_score": quality_assessment.score,
+        "tokens_returned": approx_tokens,
     }
 
     return ContextResult(

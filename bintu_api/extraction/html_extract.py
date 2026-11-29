@@ -24,6 +24,8 @@ from bintu_api.extraction.cleaner import (
     strip_permalinks,
 )
 
+from .encoding import resolve_html_encoding
+
 logger = logging.getLogger(__name__)
 
 
@@ -311,7 +313,7 @@ def _truncate_extracted_text(
 
     if last_boundary > 0:
         # Include the delimiter for cleaner output (World-Class fix)
-        truncated_text = truncated_text[:last_boundary + 1]
+        truncated_text = truncated_text[: last_boundary + 1]
 
     truncated_text = drop_empty_fences(close_open_fence(truncated_text))
 
@@ -359,8 +361,9 @@ def _trafilatura_fallback(
     import trafilatura
 
     try:
+        resolved_encoding = resolve_html_encoding(html_bytes, from_encoding)
         html = html_bytes.decode(
-            from_encoding or "utf-8",
+            resolved_encoding,
             errors="replace",
         )
         text = trafilatura.extract(
@@ -410,8 +413,9 @@ def extract_main_content(
     import trafilatura
 
     try:
+        resolved_encoding = resolve_html_encoding(html_bytes, from_encoding)
         html = html_bytes.decode(
-            from_encoding or "utf-8",
+            resolved_encoding,
             errors="replace",
         )
         cleaned = trafilatura.extract(
@@ -557,10 +561,11 @@ def extract_text_result(
     if links == "footnotes" and max_footnote_url_length < 1:
         raise ValueError("max_footnote_url_length must be greater than zero")
 
+    resolved_encoding = resolve_html_encoding(html_bytes, from_encoding)
     soup = BeautifulSoup(
         html_bytes,
         "html.parser",
-        from_encoding=from_encoding,
+        from_encoding=resolved_encoding,
     )
 
     tags_to_remove = [
@@ -914,10 +919,11 @@ def extract_html_metadata(
     from_encoding: str | None = None,
 ) -> tuple[str | None, str | None, str | None, str]:
     """Return best-effort ``(canonical_url, language, page_title, page_title_source)`` metadata."""
+    resolved_encoding = resolve_html_encoding(html_bytes, from_encoding)
     soup = BeautifulSoup(
         html_bytes,
         "html.parser",
-        from_encoding=from_encoding,
+        from_encoding=resolved_encoding,
     )
     page_title, page_title_source = extract_page_title(soup)
     return (

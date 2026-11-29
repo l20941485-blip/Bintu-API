@@ -22,7 +22,7 @@ else:
 
 logger = logging.getLogger("bintu_api.database")
 # Bump when extracted Markdown or its stored metadata changes.
-EXTRACTOR_VERSION = "2026-10-30.1"
+EXTRACTOR_VERSION = "2026-11-29.1"
 PERSISTENT_CACHE_RETENTION = timedelta(hours=24)
 
 
