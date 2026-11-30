@@ -1,9 +1,12 @@
 ﻿"""Extract retained reader documents without changing scrape limits."""
 
+import hashlib
+
 from bintu_api.extraction.html_extract import extract_text_result
 from bintu_api.reader.service import (
     DEFAULT_MAX_DOCUMENT_CHARACTERS,
     DocumentSnapshot,
+    ReaderProvenance,
 )
 from bintu_api.scraper.fetcher import FetchedHTML
 
@@ -46,6 +49,18 @@ def snapshot_from_document(
     if not extracted.text.strip():
         raise ReaderDocumentEmpty("No readable text was extracted.")
 
-    return DocumentSnapshot(extracted.text)
+    return DocumentSnapshot(
+        extracted.text,
+        provenance=ReaderProvenance(
+            requested_url=requested_url,
+            final_url=document.final_url,
+            content_type=document.content_type,
+            status=document.status,
+            redirect_count=document.redirect_count,
+            bytes_fetched=len(document.body),
+            content_sha256=hashlib.sha256(document.body).hexdigest(),
+            fetched_at=getattr(document, "fetched_at", None),
+        ),
+    )
 
 

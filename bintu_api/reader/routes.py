@@ -15,6 +15,7 @@ from bintu_api.reader.extraction import (
     ReaderDocumentTooLarge,
     snapshot_from_document,
 )
+from bintu_api.reader.service import ReaderProvenance
 from bintu_api.reader.store import SnapshotUnavailable, StoredPage
 from bintu_api.scraper.fetcher import (
     PayloadTooLarge,
@@ -56,12 +57,17 @@ class ReaderResponse(BaseModel):
     token_method: str
     boundary_split: bool
     budget_scope: str = "page_text_only"
+    provenance: ReaderProvenance | None = None
 
 
 def _response(result: StoredPage) -> ReaderResponse:
     fields = asdict(result.page)
     fields.pop("next_offset")
-    return ReaderResponse(**fields, next_cursor=result.next_cursor)
+    return ReaderResponse(
+        **fields,
+        next_cursor=result.next_cursor,
+        provenance=result.provenance,
+    )
 
 
 def _error(status: int, code: str, message: str) -> HTTPException:

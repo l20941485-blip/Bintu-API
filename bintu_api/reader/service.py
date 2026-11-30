@@ -15,10 +15,25 @@ def _require_integer(name: str, value: int, minimum: int) -> None:
 
 
 @dataclass(frozen=True)
+class ReaderProvenance:
+    """Upstream provenance retained with a Reader snapshot."""
+
+    requested_url: str
+    final_url: str | None = None
+    content_type: str | None = None
+    status: int | None = None
+    redirect_count: int | None = None
+    bytes_fetched: int | None = None
+    content_sha256: str | None = None
+    fetched_at: str | None = None
+
+
+@dataclass(frozen=True)
 class DocumentSnapshot:
     """Retained text, independent of response-page limits."""
 
     text: str
+    provenance: ReaderProvenance | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.text, str):
