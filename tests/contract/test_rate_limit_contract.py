@@ -84,9 +84,9 @@ class RateLimitContractTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         result = response.json()["result"]
         self.assertTrue(result["isError"])
-        self.assertIn("upstream_rate_limited", result["content"][0]["text"])
+        self.assertIn("caller_rate_limited", result["content"][0]["text"])
         error = result["structuredContent"]["error"]
-        self.assertEqual(error["code"], "upstream_rate_limited")
+        self.assertEqual(error["code"], "caller_rate_limited")
         self.assertTrue(error["retryable"])
         self.assertEqual(error["retry_with"], "retry_after_delay")
         self.assertNotIn("identity", response.text.lower())

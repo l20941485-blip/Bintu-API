@@ -233,7 +233,7 @@ def _tool_error_for_http_exception(error: HTTPException) -> ToolError:
     if code == "blocked_by_robots":
         return _make_tool_error("upstream_access_denied", str(message or "The site does not permit this request."), str(hint or "Respect the site's robots.txt rules."))
     if code == "burst_rate_limit_exceeded":
-        return _make_tool_error("upstream_rate_limited", str(message or "The request rate limit was exceeded."), "Wait for the Retry-After interval before retrying.")
+        return _make_tool_error("caller_rate_limited", str(message or "The request rate limit was exceeded."), "Wait for the Retry-After interval before retrying.")
 
     if isinstance(code, str) and code in {
         "invalid_arguments",

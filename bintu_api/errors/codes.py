@@ -11,6 +11,7 @@ ERROR_CODES = frozenset(
     {
         "auth_misconfiguration",
         "blocked_by_robots",
+        "caller_rate_limited",
         "burst_rate_limit_exceeded",
         "email_not_verified",
         "internal_error",

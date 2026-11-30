@@ -40,6 +40,7 @@ class ToolError:
 
 
 _RETRY_AFTER_DELAY_CODES = frozenset({
+    "caller_rate_limited",
     "upstream_rate_limited",
     "upstream_service_unavailable",
 })
