@@ -111,7 +111,7 @@ Every successful call returns the same JSON envelope (in `structuredContent` and
 | `deduplicated_count` | integer | Repeated story blocks excluded. |
 | `low_yield` | boolean | True when a large page produced very little text. |
 | `yield_hint` | string | Present only when `low_yield` is true. |
-| Provenance fields* | — | `request_id`, `fetched_at`, `requested_url`, `final_url`, `content_type`, `bytes_fetched`, `content_sha256`, `cache`, `extractor_version` — present when available. |
+| Provenance fields* | — | `request_id`, `fetched_at` (request content-acquisition time; cache-service response time on cache hits), `requested_url`, `final_url`, `content_type`, `bytes_fetched`, `content_sha256`, `cache`, `extractor_version` — present when available. |
 
 \* Provenance fields are additive and may be absent.
 
