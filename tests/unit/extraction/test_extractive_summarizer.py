@@ -244,3 +244,22 @@ def test_extractive_summary_preserves_version_numbers_and_abbreviations() -> Non
     assert texts[0] == "Version 1.4.0 improves extraction speed across documents."
     assert texts[1].strip() == "It supports e.g. HTML and Markdown inputs reliably."
     assert texts[2].strip() == "2026 benchmarks confirm steady throughput across retrieval runs."
+
+def test_active_heading_ignores_fenced_and_comment_lines():
+    from bintu_api.extraction.summarizer import _active_heading
+
+    lines = [
+        "# 8. Errors and Exceptions",
+        "## 8.5. Exception Chaining",
+        "```python",
+        "# fenced comment",
+        "```",
+        "# exc must be exception instance or None.",
+        "Some prose under exception chaining.",
+        "# Strategy:  Create a new collection",
+        "# point is an (x, y) tuple",
+    ]
+
+    expected = ("8. Errors and Exceptions", "8.5. Exception Chaining")
+    for idx in range(2, len(lines)):
+        assert _active_heading(lines, idx) == expected

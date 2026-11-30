@@ -175,17 +175,40 @@ def _is_inside_fence(lines: list[str], index: int) -> bool:
     return fence_count % 2 == 1
 
 
+def _looks_like_comment_heading(level: int, title: str) -> bool:
+    cleaned = title.strip()
+    if not cleaned:
+        return True
+    if level == 1 and cleaned.endswith("."):
+        return True
+    if re.match(r"^(Strategy|Note|Example|TODO|FIXME):", cleaned, re.IGNORECASE):
+        return True
+    return False
+
+
 def _active_heading(lines: list[str], index: int) -> tuple[str, ...]:
     path: list[str] = []
+    in_fence = False
 
     for line in lines[:index]:
-        match = _EXTRACTIVE_HEADING_RE.match(line.strip())
+        stripped = line.strip()
+        if _FENCE_RE.match(stripped):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+
+        match = _EXTRACTIVE_HEADING_RE.match(stripped)
         if match is None:
             continue
 
         level = len(match.group(1))
+        title = match.group(2).strip()
+        if _looks_like_comment_heading(level, title):
+            continue
+
         path = path[: level - 1]
-        path.append(match.group(2).strip())
+        path.append(title)
 
     return tuple(path)
 
