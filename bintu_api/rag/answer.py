@@ -82,6 +82,7 @@ class RagAnswerService:
         access_labels: tuple[str, ...] = (),
         owner_identity: str | None = None,
         document_id: str | None = None,
+        mode: str = "question",
     ) -> RagAnswer:
         started_at = time.perf_counter()
         query_terms = self._query_terms(query)
@@ -106,6 +107,32 @@ class RagAnswerService:
                 query=query,
                 answer=answer,
                 selected_evidence_count=0,
+                access_labels=access_labels,
+                owner_identity=owner_identity,
+                started_at=started_at,
+            )
+            return answer
+
+        if mode == "summary":
+            summary_chunks = tuple(chunks[:limit])
+            citations = tuple(
+                self._to_citation(chunk)
+                for chunk in summary_chunks
+            )
+            answer = RagAnswer(
+                answer=" ".join(
+                    chunk.text.strip()
+                    for chunk in summary_chunks
+                    if chunk.text.strip()
+                ),
+                citations=citations,
+                retrieved_chunks=tuple(chunks),
+                insufficient_evidence=False,
+            )
+            self._record(
+                query=query,
+                answer=answer,
+                selected_evidence_count=len(summary_chunks),
                 access_labels=access_labels,
                 owner_identity=owner_identity,
                 started_at=started_at,

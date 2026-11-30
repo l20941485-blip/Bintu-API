@@ -31,6 +31,60 @@ from bintu_api.security.auth import verify_mcp_api_access, verify_supabase_user
 from bintu_api.security.rag_auth import authenticate_non_mobile_rag
 from bintu_api.settings import Settings
 
+CHAT_TOOL_NAME = "bintu_chat"
+CHAT_TOOL_TITLE = "Bintu Chat"
+
+CHAT_TOOL_DESCRIPTION = (
+    "Conversational assistant for public web research and user-owned "
+    "document Q&A. Accepts a natural-language request and determines whether "
+    "to scrape, ingest, list, inspect, or answer from a document."
+)
+
+CHAT_TOOL_ANNOTATIONS = {
+    "title": CHAT_TOOL_TITLE,
+    "readOnlyHint": False,
+    "destructiveHint": False,
+    "idempotentHint": False,
+    "openWorldHint": True,
+}
+
+
+class ChatArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(min_length=1, max_length=4000)
+    session_id: str | None = None
+
+
+CHAT_INPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "The user's natural-language request.",
+        },
+        "session_id": {
+            "type": "string",
+            "description": "Optional conversation identifier.",
+        },
+    },
+    "required": ["message"],
+    "additionalProperties": False,
+}
+
+
+def chat_tool_definition() -> dict[str, Any]:
+    return {
+        "name": CHAT_TOOL_NAME,
+        "title": CHAT_TOOL_TITLE,
+        "description": CHAT_TOOL_DESCRIPTION,
+        "inputSchema": CHAT_INPUT_SCHEMA,
+        "annotations": CHAT_TOOL_ANNOTATIONS,
+    }
+
+
 ASSISTANT_TOOL_NAME = "bintu_assistant"
 ASSISTANT_TOOL_TITLE = "Bintu Assistant"
 
@@ -65,6 +119,7 @@ class AssistantArguments(BaseModel):
     url: str | None = None
     query: str | None = None
     document_id: str | None = None
+    mode: Literal["question", "summary"] = "question"
     operation: Literal["list", "inspect", "refresh", "delete"] | None = None
     confirm: bool = False
     max_tokens: int = Field(default=6000, ge=100, le=50000)
@@ -166,6 +221,14 @@ ASSISTANT_INPUT_SCHEMA = {
                 "Required for knowledge/ask_knowledge and knowledge/manage_knowledge with operation=inspect."
             ),
         },
+        "mode": {
+            "type": "string",
+            "enum": ["question", "summary"],
+            "default": "question",
+            "description": (
+                "Use summary for a grounded document summary without lexical term matching."
+            ),
+        },
         "confirm": {
             "type": "boolean",
             "default": False,
@@ -216,6 +279,167 @@ def assistant_tool_definition() -> dict[str, Any]:
         "inputSchema": ASSISTANT_INPUT_SCHEMA,
         "annotations": ASSISTANT_TOOL_ANNOTATIONS,
     }
+
+
+def _tool_payload(result: dict[str, object]) -> dict[str, object]:
+    """Extract a JSON object from an MCP tool result without assuming text encoding."""
+    structured = result.get("structuredContent")
+    if isinstance(structured, dict):
+        return structured
+
+    content = result.get("content")
+    if isinstance(content, list) and content:
+        first = content[0]
+        if isinstance(first, dict):
+            raw = first.get("text")
+            if isinstance(raw, str) and raw.strip():
+                try:
+                    parsed = json.loads(raw)
+                except (TypeError, ValueError):
+                    return {}
+                if isinstance(parsed, dict):
+                    return parsed
+    return {}
+
+
+async def call_chat_tool(
+    request: Request,
+    settings: Settings,
+    request_id: str,
+    params: dict[str, Any],
+) -> dict[str, Any]:
+    """Handle a natural-language Bintu chat request."""
+    try:
+        arguments = ChatArguments(**(params.get("arguments") or {}))
+    except Exception as error:
+        return build_mcp_tool_error_result(
+            ToolError(
+                code="invalid_arguments",
+                message="Invalid bintu_chat arguments.",
+                hint="Provide a non-empty message.",
+                retryable=False,
+            )
+        )
+
+    message = arguments.message.strip()
+    lowered = message.lower()
+
+    url = None
+    for token in message.split():
+        candidate = token.strip("(),[]{}\"'")
+        if candidate.startswith(("http://", "https://")):
+            url = candidate
+            break
+
+    wants_summary = any(
+        phrase in lowered
+        for phrase in ("summarize", "summary", "what is this about", "overview")
+    )
+
+    if url and wants_summary:
+        assistant_params = {
+            "arguments": {
+                "domain": "knowledge",
+                "action": "add_knowledge",
+                "url": url,
+            }
+        }
+        ingestion = await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            assistant_params,
+        )
+        ingestion_payload = _tool_payload(ingestion)
+        document_id = ingestion_payload.get("document_id")
+        if not document_id:
+            return ingestion
+
+        answer_params = {
+            "arguments": {
+                "domain": "knowledge",
+                "action": "ask_knowledge",
+                "document_id": document_id,
+                "query": "Provide a comprehensive grounded summary of this document.",
+                "mode": "summary",
+            }
+        }
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            answer_params,
+        )
+
+    if wants_summary or "uploaded document" in lowered:
+        list_params = {
+            "arguments": {
+                "domain": "knowledge",
+                "action": "manage_knowledge",
+                "operation": "list",
+                "limit": 20,
+                "offset": 0,
+            }
+        }
+        listing = await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            list_params,
+        )
+        listing_payload = _tool_payload(listing)
+        documents = listing_payload.get("documents") or []
+
+        if not documents:
+            return _tool_result(
+                {
+                    "message": "Your knowledge base is empty. Provide a public URL to add and summarize.",
+                    "requires_user_action": True,
+                }
+            )
+
+        if len(documents) > 1:
+            return _tool_result(
+                {
+                    "message": "Which document would you like me to summarize?",
+                    "documents": [
+                        {
+                            "document_id": document.get("document_id"),
+                            "title": document.get("title"),
+                            "canonical_url": document.get("canonical_url"),
+                        }
+                        for document in documents
+                    ],
+                    "requires_user_action": True,
+                }
+            )
+
+        document_id = documents[0]["document_id"]
+        answer_params = {
+            "arguments": {
+                "domain": "knowledge",
+                "action": "ask_knowledge",
+                "document_id": document_id,
+                "query": "Provide a comprehensive grounded summary of this document.",
+                "mode": "summary",
+            }
+        }
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            answer_params,
+        )
+
+    return _tool_result(
+        {
+            "message": (
+                "I can summarize, explain, or answer questions about a public URL. "
+                "I can also answer questions from a document in your knowledge base."
+            ),
+            "requires_user_action": True,
+        }
+    )
 
 
 def _tool_result(payload: dict[str, Any]) -> dict[str, Any]:
@@ -571,6 +795,7 @@ async def call_assistant_tool(
             limit=arguments.limit,
             owner_identity=user_id,
             document_id=arguments.document_id,
+            mode=arguments.mode,
         )
     except TimeoutError:
         return _timeout_tool_error("retrieval")

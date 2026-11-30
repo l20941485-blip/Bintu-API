@@ -117,10 +117,10 @@ class McpStreamableTests(unittest.TestCase):
         response = self.rpc("tools/list")
 
         tools = response.json()["result"]["tools"]
-        self.assertEqual(len(tools), 2)
+        self.assertEqual(len(tools), 3)
         self.assertEqual(
             {tool["name"] for tool in tools},
-            {TOOL_NAME, "bintu_assistant"},
+            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
         )
         scrape_tool = next(
             tool for tool in tools if tool["name"] == TOOL_NAME
@@ -628,7 +628,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             {tool["name"] for tool in response.json()["tools"]},
-            {TOOL_NAME, "bintu_assistant"},
+            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
         )
 
 
@@ -802,7 +802,7 @@ class McpScopedApiKeyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             {tool["name"] for tool in response.json()["result"]["tools"]},
-            {TOOL_NAME, "bintu_assistant"},
+            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
         )
 
     def test_scoped_key_is_accepted_on_legacy_helpers(self) -> None:

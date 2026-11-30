@@ -575,7 +575,8 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
         def __init__(self, _retrieval) -> None:
             pass
 
-        async def answer(self, *, query: str, limit: int, owner_identity: str, document_id: str | None):
+        async def answer(self, *, query: str, limit: int, owner_identity: str, document_id: str | None,
+            mode: str = "question",):
             assert query == "What is covered?"
             assert limit == 3
             assert owner_identity == "user_42"
@@ -968,3 +969,155 @@ def test_resolve_knowledge_owner_falls_back_to_supabase_without_api_or_rapidapi_
 
     owner = asyncio.run(assistant_mod._resolve_knowledge_owner(request, settings))
     assert owner == "supabase-user-42"
+
+
+def test_tools_list_includes_bintu_chat() -> None:
+    from bintu_api.mcp.assistant import chat_tool_definition
+
+    definition = chat_tool_definition()
+    assert definition["name"] == "bintu_chat"
+    assert definition["inputSchema"]["required"] == ["message"]
+
+
+def test_chat_summarizes_url_by_ingesting_then_answering(monkeypatch) -> None:
+    import asyncio
+    from types import SimpleNamespace
+
+    from bintu_api.mcp import assistant as assistant_module
+
+    calls = []
+
+    async def _fake_user(_request, _settings):
+        return "user_42"
+
+    async def _fake_ingest(*, request, settings, user_id: str, url: str, max_tokens: int, overlap_tokens: int):
+        calls.append(("ingest", url))
+        return SimpleNamespace(
+            document=SimpleNamespace(document_id="doc_9", title="Guide"),
+            revision_id="rev_1",
+            revision=SimpleNamespace(source_url=url),
+            chunks=[{"index": 0}],
+        )
+
+    async def _fake_call_assistant_tool(request, settings, request_id, params):
+        arguments = params["arguments"]
+        calls.append((arguments["action"], arguments.get("url") or arguments.get("document_id")))
+        if arguments["action"] == "add_knowledge":
+            return {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": json.dumps({"document_id": "doc_9"}),
+                    }
+                ],
+                "structuredContent": {"document_id": "doc_9"},
+                "isError": False,
+            }
+        return {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(
+                        {
+                            "answer": "Grounded summary.",
+                            "citations": [],
+                            "insufficient_evidence": False,
+                            "abstention_reason": None,
+                        }
+                    ),
+                }
+            ],
+            "structuredContent": {
+                "answer": "Grounded summary.",
+                "citations": [],
+                "insufficient_evidence": False,
+                "abstention_reason": None,
+            },
+            "isError": False,
+        }
+
+    monkeypatch.setattr(assistant_module, "verify_supabase_user", _fake_user)
+    monkeypatch.setattr(assistant_module, "ingest_public_knowledge", _fake_ingest)
+    monkeypatch.setattr(assistant_module, "call_assistant_tool", _fake_call_assistant_tool)
+
+    request = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(supabase_client=object()))
+    )
+
+    result = asyncio.run(
+        assistant_module.call_chat_tool(
+            request,
+            SimpleNamespace(),
+            "req_chat",
+            {
+                "arguments": {
+                    "message": "Summarize https://example.com/guide"
+                }
+            },
+        )
+    )
+
+    assert calls[0] == ("add_knowledge", "https://example.com/guide")
+    assert calls[1] == ("ask_knowledge", "doc_9")
+    assert result["isError"] is False
+
+
+def test_chat_asks_which_document_when_multiple_exist(monkeypatch) -> None:
+    import asyncio
+    from types import SimpleNamespace
+
+    from bintu_api.mcp import assistant as assistant_module
+
+    async def _fake_user(_request, _settings):
+        return "user_42"
+
+    async def _fake_call_assistant_tool(request, settings, request_id, params):
+        arguments = params["arguments"]
+        assert arguments["action"] == "manage_knowledge"
+        assert arguments["operation"] == "list"
+        return {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(
+                        {
+                            "documents": [
+                                {"document_id": "doc_1", "title": "One"},
+                                {"document_id": "doc_2", "title": "Two"},
+                            ]
+                        }
+                    ),
+                }
+            ],
+            "structuredContent": {
+                "documents": [
+                    {"document_id": "doc_1", "title": "One"},
+                    {"document_id": "doc_2", "title": "Two"},
+                ]
+            },
+            "isError": False,
+        }
+
+    monkeypatch.setattr(assistant_module, "verify_supabase_user", _fake_user)
+    monkeypatch.setattr(assistant_module, "call_assistant_tool", _fake_call_assistant_tool)
+
+    request = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(supabase_client=object()))
+    )
+
+    result = asyncio.run(
+        assistant_module.call_chat_tool(
+            request,
+            SimpleNamespace(),
+            "req_chat",
+            {
+                "arguments": {
+                    "message": "Summarize the uploaded document"
+                }
+            },
+        )
+    )
+
+    payload = result["structuredContent"]
+    assert payload["requires_user_action"] is True
+    assert len(payload["documents"]) == 2

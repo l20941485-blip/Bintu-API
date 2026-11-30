@@ -54,7 +54,7 @@ from pydantic import ValidationError
 from bintu_api.api import mcp_adapter
 from bintu_api.api.scrape_adapter import fetch_and_extract as routes_common_fetch_and_extract
 from bintu_api.errors.tool_errors import ToolError, build_mcp_tool_error_result
-from bintu_api.mcp.assistant import ASSISTANT_TOOL_NAME, call_assistant_tool
+from bintu_api.mcp.assistant import ASSISTANT_TOOL_NAME, CHAT_TOOL_NAME, call_assistant_tool, call_chat_tool
 from bintu_api.mcp.protocol import (
     AUTH_REQUIRED,
     INVALID_PARAMS,
@@ -219,6 +219,9 @@ async def _tools_call_result(
     params: dict[str, Any],
 ) -> dict[str, Any]:
     tool_name = params.get("name")
+
+    if tool_name == CHAT_TOOL_NAME:
+        return await call_chat_tool(request, settings, request_id, params)
 
     if tool_name == ASSISTANT_TOOL_NAME:
         return await call_assistant_tool(
