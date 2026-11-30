@@ -41,6 +41,7 @@ class ToolError:
 
 _RETRY_AFTER_DELAY_CODES = frozenset({
     "caller_rate_limited",
+    "knowledge_backend_timeout",
     "upstream_rate_limited",
     "upstream_service_unavailable",
 })
@@ -53,6 +54,9 @@ _RENDER_JS_FALLBACK_CODES = frozenset({
     "render_js_disabled",
     "upstream_render_error",
 })
+_CORRECT_ARGUMENTS_CODES = frozenset({
+    "invalid_arguments",
+})
 
 
 def retry_policy_for_code(code: str) -> tuple[bool, str | None]:
@@ -64,6 +68,8 @@ def retry_policy_for_code(code: str) -> tuple[bool, str | None]:
         return True, "retry_later"
     if normalized in _RENDER_JS_FALLBACK_CODES:
         return False, "render_js=false"
+    if normalized in _CORRECT_ARGUMENTS_CODES:
+        return False, "correct_arguments"
     return False, None
 
 

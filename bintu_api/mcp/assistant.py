@@ -15,6 +15,7 @@ from typing import Any, Literal
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from bintu_api.errors.tool_errors import ToolError, build_mcp_tool_error_result, retry_policy_for_code
 from bintu_api.mcp.schemas import TOOL_NAME
 from bintu_api.rag.answer import RagAnswerService
 from bintu_api.rag.ingestion_workflow import ingest_public_knowledge
@@ -266,25 +267,23 @@ async def _resolve_knowledge_owner(request: Request, settings: Settings) -> str:
 
 def _timeout_tool_error(operation_label: str) -> dict[str, Any]:
     return _tool_error(
-        "upstream_timeout",
+        "knowledge_backend_timeout",
         f"Knowledge {operation_label} timed out while waiting for the backend.",
         "Retry the request or verify Supabase connectivity and database latency.",
     )
 
 
 def _tool_error(code: str, message: str, hint: str = "") -> dict[str, Any]:
-    text = f"{code}: {message}"
-    if hint:
-        text = f"{text} {hint}"
-    return {
-        "content": [
-            {
-                "type": "text",
-                "text": text.strip(),
-            }
-        ],
-        "isError": True,
-    }
+    retryable, retry_with = retry_policy_for_code(code)
+    return build_mcp_tool_error_result(
+        ToolError(
+            code,
+            message,
+            hint or None,
+            retryable=retryable,
+            retry_with=retry_with,
+        )
+    )
 
 
 async def call_assistant_tool(

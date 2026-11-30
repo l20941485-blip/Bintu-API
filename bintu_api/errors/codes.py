@@ -16,6 +16,7 @@ ERROR_CODES = frozenset(
         "email_not_verified",
         "internal_error",
         "invalid_api_key",
+        "knowledge_backend_timeout",
         "invalid_arguments",
         "invalid_max_tokens",
         "invalid_or_unsafe_url",

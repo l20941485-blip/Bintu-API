@@ -244,7 +244,7 @@ def test_knowledge_auth_error_surfaces_code_and_message(monkeypatch) -> None:
     )
 
     assert result["isError"] is True
-    assert "session_expired: Sign in again." in result["content"][0]["text"]
+    assert "session_expired: Sign in again" in result["content"][0]["text"]
 
 
 def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
@@ -780,7 +780,7 @@ def test_knowledge_timeout_handling_and_off_loop_auth(monkeypatch) -> None:
         )
     )
     assert timeout_res["isError"] is True
-    assert "upstream_timeout:" in timeout_res["content"][0]["text"]
+    assert "knowledge_backend_timeout:" in timeout_res["content"][0]["text"]
 
 def test_whitespace_arguments_and_refresh_timeout(monkeypatch) -> None:
     import asyncio
@@ -845,7 +845,7 @@ def test_whitespace_arguments_and_refresh_timeout(monkeypatch) -> None:
         )
     )
     assert timeout_res["isError"] is True
-    assert "upstream_timeout:" in timeout_res["content"][0]["text"]
+    assert "knowledge_backend_timeout:" in timeout_res["content"][0]["text"]
 
 
 def _make_settings(**overrides: object):
