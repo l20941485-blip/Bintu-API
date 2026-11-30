@@ -92,6 +92,8 @@ def expected_chunk_payload(chunk: RagChunk) -> dict:
         "content_fingerprint": chunk.content_fingerprint,
         "extracted_at": chunk.extracted_at,
         "access_labels": ["public"],
+        "quote": "",
+        "citation_origin": "chunk_evidence",
     }
 
 

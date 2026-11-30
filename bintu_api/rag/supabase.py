@@ -127,6 +127,8 @@ class SupabaseChunkRepository:
             "content_fingerprint": chunk.content_fingerprint,
             "extracted_at": chunk.extracted_at,
             "access_labels": list(chunk.access_labels),
+            "quote": chunk.quote,
+            "citation_origin": chunk.citation_origin,
         }
 
     def _persist_chunk(
@@ -163,6 +165,10 @@ class SupabaseChunkRepository:
             content_fingerprint=chunk.content_fingerprint,
             extracted_at=chunk.extracted_at,
             access_labels=chunk.access_labels,
+            quote=str(result.get("quote") or chunk.quote),
+            citation_origin=str(
+                result.get("citation_origin") or chunk.citation_origin
+            ),
         )
 
 

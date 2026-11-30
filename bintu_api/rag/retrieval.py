@@ -21,6 +21,8 @@ class RetrievedChunk:
     access_labels: tuple[str, ...]
     char_start: int | None = None
     char_end: int | None = None
+    quote: str = ""
+    citation_origin: str = "chunk_evidence"
 
 
 class RetrievalRepository(Protocol):

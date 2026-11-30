@@ -50,6 +50,8 @@ class RagChunk:
     content_fingerprint: str | None
     extracted_at: str
     access_labels: tuple[str, ...]
+    quote: str = ""
+    citation_origin: str = "chunk_evidence"
 
 
 @dataclass(frozen=True)

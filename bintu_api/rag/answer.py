@@ -283,14 +283,18 @@ class RagAnswerService:
         char_end = chunk.char_end
 
         if (
-            isinstance(char_start, int)
+            chunk.citation_origin == "exact_source_span"
+            and isinstance(char_start, int)
             and isinstance(char_end, int)
             and char_start >= 0
             and char_end > char_start
-            and char_end <= len(chunk.text)
+            and chunk.quote
         ):
-            citation_origin = "stored_offsets"
-            quote = chunk.text[char_start:char_end]
+            citation_origin = "exact_source_span"
+            quote = chunk.quote
+        elif chunk.citation_origin == "chunk_evidence":
+            citation_origin = "chunk_evidence"
+            quote = chunk.text
         else:
             citation_origin = "bounded_excerpt"
             char_start = 0

@@ -108,6 +108,7 @@ class SupabaseIngestionDocumentIdentityTests(unittest.IsolatedAsyncioTestCase):
             language="en",
             status="active",
             chunks=chunks,
+            source_text=markdown,
             access_labels=(),
         )
 
