@@ -429,7 +429,7 @@ def test_add_knowledge_returns_ingested_summary(monkeypatch) -> None:
     async def _fake_user(_request, _settings):
         return "user_42"
 
-    async def _fake_ingest(*, request, settings, user_id: str, url: str, max_tokens: int):
+    async def _fake_ingest(*, request, settings, user_id: str, url: str, max_tokens: int, overlap_tokens: int):
         assert user_id == "user_42"
         assert url == "https://example.com/guide"
         assert max_tokens == 6000
