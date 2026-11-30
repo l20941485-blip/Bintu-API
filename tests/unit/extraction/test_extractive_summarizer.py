@@ -286,6 +286,25 @@ def test_active_heading_handles_skipped_levels_and_multiple_fences():
     assert _active_heading(lines, 9) == ("Chapter 1", "Sibling H2 After Deep Subsection")
 
 
+def test_key_sentences_exclude_markdown_link_sentence():
+    markdown = """# Guide
+
+As described in [RFC 2606](https://example.com/rfc2606), domains are reserved.
+
+Python provides several kinds of errors. Exceptions are raised when errors occur.
+"""
+
+    summary = build_extractive_summary(
+        markdown,
+        mode="key_sentences",
+        sentence_count=2,
+    )
+
+    assert all("http" not in sentence.text.lower() for sentence in summary.sentences)
+    assert all("example.com" not in sentence.text for sentence in summary.sentences)
+
+
+
 def test_build_extractive_summary_excludes_comment_headings():
     from bintu_api.extraction.summarizer import build_extractive_summary
 

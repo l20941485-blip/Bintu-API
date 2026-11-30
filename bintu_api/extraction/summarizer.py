@@ -110,7 +110,7 @@ class ExtractiveSummary:
     diagnostics: SelectionDiagnostics
 
 
-EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v1-grounded-mmr"
+EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v2-grounded-mmr-link-filter"
 
 
 def _source_fingerprint(markdown: str) -> str:
@@ -311,6 +311,9 @@ def _is_eligible_summary_sentence(sentence: str) -> bool:
     if _is_non_sentence_fragment(sentence):
         return False
 
+    if _contains_link_noise(sentence):
+        return False
+
     if len(sentence) >= 30:
         return True
 
@@ -355,6 +358,19 @@ _STOPWORDS = frozenset(
 
 _MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
 _RAW_URL_RE = re.compile(r"https?://\S+")
+_BARE_DOMAIN_RE = re.compile(
+    r"\b(?:[A-Za-z0-9-]+\.)+(?:com|org|net|io|dev|edu|gov|co|uk)\b",
+    re.IGNORECASE,
+)
+
+
+def _contains_link_noise(sentence: str) -> bool:
+    """Reject summary candidates containing URLs, Markdown links, or bare domains."""
+    return bool(
+        _RAW_URL_RE.search(sentence)
+        or _MARKDOWN_LINK_RE.search(sentence)
+        or _BARE_DOMAIN_RE.search(sentence)
+    )
 
 
 def _content_tokens(sentence: str) -> frozenset[str]:

@@ -20,7 +20,7 @@ def build_summary_payload(markdown: str = MARKDOWN) -> dict:
         "requested_sentence_count": 1,
         "returned_sentence_count": 1,
         "truncated": False,
-        "algorithm_version": "v1-grounded-mmr",
+        "algorithm_version": "v2-grounded-mmr-link-filter",
         "source_fingerprint": hashlib.sha256(
             markdown.encode("utf-8")
         ).hexdigest(),

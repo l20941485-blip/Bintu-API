@@ -148,7 +148,7 @@ def test_validate_cached_summary_rejects_changed_source():
         "requested_sentence_count": 1,
         "returned_sentence_count": 1,
         "truncated": False,
-        "algorithm_version": "v1-grounded-mmr",
+        "algorithm_version": "v2-grounded-mmr-link-filter",
         "source_fingerprint": hashlib.sha256(
             MARKDOWN.encode("utf-8")
         ).hexdigest(),
@@ -179,7 +179,7 @@ def build_valid_cached_result():
         "requested_sentence_count": 1,
         "returned_sentence_count": 1,
         "truncated": False,
-        "algorithm_version": "v1-grounded-mmr",
+        "algorithm_version": "v2-grounded-mmr-link-filter",
         "source_fingerprint": __import__("hashlib").sha256(
             MARKDOWN.encode("utf-8")
         ).hexdigest(),
