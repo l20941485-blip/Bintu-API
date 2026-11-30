@@ -125,6 +125,9 @@ class RagAnswerCitation(BaseModel):
     source_url: str
     final_url: str | None = None
     heading_path: list[str] = Field(default_factory=list)
+    char_start: int | None = None
+    char_end: int | None = None
+    quote: str = ""
 
 
 class RagAnswerRequest(BaseModel):
@@ -145,6 +148,7 @@ class RagAnswerRequest(BaseModel):
 class RagAnswerResponse(BaseModel):
     answer: str
     insufficient_evidence: bool
+    abstention_reason: str | None = None
     citations: list[RagAnswerCitation]
 
 

@@ -26,6 +26,19 @@ def test_sql_treats_empty_access_labels_as_unfiltered() -> None:
     assert "cardinality(p_access_labels) = 0" in MIGRATION
 
 
+def test_sql_returns_citation_offsets() -> None:
+    migration = Path(
+        "supabase/migrations/20261130140000_rag_retrieval_citation_offsets.sql"
+    ).read_text(encoding="utf-8")
+
+    assert "char_start integer," in migration
+    assert "char_end integer" in migration
+    assert "chunk.char_start," in migration
+    assert "chunk.char_end," in migration
+    assert "char_start," in migration
+    assert "char_end" in migration
+
+
 def test_schema_matches_tenant_isolation_migration() -> None:
     for fragment in (
         "join public.rag_documents document",

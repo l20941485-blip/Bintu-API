@@ -26,6 +26,8 @@ class SupabaseRetrievalRepositoryTests(unittest.IsolatedAsyncioTestCase):
                                 "final_url": "https://example.com/final",
                                 "heading_path": ["Guide", "Authentication"],
                                 "access_labels": ["public"],
+                                "char_start": 18,
+                                "char_end": 32,
                             }
                         ]
                     )
@@ -63,6 +65,8 @@ class SupabaseRetrievalRepositoryTests(unittest.IsolatedAsyncioTestCase):
             ("Guide", "Authentication"),
         )
         self.assertEqual(results[0].access_labels, ("public",))
+        self.assertEqual(results[0].char_start, 18)
+        self.assertEqual(results[0].char_end, 32)
 
 
 if __name__ == "__main__":

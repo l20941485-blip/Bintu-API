@@ -19,6 +19,8 @@ class RetrievedChunk:
     final_url: str | None
     heading_path: tuple[str, ...]
     access_labels: tuple[str, ...]
+    char_start: int | None = None
+    char_end: int | None = None
 
 
 class RetrievalRepository(Protocol):

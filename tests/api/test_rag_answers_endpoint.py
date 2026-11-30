@@ -45,6 +45,8 @@ def client():
                             "final_url": "https://example.com/final",
                             "heading_path": ["Guide", "Authentication"],
                             "access_labels": ["public"],
+                            "char_start": 19,
+                            "char_end": 34,
                         }
                     ]
                 )
@@ -78,6 +80,10 @@ def test_answer_returns_grounded_response(client):
         "Guide",
         "Authentication",
     ]
+    assert body["citations"][0]["char_start"] == 19
+    assert body["citations"][0]["char_end"] == 34
+    assert body["citations"][0]["quote"] == "Use an API key."
+    assert body["abstention_reason"] is None
 
 
 def test_blank_query_is_rejected(client):

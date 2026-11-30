@@ -583,6 +583,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
             return SimpleNamespace(
                 answer="Summary answer.",
                 insufficient_evidence=False,
+                abstention_reason=None,
                 citations=[
                     SimpleNamespace(
                         chunk_id="chk_0",
@@ -591,6 +592,9 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                         source_url="https://example.com/doc",
                         final_url="https://example.com/doc",
                         heading_path=("Intro",),
+                        char_start=0,
+                        char_end=15,
+                        quote="Summary answer.",
                     )
                 ],
             )
@@ -624,6 +628,10 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
     assert payload["insufficient_evidence"] is False
     assert payload["citations"][0]["chunk_id"] == "chk_0"
     assert payload["citations"][0]["heading_path"] == ["Intro"]
+    assert payload["citations"][0]["char_start"] == 0
+    assert payload["citations"][0]["char_end"] == 15
+    assert payload["citations"][0]["quote"] == "Summary answer."
+    assert payload["abstention_reason"] is None
 
 
 def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> None:

@@ -44,6 +44,9 @@ class RagCitation:
     source_url: str
     final_url: str | None
     heading_path: tuple[str, ...]
+    char_start: int | None = None
+    char_end: int | None = None
+    quote: str = ""
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,7 @@ class RagAnswer:
     citations: tuple[RagCitation, ...]
     retrieved_chunks: tuple[RetrievedChunk, ...]
     insufficient_evidence: bool
+    abstention_reason: str | None = None
 
 
 class RagAnswerService:
@@ -94,6 +98,7 @@ class RagAnswerService:
                 citations=(),
                 retrieved_chunks=(),
                 insufficient_evidence=True,
+                abstention_reason="no_chunks",
             )
             self._record(
                 query=query,
@@ -113,6 +118,7 @@ class RagAnswerService:
                 citations=(),
                 retrieved_chunks=tuple(chunks),
                 insufficient_evidence=True,
+                abstention_reason="below_term_threshold",
             )
             self._record(
                 query=query,
@@ -271,6 +277,22 @@ class RagAnswerService:
         return normalized
 
     def _to_citation(self, chunk: RetrievedChunk) -> RagCitation:
+        char_start = chunk.char_start
+        char_end = chunk.char_end
+
+        if (
+            isinstance(char_start, int)
+            and isinstance(char_end, int)
+            and char_start >= 0
+            and char_end > char_start
+            and char_end <= len(chunk.text)
+        ):
+            quote = chunk.text[char_start:char_end]
+        else:
+            char_start = 0
+            char_end = min(len(chunk.text), 240)
+            quote = chunk.text[:char_end]
+
         return RagCitation(
             chunk_id=chunk.chunk_id,
             revision_id=chunk.revision_id,
@@ -278,6 +300,9 @@ class RagAnswerService:
             source_url=chunk.source_url,
             final_url=chunk.final_url,
             heading_path=chunk.heading_path,
+            char_start=char_start,
+            char_end=char_end,
+            quote=quote,
         )
 
     def _record(
