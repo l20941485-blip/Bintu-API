@@ -32,6 +32,9 @@ jobs:
             supabase init
           fi
 
+      - name: Start isolated Supabase local stack
+        run: supabase db start
+
       - name: Apply complete migration history to isolated local database
         run: |
           supabase db reset --debug
