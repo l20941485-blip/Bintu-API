@@ -214,7 +214,17 @@ def _split_extractive_sentences(
                 continue
 
             end = start + len(sentence)
+            while start < end and markdown[start].isspace():
+                start += 1
+            while end > start and markdown[end - 1].isspace():
+                end -= 1
+            if start >= end:
+                continue
+
             exact_sentence = markdown[start:end]
+            if candidates and start < candidates[-1][2] and end > candidates[-1][1]:
+                continue
+
             candidates.append(
                 (
                     exact_sentence,
@@ -240,6 +250,10 @@ _TITLE_OR_UPPER_WORD_RE = re.compile(r"^(?:[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)*|[A-
 def _is_non_sentence_fragment(sentence: str) -> bool:
     stripped = sentence.strip()
     if not stripped:
+        return True
+
+    # Interactive REPL / shell prompt lines
+    if re.match(r"^(?:>>>|\.\.\.|In \[\d+\]:|\$\s+)(?:\s|$)", stripped):
         return True
 
     # Pipe-delimited Markdown table rows or infobox separators
@@ -308,8 +322,14 @@ _STOPWORDS = frozenset(
 )
 
 
+_MARKDOWN_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
+_RAW_URL_RE = re.compile(r"https?://\S+")
+
+
 def _content_tokens(sentence: str) -> frozenset[str]:
-    tokens = re.findall(r"[\w]+", sentence.lower())
+    cleaned = _MARKDOWN_LINK_RE.sub(r"\1", sentence)
+    cleaned = _RAW_URL_RE.sub(" ", cleaned)
+    tokens = re.findall(r"[\w]+", cleaned.lower())
     return frozenset(token for token in tokens if token not in _STOPWORDS)
 
 
@@ -423,7 +443,11 @@ def _select_key_sentences(
                     _jaccard_similarity(item[6], token_set)
                     for token_set in _selected_token_sets
                 )
-                return -(item[0] - 0.80 * maximum)
+                same_heading_count = sum(
+                    1 for chosen in selected if chosen[1][3] == item[5]
+                )
+                heading_penalty = 0.08 * same_heading_count
+                return -(item[0] - 0.80 * maximum - heading_penalty)
 
             best = min(
                 available,

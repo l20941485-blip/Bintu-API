@@ -110,3 +110,26 @@ def test_key_sentences_avoids_splitting_versions_and_abbreviations():
             == sentence.text
         )
         assert not sentence.text.endswith("e.g.")
+
+
+REPL_AND_WHITESPACE_MARKDOWN = (
+    "# 8. Errors and Exceptions\n\n"
+    "First sentence in section.  Second sentence starts after spaces.\n\n"
+    ">>> while True print('Hello world')\n"
+    "while True print('Hello world')\n\n"
+    "The parser repeats the offending line and points at the error."
+)
+
+
+def test_trimmed_spans_and_repl_prompt_filtering():
+    summary = build_extractive_summary(
+        REPL_AND_WHITESPACE_MARKDOWN,
+        mode="leading",
+        sentence_count=5,
+    )
+
+    assert summary.sentences
+    for sentence in summary.sentences:
+        assert REPL_AND_WHITESPACE_MARKDOWN[sentence.char_start:sentence.char_end] == sentence.text
+        assert sentence.text == sentence.text.strip()
+        assert not sentence.text.startswith((">>>", "... "))
