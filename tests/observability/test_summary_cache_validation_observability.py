@@ -3,6 +3,7 @@ import hashlib
 import pytest
 
 from bintu_api.extraction.summary_cache import (
+    EXTRACTIVE_SUMMARY_ALGORITHM_VERSION,
     SummaryCacheValidation,
     log_summary_cache_validation,
     validate_cached_extractive_summary,
@@ -24,7 +25,7 @@ def build_payload():
         "requested_sentence_count": 1,
         "returned_sentence_count": 1,
         "truncated": False,
-        "algorithm_version": "v1-grounded-mmr",
+        "algorithm_version": EXTRACTIVE_SUMMARY_ALGORITHM_VERSION,
         "source_fingerprint": hashlib.sha256(
             MARKDOWN.encode("utf-8")
         ).hexdigest(),
