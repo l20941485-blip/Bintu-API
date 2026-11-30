@@ -595,6 +595,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                         char_start=0,
                         char_end=15,
                         quote="Summary answer.",
+                        citation_origin="stored_offsets",
                     )
                 ],
             )
@@ -631,6 +632,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
     assert payload["citations"][0]["char_start"] == 0
     assert payload["citations"][0]["char_end"] == 15
     assert payload["citations"][0]["quote"] == "Summary answer."
+    assert payload["citations"][0]["citation_origin"] == "stored_offsets"
     assert payload["abstention_reason"] is None
 
 

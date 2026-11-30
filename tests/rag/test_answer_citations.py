@@ -56,6 +56,7 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(citation.char_start, 18)
         self.assertEqual(citation.char_end, 32)
         self.assertEqual(citation.quote, text[18:32])
+        self.assertEqual(citation.citation_origin, "stored_offsets")
         self.assertIsNone(result.abstention_reason)
 
     async def test_citation_falls_back_to_bounded_excerpt(self):
@@ -71,6 +72,8 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(citation.char_start, 0)
         self.assertEqual(citation.char_end, len(text))
         self.assertEqual(citation.quote, text)
+        self.assertEqual(citation.citation_origin, "bounded_excerpt")
+        self.assertEqual(citation.citation_origin, "bounded_excerpt")
 
     async def test_no_chunks_sets_no_chunks_reason(self):
         service = RagAnswerService(

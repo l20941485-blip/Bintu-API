@@ -83,6 +83,7 @@ def test_answer_returns_grounded_response(client):
     assert body["citations"][0]["char_start"] == 19
     assert body["citations"][0]["char_end"] == 34
     assert body["citations"][0]["quote"] == "Use an API key."
+    assert body["citations"][0]["citation_origin"] == "stored_offsets"
     assert body["abstention_reason"] is None
 
 

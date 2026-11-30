@@ -111,6 +111,7 @@ async def answer_question(
                 char_start=citation.char_start,
                 char_end=citation.char_end,
                 quote=citation.quote,
+                citation_origin=citation.citation_origin,
             )
             for citation in answer.citations
         ],
@@ -187,6 +188,7 @@ async def mobile_answer_question(
                 char_start=citation.char_start,
                 char_end=citation.char_end,
                 quote=citation.quote,
+                citation_origin=citation.citation_origin,
             )
             for citation in answer.citations
         ],
@@ -319,6 +321,7 @@ async def answer_documentation_question(
                 char_start=citation.char_start,
                 char_end=citation.char_end,
                 quote=citation.quote,
+                citation_origin=citation.citation_origin,
             )
             for citation in answer.citations
         ],

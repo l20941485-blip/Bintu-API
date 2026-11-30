@@ -593,6 +593,7 @@ async def call_assistant_tool(
                     "char_start": citation.char_start,
                     "char_end": citation.char_end,
                     "quote": citation.quote,
+                    "citation_origin": citation.citation_origin,
                 }
                 for citation in answer.citations
             ],

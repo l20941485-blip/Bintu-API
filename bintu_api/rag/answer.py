@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass
+from typing import Literal
 
 from bintu_api.rag.observability import (
     RagAnswerObservability,
@@ -47,6 +48,7 @@ class RagCitation:
     char_start: int | None = None
     char_end: int | None = None
     quote: str = ""
+    citation_origin: Literal["stored_offsets", "bounded_excerpt"] = "stored_offsets"
 
 
 @dataclass(frozen=True)
@@ -287,8 +289,10 @@ class RagAnswerService:
             and char_end > char_start
             and char_end <= len(chunk.text)
         ):
+            citation_origin = "stored_offsets"
             quote = chunk.text[char_start:char_end]
         else:
+            citation_origin = "bounded_excerpt"
             char_start = 0
             char_end = min(len(chunk.text), 240)
             quote = chunk.text[:char_end]
@@ -303,6 +307,7 @@ class RagAnswerService:
             char_start=char_start,
             char_end=char_end,
             quote=quote,
+            citation_origin=citation_origin,
         )
 
     def _record(

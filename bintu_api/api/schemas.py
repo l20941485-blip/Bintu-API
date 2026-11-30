@@ -128,6 +128,7 @@ class RagAnswerCitation(BaseModel):
     char_start: int | None = None
     char_end: int | None = None
     quote: str = ""
+    citation_origin: Literal["stored_offsets", "bounded_excerpt"] = "stored_offsets"
 
 
 class RagAnswerRequest(BaseModel):
