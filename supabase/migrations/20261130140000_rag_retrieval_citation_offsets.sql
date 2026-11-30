@@ -1,6 +1,14 @@
 -- Return chunk offsets so answers can expose verifiable, evidence-anchored
 -- citations without changing retrieval ranking or authorization behavior.
 
+drop function if exists public.search_rag_chunks(
+    text,
+    integer,
+    text[],
+    text,
+    text
+);
+
 create or replace function public.search_rag_chunks(
     p_query text,
     p_limit integer,
