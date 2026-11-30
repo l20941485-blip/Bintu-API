@@ -179,10 +179,18 @@ def _looks_like_comment_heading(level: int, title: str) -> bool:
     cleaned = title.strip()
     if not cleaned:
         return True
-    if level == 1 and cleaned.endswith("."):
-        return True
     if re.match(r"^(Strategy|Note|Example|TODO|FIXME):", cleaned, re.IGNORECASE):
         return True
+    if level == 1:
+        if cleaned.endswith("."):
+            return True
+        if cleaned[0].islower():
+            return True
+        if re.match(
+            r"^(Create|Iterate|Check|Set|Return|Add|Remove|Update|Handle|Build|Define|Print|Read|Write)\b",
+            cleaned,
+        ):
+            return True
     return False
 
 
