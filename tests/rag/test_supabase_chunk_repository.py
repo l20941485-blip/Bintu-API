@@ -144,6 +144,9 @@ class SupabaseChunkRepositoryTests(unittest.IsolatedAsyncioTestCase):
                     "extracted_at": "2026-11-21T00:00:00+00:00",
                     "language": "en",
                     "status": "active",
+                    "chunk_strategy": None,
+                    "chunk_max_tokens": None,
+                    "chunk_overlap_tokens": None,
                 },
                 "p_chunks": [
                     expected_chunk_payload(chunk) for chunk in chunks

@@ -25,6 +25,9 @@ class DocumentRevision:
     extracted_at: str
     language: str | None = None
     status: str = "active"
+    chunk_strategy: str | None = None
+    chunk_max_tokens: int | None = None
+    chunk_overlap_tokens: int | None = None
 
 
 @dataclass(frozen=True)

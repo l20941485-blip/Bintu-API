@@ -34,6 +34,9 @@ class ExtractionIngestionRequest:
     status: str
     chunks: Sequence[SemanticChunk]
     access_labels: tuple[str, ...] = ()
+    chunk_strategy: str = "semantic"
+    chunk_max_tokens: int | None = None
+    chunk_overlap_tokens: int | None = None
 
 
 class RagIngestionService:
@@ -64,6 +67,9 @@ class RagIngestionService:
             extracted_at=request.extracted_at,
             language=request.language,
             status=request.status,
+            chunk_strategy=request.chunk_strategy,
+            chunk_max_tokens=request.chunk_max_tokens,
+            chunk_overlap_tokens=request.chunk_overlap_tokens,
         )
 
         chunks = [self._to_rag_chunk(request, chunk) for chunk in request.chunks]

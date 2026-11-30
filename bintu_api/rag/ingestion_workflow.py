@@ -133,6 +133,9 @@ async def ingest_url_to_knowledge_core(
             status="active",
             chunks=chunks,
             access_labels=access_labels,
+            chunk_strategy="semantic",
+            chunk_max_tokens=max_tokens,
+            chunk_overlap_tokens=overlap_tokens,
         )
     )
 

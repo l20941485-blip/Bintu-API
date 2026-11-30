@@ -134,3 +134,91 @@ def test_refresh_rejects_missing_document(monkeypatch):
 
     assert raised.value.status_code == 404
     assert raised.value.detail["code"] == "document_not_found"
+
+
+def test_refresh_preserves_stored_chunking_settings(monkeypatch):
+    captured = {}
+
+    class _ChunkedDetailRepository(_FakeDetailRepository):
+        async def get_document_details(self, *, owner_identity, document_id):
+            details = await super().get_document_details(
+                owner_identity=owner_identity,
+                document_id=document_id,
+            )
+            details["chunking"] = {
+                "strategy": "semantic",
+                "max_tokens": 800,
+                "overlap_tokens": 100,
+            }
+            return details
+
+    async def ingestion(request, settings, canonical_url, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            document=SimpleNamespace(document_id="doc_1"),
+            revision_id="rev_3",
+            chunks=(),
+        )
+
+    monkeypatch.setattr(
+        refresh_workflow,
+        "SupabaseDocumentDetailRepository",
+        _ChunkedDetailRepository,
+    )
+    monkeypatch.setattr(refresh_workflow, "ingest_url_to_knowledge_core", ingestion)
+
+    asyncio.run(
+        refresh_workflow.refresh_user_knowledge(
+            request=_make_request(),
+            settings=SimpleNamespace(),
+            user_id="user_42",
+            document_id="doc_1",
+        )
+    )
+
+    assert captured["max_tokens"] == 800
+    assert captured["overlap_tokens"] == 100
+
+
+def test_refresh_falls_back_for_legacy_chunking_settings(monkeypatch):
+    captured = {}
+
+    class _LegacyDetailRepository(_FakeDetailRepository):
+        async def get_document_details(self, *, owner_identity, document_id):
+            details = await super().get_document_details(
+                owner_identity=owner_identity,
+                document_id=document_id,
+            )
+            details["chunking"] = {
+                "strategy": None,
+                "max_tokens": None,
+                "overlap_tokens": None,
+            }
+            return details
+
+    async def ingestion(request, settings, canonical_url, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(
+            document=SimpleNamespace(document_id="doc_1"),
+            revision_id="rev_4",
+            chunks=(),
+        )
+
+    monkeypatch.setattr(
+        refresh_workflow,
+        "SupabaseDocumentDetailRepository",
+        _LegacyDetailRepository,
+    )
+    monkeypatch.setattr(refresh_workflow, "ingest_url_to_knowledge_core", ingestion)
+
+    asyncio.run(
+        refresh_workflow.refresh_user_knowledge(
+            request=_make_request(),
+            settings=SimpleNamespace(),
+            user_id="user_42",
+            document_id="doc_1",
+        )
+    )
+
+    assert captured["max_tokens"] == refresh_workflow.DEFAULT_REFRESH_MAX_TOKENS
+    assert captured["overlap_tokens"] == refresh_workflow.DEFAULT_REFRESH_OVERLAP_TOKENS
