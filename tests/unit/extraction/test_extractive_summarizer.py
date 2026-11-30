@@ -309,7 +309,11 @@ Generating arithmetic progressions of numbers is straightforward when you need i
         mode="key_sentences",
         sentence_count=2,
     )
-    paths = [item.get("heading_path") for item in summary.get("sentences", [])]
+    sentences = getattr(summary, "sentences", [])
+    paths = [
+        item.get("heading_path") if isinstance(item, dict) else getattr(item, "heading_path", None)
+        for item in sentences
+    ]
 
     assert paths
     for path in paths:
