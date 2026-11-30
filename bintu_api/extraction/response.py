@@ -22,6 +22,8 @@ def build_response_provenance(context: ContextResult) -> dict[str, Any]:
         provenance["request_id"] = context.request_id
     if context.fetched_at is not None:
         provenance["fetched_at"] = context.fetched_at
+    if context.extracted_at is not None:
+        provenance["extracted_at"] = context.extracted_at
     if context.requested_url is not None:
         provenance["requested_url"] = context.requested_url
     if context.final_url is not None:

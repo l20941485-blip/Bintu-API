@@ -125,6 +125,39 @@ class RagAnswerCitation(BaseModel):
     source_url: str
     final_url: str | None = None
     heading_path: list[str] = Field(default_factory=list)
+    char_start: int | None = Field(
+        default=None,
+        description=(
+            "Zero-based start offset of the cited evidence in the "
+            "link-policy-filtered source text."
+        ),
+    )
+    char_end: int | None = Field(
+        default=None,
+        description=(
+            "Exclusive end offset of the cited evidence in the "
+            "link-policy-filtered source text."
+        ),
+    )
+    quote: str = Field(
+        default="",
+        description=(
+            "Exact source-text span for exact_source_span citations; "
+            "retrieved chunk text for chunk_evidence citations; "
+            "bounded chunk prefix for bounded_excerpt citations."
+        ),
+    )
+    citation_origin: Literal[
+        "exact_source_span",
+        "chunk_evidence",
+        "bounded_excerpt",
+    ] = Field(
+        default="chunk_evidence",
+        description=(
+            "Describes whether the citation is a validated exact source "
+            "span, retrieved chunk evidence, or a bounded excerpt."
+        ),
+    )
 
 
 class RagAnswerRequest(BaseModel):
@@ -145,6 +178,7 @@ class RagAnswerRequest(BaseModel):
 class RagAnswerResponse(BaseModel):
     answer: str
     insufficient_evidence: bool
+    abstention_reason: str | None = None
     citations: list[RagAnswerCitation]
 
 

@@ -99,6 +99,7 @@ async def answer_question(
     return RagAnswerResponse(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
+        abstention_reason=answer.abstention_reason,
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -107,6 +108,10 @@ async def answer_question(
                 source_url=citation.source_url,
                 final_url=citation.final_url,
                 heading_path=list(citation.heading_path),
+                char_start=citation.char_start,
+                char_end=citation.char_end,
+                quote=citation.quote,
+                citation_origin=citation.citation_origin,
             )
             for citation in answer.citations
         ],
@@ -171,6 +176,7 @@ async def mobile_answer_question(
     return RagAnswerResponse(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
+        abstention_reason=answer.abstention_reason,
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -179,6 +185,10 @@ async def mobile_answer_question(
                 source_url=citation.source_url,
                 final_url=citation.final_url,
                 heading_path=list(citation.heading_path),
+                char_start=citation.char_start,
+                char_end=citation.char_end,
+                quote=citation.quote,
+                citation_origin=citation.citation_origin,
             )
             for citation in answer.citations
         ],
@@ -299,6 +309,7 @@ async def answer_documentation_question(
     return RagAnswerResponse(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
+        abstention_reason=answer.abstention_reason,
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -307,6 +318,10 @@ async def answer_documentation_question(
                 source_url=citation.source_url,
                 final_url=citation.final_url,
                 heading_path=list(citation.heading_path),
+                char_start=citation.char_start,
+                char_end=citation.char_end,
+                quote=citation.quote,
+                citation_origin=citation.citation_origin,
             )
             for citation in answer.citations
         ],

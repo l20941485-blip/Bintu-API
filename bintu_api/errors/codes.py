@@ -11,10 +11,12 @@ ERROR_CODES = frozenset(
     {
         "auth_misconfiguration",
         "blocked_by_robots",
+        "caller_rate_limited",
         "burst_rate_limit_exceeded",
         "email_not_verified",
         "internal_error",
         "invalid_api_key",
+        "knowledge_backend_timeout",
         "invalid_arguments",
         "invalid_max_tokens",
         "invalid_or_unsafe_url",

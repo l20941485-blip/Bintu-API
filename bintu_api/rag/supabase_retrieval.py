@@ -48,4 +48,8 @@ class SupabaseRetrievalRepository:
             final_url=row.get("final_url"),
             heading_path=tuple(row.get("heading_path") or ()),
             access_labels=tuple(row.get("access_labels") or ()),
+            char_start=row.get("char_start"),
+            char_end=row.get("char_end"),
+            quote=str(row.get("quote") or ""),
+            citation_origin=str(row.get("citation_origin") or "chunk_evidence"),
         )

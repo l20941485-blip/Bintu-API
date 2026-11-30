@@ -58,6 +58,9 @@ class InMemoryChunkRepository:
             extracted_at=revision.extracted_at,
             language=revision.language,
             status=revision.status,
+            chunk_strategy=revision.chunk_strategy,
+            chunk_max_tokens=revision.chunk_max_tokens,
+            chunk_overlap_tokens=revision.chunk_overlap_tokens,
         )
 
         persisted_chunks = tuple(

@@ -244,7 +244,7 @@ def test_knowledge_auth_error_surfaces_code_and_message(monkeypatch) -> None:
     )
 
     assert result["isError"] is True
-    assert "session_expired: Sign in again." in result["content"][0]["text"]
+    assert "session_expired: Sign in again" in result["content"][0]["text"]
 
 
 def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
@@ -583,6 +583,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
             return SimpleNamespace(
                 answer="Summary answer.",
                 insufficient_evidence=False,
+                abstention_reason=None,
                 citations=[
                     SimpleNamespace(
                         chunk_id="chk_0",
@@ -591,6 +592,10 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                         source_url="https://example.com/doc",
                         final_url="https://example.com/doc",
                         heading_path=("Intro",),
+                        char_start=0,
+                        char_end=15,
+                        quote="Summary answer.",
+                        citation_origin="stored_offsets",
                     )
                 ],
             )
@@ -624,6 +629,11 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
     assert payload["insufficient_evidence"] is False
     assert payload["citations"][0]["chunk_id"] == "chk_0"
     assert payload["citations"][0]["heading_path"] == ["Intro"]
+    assert payload["citations"][0]["char_start"] == 0
+    assert payload["citations"][0]["char_end"] == 15
+    assert payload["citations"][0]["quote"] == "Summary answer."
+    assert payload["citations"][0]["citation_origin"] == "stored_offsets"
+    assert payload["abstention_reason"] is None
 
 
 def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> None:
@@ -780,7 +790,7 @@ def test_knowledge_timeout_handling_and_off_loop_auth(monkeypatch) -> None:
         )
     )
     assert timeout_res["isError"] is True
-    assert "upstream_timeout:" in timeout_res["content"][0]["text"]
+    assert "knowledge_backend_timeout:" in timeout_res["content"][0]["text"]
 
 def test_whitespace_arguments_and_refresh_timeout(monkeypatch) -> None:
     import asyncio
@@ -845,7 +855,7 @@ def test_whitespace_arguments_and_refresh_timeout(monkeypatch) -> None:
         )
     )
     assert timeout_res["isError"] is True
-    assert "upstream_timeout:" in timeout_res["content"][0]["text"]
+    assert "knowledge_backend_timeout:" in timeout_res["content"][0]["text"]
 
 
 def _make_settings(**overrides: object):

@@ -90,6 +90,7 @@ def build_provenance(
     return Provenance(
         request_id=request_id,
         fetched_at=datetime.now(UTC).isoformat(),
+        extracted_at=extracted_at,
         requested_url=sanitize_url(url),
         final_url=((document.final_url or sanitize_url(url)) if fetched else None),
         bytes_fetched=len(document.body) if fetched else None,
@@ -108,7 +109,7 @@ def build_provenance(
             revalidated=revalidated,
         ),
         extractor_version=getattr(settings, "service_version", "unknown"),
-        status=getattr(document, "status", None) if fetched else None,
+        upstream_status=getattr(document, "status", None) if fetched else None,
         redirect_count=getattr(document, "redirect_count", None) if fetched else None,
         content_type=getattr(document, "content_type", None) if fetched else None,
         language=getattr(document, "language", None) if fetched else None,

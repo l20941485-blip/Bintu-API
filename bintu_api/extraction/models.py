@@ -47,7 +47,20 @@ class CacheInfo(BaseModel):
 
 class Provenance(BaseModel):
     request_id: str = Field(description="Identifier of the request.")
-    fetched_at: str = Field(description="UTC ISO 8601 timestamp of the fetch.")
+    fetched_at: str = Field(
+        description=(
+            "UTC ISO 8601 timestamp at which Bintu obtained the content for this "
+            "request. For a cache hit, this is the cache-service response time, "
+            "not the upstream origin fetch time."
+        )
+    )
+    extracted_at: str | None = Field(
+        default=None,
+        description=(
+            "UTC ISO 8601 timestamp when Bintu originally extracted the content. "
+            "Present when known, including for cache hits."
+        ),
+    )
     requested_url: str = Field(description="The requested URL with sensitive-looking query parameters removed.")
     final_url: str | None = Field(
         default=None,

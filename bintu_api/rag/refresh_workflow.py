@@ -67,6 +67,31 @@ async def refresh_user_knowledge(
             },
         )
 
+    raw_access_labels = details.get("access_labels") or []
+    access_labels = tuple(
+        label
+        for label in raw_access_labels
+        if isinstance(label, str) and label.strip()
+    )
+
+    chunking = details.get("chunking") or {}
+    stored_max_tokens = chunking.get("max_tokens")
+    stored_overlap_tokens = chunking.get("overlap_tokens")
+
+    if isinstance(stored_max_tokens, int) and stored_max_tokens >= 1:
+        max_tokens = stored_max_tokens
+    else:
+        max_tokens = DEFAULT_REFRESH_MAX_TOKENS
+
+    if (
+        isinstance(stored_overlap_tokens, int)
+        and stored_overlap_tokens >= 0
+        and stored_overlap_tokens < max_tokens
+    ):
+        overlap_tokens = stored_overlap_tokens
+    else:
+        overlap_tokens = DEFAULT_REFRESH_OVERLAP_TOKENS
+
     rate_limiter = getattr(request.app.state, "rate_limiter", None)
     if rate_limiter is not None:
         identity = routes_common.rate_limit_identity(request, settings)
@@ -80,8 +105,8 @@ async def refresh_user_knowledge(
         settings,
         canonical_url,
         owner_identity=user_id,
-        access_labels=(),
-        max_tokens=DEFAULT_REFRESH_MAX_TOKENS,
-        overlap_tokens=DEFAULT_REFRESH_OVERLAP_TOKENS,
+        access_labels=access_labels,
+        max_tokens=max_tokens,
+        overlap_tokens=overlap_tokens,
         skip_cache=skip_cache,
     )

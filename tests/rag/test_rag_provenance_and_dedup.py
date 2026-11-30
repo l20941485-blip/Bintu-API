@@ -142,6 +142,7 @@ class RagProvenanceAndDeduplicationTests(unittest.IsolatedAsyncioTestCase):
                     char_end=70,
                 ),
             ],
+            source_text="x" * 100,
             access_labels=("public",),
         )
 

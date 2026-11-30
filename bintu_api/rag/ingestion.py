@@ -33,7 +33,11 @@ class ExtractionIngestionRequest:
     language: str | None
     status: str
     chunks: Sequence[SemanticChunk]
+    source_text: str
     access_labels: tuple[str, ...] = ()
+    chunk_strategy: str = "semantic"
+    chunk_max_tokens: int | None = None
+    chunk_overlap_tokens: int | None = None
 
 
 class RagIngestionService:
@@ -64,6 +68,9 @@ class RagIngestionService:
             extracted_at=request.extracted_at,
             language=request.language,
             status=request.status,
+            chunk_strategy=request.chunk_strategy,
+            chunk_max_tokens=request.chunk_max_tokens,
+            chunk_overlap_tokens=request.chunk_overlap_tokens,
         )
 
         chunks = [self._to_rag_chunk(request, chunk) for chunk in request.chunks]
@@ -89,6 +96,18 @@ class RagIngestionService:
     ) -> RagChunk:
         heading_path = tuple(chunk.heading_path)
         section_path = " > ".join(heading_path) if heading_path else None
+        citation_origin = "chunk_evidence"
+        quote = chunk.text
+
+        if (
+            isinstance(chunk.char_start, int)
+            and isinstance(chunk.char_end, int)
+            and 0 <= chunk.char_start < chunk.char_end <= len(request.source_text)
+            and request.source_text[chunk.char_start : chunk.char_end] == chunk.text
+        ):
+            citation_origin = "exact_source_span"
+            quote = request.source_text[chunk.char_start : chunk.char_end]
+
         return RagChunk(
             chunk_id=chunk.chunk_id,
             revision_id=None,
@@ -108,4 +127,6 @@ class RagIngestionService:
             content_fingerprint=request.content_fingerprint,
             extracted_at=chunk.extracted_at or request.extracted_at,
             access_labels=request.access_labels,
+            quote=quote,
+            citation_origin=citation_origin,
         )

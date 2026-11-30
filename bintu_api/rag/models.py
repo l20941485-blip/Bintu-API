@@ -25,6 +25,9 @@ class DocumentRevision:
     extracted_at: str
     language: str | None = None
     status: str = "active"
+    chunk_strategy: str | None = None
+    chunk_max_tokens: int | None = None
+    chunk_overlap_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -47,6 +50,8 @@ class RagChunk:
     content_fingerprint: str | None
     extracted_at: str
     access_labels: tuple[str, ...]
+    quote: str = ""
+    citation_origin: str = "chunk_evidence"
 
 
 @dataclass(frozen=True)

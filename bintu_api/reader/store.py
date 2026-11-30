@@ -7,7 +7,12 @@ from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from bintu_api.reader.service import DocumentPage, DocumentSnapshot, read_page
+from bintu_api.reader.service import (
+    DocumentPage,
+    DocumentSnapshot,
+    ReaderProvenance,
+    read_page,
+)
 
 
 class SnapshotUnavailable(ValueError):
@@ -18,6 +23,7 @@ class SnapshotUnavailable(ValueError):
 class StoredPage:
     page: DocumentPage
     next_cursor: str | None
+    provenance: ReaderProvenance | None = None
 
 
 @dataclass(frozen=True)
@@ -81,14 +87,24 @@ class SnapshotStore:
             if value not in self._documents and value not in self._handles:
                 return value
 
-    def _wrap_page(self, document_id: str, page: DocumentPage) -> StoredPage:
+    def _wrap_page(
+        self,
+        document_id: str,
+        page: DocumentPage,
+        *,
+        provenance: ReaderProvenance | None = None,
+    ) -> StoredPage:
         cursor = None
         if page.next_offset is not None:
             cursor = self._new_identifier()
             self._handles[cursor] = (document_id, page.next_offset)
             while len(self._handles) > self._max_handles:
                 self._handles.popitem(last=False)
-        return StoredPage(page=page, next_cursor=cursor)
+        return StoredPage(
+            page=page,
+            next_cursor=cursor,
+            provenance=provenance,
+        )
 
     def create(
         self,
@@ -109,7 +125,11 @@ class SnapshotStore:
             self._purge_expired(now)
 
             if not page.has_more:
-                return StoredPage(page=page, next_cursor=None)
+                return StoredPage(
+                    page=page,
+                    next_cursor=None,
+                    provenance=snapshot.provenance,
+                )
 
             while len(self._documents) >= self._max_documents:
                 oldest_id = next(iter(self._documents))
@@ -121,7 +141,11 @@ class SnapshotStore:
                 owner=owner,
                 expires_at=now + self._ttl,
             )
-            return self._wrap_page(document_id, page)
+            return self._wrap_page(
+                document_id,
+                page,
+                provenance=snapshot.provenance,
+            )
 
     def read(
         self,
@@ -150,5 +174,9 @@ class SnapshotStore:
                 max_tokens=max_tokens,
                 offset=offset,
             )
-            return self._wrap_page(document_id, page)
+            return self._wrap_page(
+                document_id,
+                page,
+                provenance=entry.snapshot.provenance,
+            )
 

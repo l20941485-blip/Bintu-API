@@ -46,6 +46,9 @@ class SupabaseChunkRepository:
                     "extracted_at": revision.extracted_at,
                     "language": revision.language,
                     "status": revision.status,
+                    "chunk_strategy": revision.chunk_strategy,
+                    "chunk_max_tokens": revision.chunk_max_tokens,
+                    "chunk_overlap_tokens": revision.chunk_overlap_tokens,
                 },
                 "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
             },
@@ -77,6 +80,9 @@ class SupabaseChunkRepository:
             extracted_at=revision.extracted_at,
             language=revision.language,
             status=revision.status,
+            chunk_strategy=revision.chunk_strategy,
+            chunk_max_tokens=revision.chunk_max_tokens,
+            chunk_overlap_tokens=revision.chunk_overlap_tokens,
         )
 
         persisted_chunks = tuple(
@@ -121,6 +127,8 @@ class SupabaseChunkRepository:
             "content_fingerprint": chunk.content_fingerprint,
             "extracted_at": chunk.extracted_at,
             "access_labels": list(chunk.access_labels),
+            "quote": chunk.quote,
+            "citation_origin": chunk.citation_origin,
         }
 
     def _persist_chunk(
@@ -157,6 +165,10 @@ class SupabaseChunkRepository:
             content_fingerprint=chunk.content_fingerprint,
             extracted_at=chunk.extracted_at,
             access_labels=chunk.access_labels,
+            quote=str(result.get("quote") or chunk.quote),
+            citation_origin=str(
+                result.get("citation_origin") or chunk.citation_origin
+            ),
         )
 
 

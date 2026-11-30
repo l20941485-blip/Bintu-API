@@ -147,7 +147,7 @@ class McpStreamableErrorContractTests(unittest.TestCase):
         ):
             result = self._call({"url": "https://example.com/page"})
 
-        error = self._assert_error(result, "upstream_rate_limited")
+        error = self._assert_error(result, "caller_rate_limited")
         self.assertTrue(error["retryable"])
         self.assertEqual(error["retry_with"], "retry_after_delay")
 
