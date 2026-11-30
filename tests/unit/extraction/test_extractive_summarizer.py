@@ -263,3 +263,56 @@ def test_active_heading_ignores_fenced_and_comment_lines():
     expected = ("8. Errors and Exceptions", "8.5. Exception Chaining")
     for idx in range(2, len(lines)):
         assert _active_heading(lines, idx) == expected
+
+def test_active_heading_handles_skipped_levels_and_multiple_fences():
+    from bintu_api.extraction.summarizer import _active_heading
+
+    lines = [
+        "# Chapter 1",
+        "### Deep Subsection Without H2",
+        "First prose line under deep subsection.",
+        "```bash",
+        "# shell comment inside fence",
+        "```",
+        "# Create temporary directory",
+        "Second prose line still under deep subsection.",
+        "## Sibling H2 After Deep Subsection",
+        "Third prose line under sibling H2.",
+    ]
+
+    assert _active_heading(lines, 2) == ("Chapter 1", "Deep Subsection Without H2")
+    assert _active_heading(lines, 4) == ("Chapter 1", "Deep Subsection Without H2")
+    assert _active_heading(lines, 7) == ("Chapter 1", "Deep Subsection Without H2")
+    assert _active_heading(lines, 9) == ("Chapter 1", "Sibling H2 After Deep Subsection")
+
+
+def test_build_extractive_summary_excludes_comment_headings():
+    from bintu_api.extraction.summarizer import build_extractive_summary
+
+    markdown = """# 4. More Control Flow Tools
+
+## 4.2. for Statements
+
+# Create a sample collection
+
+# point is an (x, y) tuple
+
+Iterating over a copy lets you safely modify the original sequence while looping through its items.
+
+## 4.3. The range() Function
+
+Generating arithmetic progressions of numbers is straightforward when you need index-based loops.
+"""
+
+    summary = build_extractive_summary(
+        markdown,
+        mode="key_sentences",
+        sentence_count=2,
+    )
+    paths = [item.get("heading_path") for item in summary.get("sentences", [])]
+
+    assert paths
+    for path in paths:
+        assert "Create a sample collection" not in path
+        assert "point is an (x, y) tuple" not in path
+        assert path[0] == "4. More Control Flow Tools"
