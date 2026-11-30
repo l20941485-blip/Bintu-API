@@ -23,6 +23,7 @@ def test_sql_allows_owner_documents_to_authenticated_callers() -> None:
 
 
 def test_sql_treats_empty_access_labels_as_unfiltered() -> None:
+    """Empty requested labels search all owner-authorized knowledge."""
     assert "cardinality(p_access_labels) = 0" in MIGRATION
 
 

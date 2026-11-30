@@ -22,6 +22,15 @@ The RAG knowledge core stores canonical extracted web content as retrieval-ready
 
 The initial system is service-owned. `owner_identity` is optional and supports future per-user or workspace knowledge bases. `access_labels` provide retrieval-time authorization metadata.
 
+### Retrieval authorization
+
+`access_labels` are retrieval scopes, not deny rules.
+
+- Omitting `access_labels`, or sending an empty array, searches all knowledge available to the caller under the owner and document filters.
+- Supplying one or more labels restricts retrieval to chunks whose stored `access_labels` overlap the requested labels.
+- Owner authorization is independent: public documents are available to authorized callers, while user-owned documents are available only to their owner.
+- The `docs` label identifies the shared documentation collection; it does not itself grant or deny access.
+
 ## Storage
 
 Postgres is the canonical store for documents, revisions, chunks, metadata, and retrieval indexes. Chunk text remains in Postgres for the initial implementation.
