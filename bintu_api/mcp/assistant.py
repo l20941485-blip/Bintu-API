@@ -501,6 +501,7 @@ async def call_assistant_tool(
                 user_id=user_id,
                 url=arguments.url or "",
                 max_tokens=arguments.max_tokens,
+                overlap_tokens=0,
             )
         except TimeoutError:
             return _timeout_tool_error("ingestion")
