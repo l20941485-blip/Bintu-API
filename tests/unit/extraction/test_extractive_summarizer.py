@@ -286,6 +286,29 @@ def test_active_heading_handles_skipped_levels_and_multiple_fences():
     assert _active_heading(lines, 9) == ("Chapter 1", "Sibling H2 After Deep Subsection")
 
 
+def test_key_sentences_exclude_url_bearing_heading_path():
+    markdown = """# Guide
+
+## The range() [Function](https://docs.python.org/3/builtins/stdtypes.html)
+
+The given end point is never part of the generated sequence. It is possible to let the range start at another number.
+
+Python provides several kinds of errors. Exceptions are raised when errors occur.
+"""
+
+    summary = build_extractive_summary(
+        markdown,
+        mode="key_sentences",
+        sentence_count=2,
+    )
+
+    assert all(
+        "http" not in " > ".join(sentence.heading_path).lower()
+        for sentence in summary.sentences
+    )
+
+
+
 def test_key_sentences_exclude_markdown_link_sentence():
     markdown = """# Guide
 

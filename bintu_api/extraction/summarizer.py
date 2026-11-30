@@ -110,7 +110,7 @@ class ExtractiveSummary:
     diagnostics: SelectionDiagnostics
 
 
-EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v2-grounded-mmr-link-filter"
+EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v3-grounded-mmr-link-filter"
 
 
 def _source_fingerprint(markdown: str) -> str:
@@ -521,7 +521,10 @@ def build_extractive_summary(
         dict.fromkeys(
             (text, start, end, heading_path)
             for text, start, end, heading_path in _split_extractive_sentences(markdown)
-            if _is_eligible_summary_sentence(text)
+            if (
+                _is_eligible_summary_sentence(text)
+                and not _contains_link_noise(" > ".join(heading_path))
+            )
         )
     )
 
