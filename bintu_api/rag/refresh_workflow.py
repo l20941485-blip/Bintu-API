@@ -67,6 +67,13 @@ async def refresh_user_knowledge(
             },
         )
 
+    raw_access_labels = details.get("access_labels") or []
+    access_labels = tuple(
+        label
+        for label in raw_access_labels
+        if isinstance(label, str) and label.strip()
+    )
+
     rate_limiter = getattr(request.app.state, "rate_limiter", None)
     if rate_limiter is not None:
         identity = routes_common.rate_limit_identity(request, settings)
@@ -80,7 +87,7 @@ async def refresh_user_knowledge(
         settings,
         canonical_url,
         owner_identity=user_id,
-        access_labels=(),
+        access_labels=access_labels,
         max_tokens=DEFAULT_REFRESH_MAX_TOKENS,
         overlap_tokens=DEFAULT_REFRESH_OVERLAP_TOKENS,
         skip_cache=skip_cache,
