@@ -2,17 +2,56 @@
   "tools": [
     {
       "name": "assist",
+      "title": "Bintu Assist",
+      "description": "Conversational assistance mapped to the existing bintu_chat tool.",
       "status": "active",
+      "aliases": [
+        "bintu_chat"
+      ],
       "alias": "bintu_chat",
+      "enabled": true,
+      "planned_capabilities": [
+        "conversational_assistance"
+      ],
+      "required_permissions": [
+        "chat:invoke"
+      ],
+      "error_codes": [
+        "INVALID_INPUT",
+        "UPSTREAM_ERROR"
+      ],
+      "documentation_path": "docs/control-plane/registry.md",
       "intended_capabilities": [
         "assistance"
       ]
     },
     {
       "name": "ingest",
-      "status": "active",
+      "title": "Bintu Ingest",
+      "description": "Future ingestion entry for URL, document, and batch content.",
+      "status": "planned",
+      "aliases": [
+        "bintu_scrape_text"
+      ],
       "alias": "bintu_scrape_text",
       "implementation_status": "planned",
+      "enabled": false,
+      "planned_capabilities": [
+        "url_ingestion",
+        "document_upload",
+        "batch_ingestion"
+      ],
+      "required_permissions": [
+        "ingest:url",
+        "ingest:document",
+        "ingest:batch"
+      ],
+      "error_codes": [
+        "INVALID_INPUT",
+        "INGESTION_DISABLED",
+        "UPSTREAM_ERROR"
+      ],
+      "documentation_path": "docs/control-plane/registry.md",
       "intended_capabilities": [
         "single_url",
         "uploaded_document",
@@ -21,8 +60,27 @@
     },
     {
       "name": "knowledge",
-      "status": "active",
+      "title": "Bintu Knowledge",
+      "description": "Future knowledge assistance mapped to the existing bintu_assistant tool.",
+      "status": "planned",
+      "aliases": [
+        "bintu_assistant"
+      ],
       "alias": "bintu_assistant",
+      "enabled": false,
+      "planned_capabilities": [
+        "knowledge_retrieval",
+        "exact_source_citations"
+      ],
+      "required_permissions": [
+        "knowledge:read"
+      ],
+      "error_codes": [
+        "INVALID_INPUT",
+        "KNOWLEDGE_DISABLED",
+        "UPSTREAM_ERROR"
+      ],
+      "documentation_path": "docs/control-plane/registry.md",
       "intended_capabilities": [
         "knowledge"
       ]

@@ -1,11 +1,12 @@
 """Load and validate the JSON-backed Control Plane registries."""
 
 import json
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
 from bintu_api.control.config import DATA_DIR, REGISTRY_FILES
-from bintu_api.control.errors import RegistryValidationError
+from bintu_api.control.errors import RegistryValidationError, UnknownToolError
 
 _REQUIRED_ROLES = {
     "viewer",
@@ -15,7 +16,11 @@ _REQUIRED_ROLES = {
     "auditor",
 }
 _SEVERITIES = {"info", "warning", "error", "critical"}
-_INGESTION_CAPABILITIES = {"single_url", "uploaded_document", "batch_urls_and_documents"}
+_INGESTION_CAPABILITIES = {
+    "url_ingestion",
+    "document_upload",
+    "batch_ingestion",
+}
 
 
 def _read_registry(name: str, data_dir: str | Path | None = None) -> Any:
@@ -135,36 +140,72 @@ def _validate_tools(data_dir: str | Path | None = None) -> dict[str, Any]:
     data = _require_object(_read_registry("tools", data_dir), "tools")
     tools = _require_list(data.get("tools"), "tools.tools")
     names: set[str] = set()
-    aliases: set[str] = set()
+    registered_aliases: set[str] = set()
     for index, value in enumerate(tools):
         label = f"tools.tools[{index}]"
         tool = _require_object(value, label)
         name = _require_string(tool.get("name"), f"{label}.name")
+        _require_string(tool.get("title"), f"{label}.title")
+        _require_string(
+            tool.get("description"),
+            f"{label}.description",
+        )
         status = _require_string(tool.get("status"), f"{label}.status")
-        alias = _require_string(tool.get("alias"), f"{label}.alias")
-        if status not in {"active", "inactive"}:
+        alias_list = _require_list(tool.get("aliases"), f"{label}.aliases")
+        if not alias_list:
             raise RegistryValidationError(
-                f"{label}.status must be 'active' or 'inactive'."
+                f"{label}.aliases must contain non-empty strings."
             )
+        if any(not isinstance(alias, str) or not alias.strip() for alias in alias_list):
+            raise RegistryValidationError(
+                f"{label}.aliases must contain non-empty strings."
+            )
+        if len(set(alias_list)) != len(alias_list):
+            raise RegistryValidationError(
+                f"{label}.aliases must not contain duplicates."
+            )
+        alias = _require_string(tool.get("alias"), f"{label}.alias")
+        if status not in {"active", "inactive", "planned"}:
+            raise RegistryValidationError(
+                f"{label}.status must be 'active', 'inactive', or 'planned'."
+            )
+        _require_boolean(tool.get("enabled"), f"{label}.enabled")
         if name in names:
             raise RegistryValidationError(f"Duplicate tool name '{name}'.")
-        if alias in aliases:
-            raise RegistryValidationError(f"Duplicate tool alias '{alias}'.")
+        if alias not in alias_list:
+            raise RegistryValidationError(
+                f"{label}.alias must be included in {label}.aliases."
+            )
+        for tool_alias in alias_list:
+            if tool_alias in registered_aliases:
+                raise RegistryValidationError(
+                    f"Duplicate tool alias '{tool_alias}'."
+                )
         names.add(name)
-        aliases.add(alias)
+        registered_aliases.update(alias_list)
         capabilities = _require_list(
-            tool.get("intended_capabilities"),
-            f"{label}.intended_capabilities",
+            tool.get("planned_capabilities"),
+            f"{label}.planned_capabilities",
         )
         if any(not isinstance(item, str) or not item.strip() for item in capabilities):
             raise RegistryValidationError(
-                f"{label}.intended_capabilities must contain non-empty strings."
+                f"{label}.planned_capabilities must contain non-empty strings."
             )
         if name == "ingest" and not _INGESTION_CAPABILITIES.issubset(capabilities):
             raise RegistryValidationError(
-                "The ingest tool must declare single_url, uploaded_document, "
-                "and batch_urls_and_documents as intended capabilities."
+                "The ingest tool must declare url_ingestion, document_upload, "
+                "and batch_ingestion as planned capabilities."
             )
+        for field in ("required_permissions", "error_codes"):
+            values = _require_list(tool.get(field), f"{label}.{field}")
+            if any(not isinstance(item, str) or not item.strip() for item in values):
+                raise RegistryValidationError(
+                    f"{label}.{field} must contain non-empty strings."
+                )
+        _require_string(
+            tool.get("documentation_path"),
+            f"{label}.documentation_path",
+        )
         if "implementation_status" in tool:
             _require_string(
                 tool["implementation_status"],
@@ -270,6 +311,46 @@ def get_features(data_dir: str | Path | None = None) -> dict[str, Any]:
 def get_tools(data_dir: str | Path | None = None) -> dict[str, Any]:
     """Return validated tool metadata."""
     return _validate_tools(data_dir)
+
+
+def get_tool_metadata(
+    tool_name: str,
+    data_dir: str | Path | None = None,
+) -> dict[str, Any]:
+    """Return metadata for an exact, case-sensitive tool name."""
+    for tool in get_tools(data_dir)["tools"]:
+        if tool["name"] == tool_name:
+            return deepcopy(tool)
+    raise UnknownToolError(
+        f"Unknown Control Plane tool name '{tool_name}'."
+    )
+
+
+def resolve_tool_alias(
+    alias: str,
+    data_dir: str | Path | None = None,
+) -> str | None:
+    """Resolve an exact alias to its target tool name."""
+    for tool in get_tools(data_dir)["tools"]:
+        if alias in tool["aliases"]:
+            return tool["name"]
+    return None
+
+
+def list_tools(data_dir: str | Path | None = None) -> list[dict[str, Any]]:
+    """Return all tool metadata in registry order."""
+    return deepcopy(get_tools(data_dir)["tools"])
+
+
+def list_aliases(
+    data_dir: str | Path | None = None,
+) -> dict[str, str]:
+    """Return exact alias-to-tool-name mappings."""
+    aliases: dict[str, str] = {}
+    for tool in get_tools(data_dir)["tools"]:
+        for alias in tool["aliases"]:
+            aliases[alias] = tool["name"]
+    return aliases
 
 
 def get_error_catalog(data_dir: str | Path | None = None) -> dict[str, Any]:
