@@ -1,0 +1,1832 @@
+{
+  "baseline_comparison": {
+    "absolute_improvement": 0.1418,
+    "citation_accuracy_after": 0.6892,
+    "citation_accuracy_before": 0.5474,
+    "selection_policy_before": "Original answer evidence selection: select the top three statements meeting the existing query-term threshold."
+  },
+  "by_query_class": {
+    "ambiguous": {
+      "expected_refusal_count": 5,
+      "question_count": 5,
+      "retrieved_expected_count": 0
+    },
+    "comparison": {
+      "expected_refusal_count": 0,
+      "question_count": 5,
+      "retrieved_expected_count": 5
+    },
+    "definition": {
+      "expected_refusal_count": 0,
+      "question_count": 6,
+      "retrieved_expected_count": 5
+    },
+    "exact_fact": {
+      "expected_refusal_count": 0,
+      "question_count": 20,
+      "retrieved_expected_count": 20
+    },
+    "long_document": {
+      "expected_refusal_count": 0,
+      "question_count": 5,
+      "retrieved_expected_count": 5
+    },
+    "multi_hop_fact": {
+      "expected_refusal_count": 0,
+      "question_count": 6,
+      "retrieved_expected_count": 5
+    },
+    "negative_unsupported": {
+      "expected_refusal_count": 5,
+      "question_count": 5,
+      "retrieved_expected_count": 0
+    },
+    "paraphrased_fact": {
+      "expected_refusal_count": 0,
+      "question_count": 8,
+      "retrieved_expected_count": 8
+    }
+  },
+  "dataset": {
+    "chunk_count": 24,
+    "document_count": 20,
+    "query_class_counts": {
+      "ambiguous": 5,
+      "comparison": 5,
+      "definition": 6,
+      "exact_fact": 20,
+      "long_document": 5,
+      "multi_hop_fact": 6,
+      "negative_unsupported": 5,
+      "paraphrased_fact": 8
+    },
+    "question_count": 60,
+    "source": "synthetic offline fixtures; no network or customer data"
+  },
+  "metric_definitions": {
+    "citation_accuracy": "Citations pointing to an expected chunk and containing an expected span.",
+    "citation_completeness": "Answerable questions citing every expected evidence chunk.",
+    "complete_evidence_rate": "Answerable questions retrieving every expected evidence chunk.",
+    "cost_proxy_tokens": "ceil((query characters + retrieved text characters + answer characters) / 4); not a billed model cost.",
+    "evidence_coverage": "Expected annotated evidence spans present in the retrieved chunk text.",
+    "grounding_rate": "Answerable questions whose emitted statements occur in an annotated expected-evidence span cited by the answer.",
+    "latency_ms": "Local in-process request duration; diagnostic only and not a regression gate.",
+    "precision_at_5": "Macro precision over the first five retrieved chunks for answerable questions.",
+    "refusal_correctness": "Expected-refusal questions with no answer or citation and insufficient evidence set.",
+    "retrieval_hit_rate": "Answerable questions retrieving at least one expected evidence chunk.",
+    "unsupported_answer_rate": "Expected-refusal questions that emitted an answer or citation."
+  },
+  "metrics": {
+    "citation_accuracy": 0.6892,
+    "citation_completeness": 0.86,
+    "complete_evidence_rate": 0.9,
+    "cost_proxy_tokens_mean": 184.02,
+    "cost_proxy_tokens_total": 11041,
+    "evidence_coverage": 0.9,
+    "grounding_rate": 0.62,
+    "latency_ms_mean": 14.168,
+    "latency_ms_p95": 47.918,
+    "precision_at_5": 0.28,
+    "refusal_correctness": 1.0,
+    "retrieval_hit_rate": 0.96,
+    "unsupported_answer_rate": 0.0
+  },
+  "questions": [
+    {
+      "citations": [
+        {
+          "chunk_id": "d01-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/workspaces/profiles"
+        }
+      ],
+      "cost_proxy_tokens": 186,
+      "expected_chunk_ids": [
+        "d01-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/profiles"
+      ],
+      "id": "q01",
+      "insufficient_evidence": false,
+      "latency_ms": 2.099,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d01-c01",
+        "d02-c01",
+        "d20-c01",
+        "d04-c01",
+        "d07-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d02-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/authentication"
+        }
+      ],
+      "cost_proxy_tokens": 202,
+      "expected_chunk_ids": [
+        "d02-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/authentication"
+      ],
+      "id": "q02",
+      "insufficient_evidence": false,
+      "latency_ms": 1.645,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d02-c01",
+        "d20-c01",
+        "d01-c01",
+        "d04-c01",
+        "d07-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d03-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/api-keys"
+        },
+        {
+          "chunk_id": "d05-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/workspaces/projects"
+        },
+        {
+          "chunk_id": "d15-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/integrations/python"
+        }
+      ],
+      "cost_proxy_tokens": 196,
+      "expected_chunk_ids": [
+        "d03-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/api-keys"
+      ],
+      "id": "q03",
+      "insufficient_evidence": false,
+      "latency_ms": 1.587,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d03-c01",
+        "d05-c01",
+        "d04-c01",
+        "d15-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d04-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/api/rate-limits"
+        }
+      ],
+      "cost_proxy_tokens": 172,
+      "expected_chunk_ids": [
+        "d04-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/api/rate-limits"
+      ],
+      "id": "q04",
+      "insufficient_evidence": false,
+      "latency_ms": 2.394,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d04-c01",
+        "d05-c01",
+        "d03-c01",
+        "d06-c01",
+        "d07-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d05-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/workspaces/projects"
+        }
+      ],
+      "cost_proxy_tokens": 52,
+      "expected_chunk_ids": [
+        "d05-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/projects"
+      ],
+      "id": "q05",
+      "insufficient_evidence": false,
+      "latency_ms": 1.182,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d05-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d06-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/integrations/webhook-delivery"
+        }
+      ],
+      "cost_proxy_tokens": 153,
+      "expected_chunk_ids": [
+        "d06-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/integrations/webhook-delivery"
+      ],
+      "id": "q06",
+      "insufficient_evidence": false,
+      "latency_ms": 1.745,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d06-c01",
+        "d04-c01",
+        "d14-c01",
+        "d15-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d07-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/audit-records"
+        }
+      ],
+      "cost_proxy_tokens": 164,
+      "expected_chunk_ids": [
+        "d07-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/audit-records"
+      ],
+      "id": "q07",
+      "insufficient_evidence": false,
+      "latency_ms": 1.75,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d07-c01",
+        "d09-c01",
+        "d20-c02",
+        "d12-c01",
+        "d18-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d08-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/workspaces/data-regions"
+        },
+        {
+          "chunk_id": "d20-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        },
+        {
+          "chunk_id": "d01-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/workspaces/profiles"
+        }
+      ],
+      "cost_proxy_tokens": 275,
+      "expected_chunk_ids": [
+        "d08-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/data-regions"
+      ],
+      "id": "q08",
+      "insufficient_evidence": false,
+      "latency_ms": 1.951,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d08-c01",
+        "d20-c01",
+        "d01-c01",
+        "d20-c05",
+        "d02-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d09-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/recovery/backups"
+        }
+      ],
+      "cost_proxy_tokens": 161,
+      "expected_chunk_ids": [
+        "d09-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/recovery/backups"
+      ],
+      "id": "q09",
+      "insufficient_evidence": false,
+      "latency_ms": 1.237,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d09-c01",
+        "d18-c01",
+        "d20-c02",
+        "d20-c04"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d10-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/data/exports"
+        },
+        {
+          "chunk_id": "d07-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/security/audit-records"
+        }
+      ],
+      "cost_proxy_tokens": 187,
+      "expected_chunk_ids": [
+        "d10-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/data/exports"
+      ],
+      "id": "q10",
+      "insufficient_evidence": false,
+      "latency_ms": 1.697,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d10-c01",
+        "d20-c01",
+        "d03-c01",
+        "d07-c01",
+        "d11-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d11-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/billing/subscriptions"
+        }
+      ],
+      "cost_proxy_tokens": 49,
+      "expected_chunk_ids": [
+        "d11-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/billing/subscriptions"
+      ],
+      "id": "q11",
+      "insufficient_evidence": false,
+      "latency_ms": 1.106,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d11-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d12-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/workspaces/roles"
+        }
+      ],
+      "cost_proxy_tokens": 152,
+      "expected_chunk_ids": [
+        "d12-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/roles"
+      ],
+      "id": "q12",
+      "insufficient_evidence": false,
+      "latency_ms": 1.724,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d12-c01",
+        "d07-c01",
+        "d01-c01",
+        "d02-c01",
+        "d08-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d13-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/data/retention"
+        }
+      ],
+      "cost_proxy_tokens": 115,
+      "expected_chunk_ids": [
+        "d13-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/data/retention"
+      ],
+      "id": "q13",
+      "insufficient_evidence": false,
+      "latency_ms": 1.608,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d13-c01",
+        "d07-c01",
+        "d12-c01",
+        "d16-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d14-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/incidents"
+        },
+        {
+          "chunk_id": "d20-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 262,
+      "expected_chunk_ids": [
+        "d14-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/incidents"
+      ],
+      "id": "q14",
+      "insufficient_evidence": false,
+      "latency_ms": 2.33,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d14-c01",
+        "d20-c01",
+        "d20-c05",
+        "d15-c01",
+        "d01-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d15-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/integrations/python"
+        }
+      ],
+      "cost_proxy_tokens": 169,
+      "expected_chunk_ids": [
+        "d15-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/integrations/python"
+      ],
+      "id": "q15",
+      "insufficient_evidence": false,
+      "latency_ms": 38.313,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d15-c01",
+        "d03-c01",
+        "d04-c01",
+        "d01-c01",
+        "d05-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d16-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/mobile/offline-access"
+        }
+      ],
+      "cost_proxy_tokens": 158,
+      "expected_chunk_ids": [
+        "d16-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/mobile/offline-access"
+      ],
+      "id": "q16",
+      "insufficient_evidence": false,
+      "latency_ms": 2.167,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d16-c01",
+        "d03-c01",
+        "d01-c01",
+        "d07-c01",
+        "d08-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d17-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/knowledge/search-indexing"
+        }
+      ],
+      "cost_proxy_tokens": 98,
+      "expected_chunk_ids": [
+        "d17-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/knowledge/search-indexing"
+      ],
+      "id": "q17",
+      "insufficient_evidence": false,
+      "latency_ms": 1.207,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d17-c01",
+        "d20-c04"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d18-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/workspaces/notifications"
+        }
+      ],
+      "cost_proxy_tokens": 155,
+      "expected_chunk_ids": [
+        "d18-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/notifications"
+      ],
+      "id": "q18",
+      "insufficient_evidence": false,
+      "latency_ms": 1.578,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d18-c01",
+        "d01-c01",
+        "d07-c01",
+        "d09-c01",
+        "d10-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d19-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/callbacks"
+        }
+      ],
+      "cost_proxy_tokens": 96,
+      "expected_chunk_ids": [
+        "d19-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/callbacks"
+      ],
+      "id": "q19",
+      "insufficient_evidence": false,
+      "latency_ms": 1.367,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d19-c01",
+        "d20-c03"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c05",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 282,
+      "expected_chunk_ids": [
+        "d20-c05"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q20",
+      "insufficient_evidence": false,
+      "latency_ms": 1.069,
+      "query_class": "exact_fact",
+      "retrieved_chunk_ids": [
+        "d20-c05",
+        "d20-c01",
+        "d20-c04",
+        "d20-c03",
+        "d20-c02"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d03-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/api-keys"
+        },
+        {
+          "chunk_id": "d05-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/workspaces/projects"
+        }
+      ],
+      "cost_proxy_tokens": 170,
+      "expected_chunk_ids": [
+        "d03-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/api-keys"
+      ],
+      "id": "q21",
+      "insufficient_evidence": false,
+      "latency_ms": 1.477,
+      "query_class": "paraphrased_fact",
+      "retrieved_chunk_ids": [
+        "d03-c01",
+        "d05-c01",
+        "d04-c01",
+        "d15-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d04-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/api/rate-limits"
+        },
+        {
+          "chunk_id": "d15-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/integrations/python"
+        }
+      ],
+      "cost_proxy_tokens": 205,
+      "expected_chunk_ids": [
+        "d04-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/api/rate-limits"
+      ],
+      "id": "q22",
+      "insufficient_evidence": false,
+      "latency_ms": 1.861,
+      "query_class": "paraphrased_fact",
+      "retrieved_chunk_ids": [
+        "d04-c01",
+        "d15-c01",
+        "d06-c01",
+        "d14-c01",
+        "d17-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d07-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/audit-records"
+        }
+      ],
+      "cost_proxy_tokens": 94,
+      "expected_chunk_ids": [
+        "d07-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/audit-records"
+      ],
+      "id": "q23",
+      "insufficient_evidence": false,
+      "latency_ms": 2.454,
+      "query_class": "paraphrased_fact",
+      "retrieved_chunk_ids": [
+        "d07-c01",
+        "d10-c01",
+        "d12-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d08-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/workspaces/data-regions"
+        },
+        {
+          "chunk_id": "d20-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 232,
+      "expected_chunk_ids": [
+        "d08-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/data-regions"
+      ],
+      "id": "q24",
+      "insufficient_evidence": false,
+      "latency_ms": 2.019,
+      "query_class": "paraphrased_fact",
+      "retrieved_chunk_ids": [
+        "d08-c01",
+        "d20-c01",
+        "d02-c01",
+        "d01-c01",
+        "d04-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d09-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/recovery/backups"
+        },
+        {
+          "chunk_id": "d20-c05",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 269,
+      "expected_chunk_ids": [
+        "d09-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/recovery/backups"
+      ],
+      "id": "q25",
+      "insufficient_evidence": false,
+      "latency_ms": 2.298,
+      "query_class": "paraphrased_fact",
+      "retrieved_chunk_ids": [
+        "d09-c01",
+        "d20-c05",
+        "d20-c01",
+        "d20-c04",
+        "d01-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d06-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/integrations/webhook-delivery"
+        }
+      ],
+      "cost_proxy_tokens": 126,
+      "expected_chunk_ids": [
+        "d06-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/integrations/webhook-delivery"
+      ],
+      "id": "q26",
+      "insufficient_evidence": false,
+      "latency_ms": 1.858,
+      "query_class": "paraphrased_fact",
+      "retrieved_chunk_ids": [
+        "d06-c01",
+        "d14-c01",
+        "d18-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d15-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/integrations/python"
+        },
+        {
+          "chunk_id": "d04-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/api/rate-limits"
+        },
+        {
+          "chunk_id": "d05-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/workspaces/projects"
+        }
+      ],
+      "cost_proxy_tokens": 234,
+      "expected_chunk_ids": [
+        "d15-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/integrations/python"
+      ],
+      "id": "q27",
+      "insufficient_evidence": false,
+      "latency_ms": 2.199,
+      "query_class": "paraphrased_fact",
+      "retrieved_chunk_ids": [
+        "d15-c01",
+        "d03-c01",
+        "d04-c01",
+        "d05-c01",
+        "d02-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d17-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/knowledge/search-indexing"
+        },
+        {
+          "chunk_id": "d20-c04",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 218,
+      "expected_chunk_ids": [
+        "d17-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/knowledge/search-indexing"
+      ],
+      "id": "q28",
+      "insufficient_evidence": false,
+      "latency_ms": 1.68,
+      "query_class": "paraphrased_fact",
+      "retrieved_chunk_ids": [
+        "d17-c01",
+        "d20-c04",
+        "d04-c01",
+        "d10-c01",
+        "d15-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d06-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/integrations/webhook-delivery"
+        },
+        {
+          "chunk_id": "d19-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/callbacks"
+        }
+      ],
+      "cost_proxy_tokens": 190,
+      "expected_chunk_ids": [
+        "d06-c01",
+        "d19-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/integrations/webhook-delivery",
+        "https://docs.northstar.invalid/security/callbacks"
+      ],
+      "id": "q29",
+      "insufficient_evidence": false,
+      "latency_ms": 2.38,
+      "query_class": "multi_hop_fact",
+      "retrieved_chunk_ids": [
+        "d06-c01",
+        "d19-c01",
+        "d01-c01",
+        "d05-c01",
+        "d09-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d03-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/api-keys"
+        },
+        {
+          "chunk_id": "d05-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/workspaces/projects"
+        }
+      ],
+      "cost_proxy_tokens": 215,
+      "expected_chunk_ids": [
+        "d03-c01",
+        "d07-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/api-keys",
+        "https://docs.northstar.invalid/security/audit-records"
+      ],
+      "id": "q30",
+      "insufficient_evidence": false,
+      "latency_ms": 2.288,
+      "query_class": "multi_hop_fact",
+      "retrieved_chunk_ids": [
+        "d03-c01",
+        "d04-c01",
+        "d05-c01",
+        "d15-c01",
+        "d20-c04"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d07-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/audit-records"
+        },
+        {
+          "chunk_id": "d12-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/workspaces/roles"
+        }
+      ],
+      "cost_proxy_tokens": 182,
+      "expected_chunk_ids": [
+        "d07-c01",
+        "d12-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/roles",
+        "https://docs.northstar.invalid/security/audit-records"
+      ],
+      "id": "q31",
+      "insufficient_evidence": false,
+      "latency_ms": 2.205,
+      "query_class": "multi_hop_fact",
+      "retrieved_chunk_ids": [
+        "d07-c01",
+        "d12-c01",
+        "d10-c01",
+        "d20-c03",
+        "d01-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        },
+        {
+          "chunk_id": "d01-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/workspaces/profiles"
+        },
+        {
+          "chunk_id": "d02-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/security/authentication"
+        }
+      ],
+      "cost_proxy_tokens": 310,
+      "expected_chunk_ids": [
+        "d08-c01",
+        "d20-c05"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/data-regions",
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q32",
+      "insufficient_evidence": false,
+      "latency_ms": 2.345,
+      "query_class": "multi_hop_fact",
+      "retrieved_chunk_ids": [
+        "d20-c01",
+        "d01-c01",
+        "d02-c01",
+        "d20-c03",
+        "d20-c04"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c03",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        },
+        {
+          "chunk_id": "d20-c04",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        },
+        {
+          "chunk_id": "d20-c02",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 352,
+      "expected_chunk_ids": [
+        "d20-c02",
+        "d20-c03"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q33",
+      "insufficient_evidence": false,
+      "latency_ms": 1.209,
+      "query_class": "multi_hop_fact",
+      "retrieved_chunk_ids": [
+        "d20-c02",
+        "d20-c03",
+        "d20-c04",
+        "d20-c05",
+        "d20-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c04",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 200,
+      "expected_chunk_ids": [
+        "d17-c01",
+        "d20-c04"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/knowledge/search-indexing",
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q34",
+      "insufficient_evidence": false,
+      "latency_ms": 309.6,
+      "query_class": "multi_hop_fact",
+      "retrieved_chunk_ids": [
+        "d20-c04",
+        "d17-c01",
+        "d09-c01",
+        "d10-c01",
+        "d15-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d09-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/recovery/backups"
+        }
+      ],
+      "cost_proxy_tokens": 211,
+      "expected_chunk_ids": [
+        "d09-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/recovery/backups"
+      ],
+      "id": "q35",
+      "insufficient_evidence": false,
+      "latency_ms": 2.041,
+      "query_class": "definition",
+      "retrieved_chunk_ids": [
+        "d20-c05",
+        "d03-c01",
+        "d09-c01",
+        "d15-c01",
+        "d20-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d02-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/authentication"
+        }
+      ],
+      "cost_proxy_tokens": 178,
+      "expected_chunk_ids": [
+        "d02-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/authentication"
+      ],
+      "id": "q36",
+      "insufficient_evidence": false,
+      "latency_ms": 1.809,
+      "query_class": "definition",
+      "retrieved_chunk_ids": [
+        "d02-c01",
+        "d07-c01",
+        "d01-c01",
+        "d08-c01",
+        "d09-c01"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 152,
+      "expected_chunk_ids": [
+        "d05-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/projects"
+      ],
+      "id": "q37",
+      "insufficient_evidence": true,
+      "latency_ms": 1.692,
+      "query_class": "definition",
+      "retrieved_chunk_ids": [
+        "d20-c01",
+        "d01-c01",
+        "d03-c01",
+        "d07-c01",
+        "d08-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c01",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        },
+        {
+          "chunk_id": "d14-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/incidents"
+        }
+      ],
+      "cost_proxy_tokens": 254,
+      "expected_chunk_ids": [
+        "d14-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/incidents"
+      ],
+      "id": "q38",
+      "insufficient_evidence": false,
+      "latency_ms": 1.686,
+      "query_class": "definition",
+      "retrieved_chunk_ids": [
+        "d20-c01",
+        "d14-c01",
+        "d20-c05",
+        "d08-c01",
+        "d09-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d03-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/security/api-keys"
+        }
+      ],
+      "cost_proxy_tokens": 162,
+      "expected_chunk_ids": [
+        "d03-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/api-keys"
+      ],
+      "id": "q39",
+      "insufficient_evidence": false,
+      "latency_ms": 5.885,
+      "query_class": "definition",
+      "retrieved_chunk_ids": [
+        "d03-c01",
+        "d01-c01",
+        "d04-c01",
+        "d05-c01",
+        "d08-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d06-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/integrations/webhook-delivery"
+        }
+      ],
+      "cost_proxy_tokens": 178,
+      "expected_chunk_ids": [
+        "d06-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/integrations/webhook-delivery"
+      ],
+      "id": "q40",
+      "insufficient_evidence": false,
+      "latency_ms": 1.899,
+      "query_class": "definition",
+      "retrieved_chunk_ids": [
+        "d06-c01",
+        "d19-c01",
+        "d02-c01",
+        "d07-c01",
+        "d09-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d13-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/data/retention"
+        },
+        {
+          "chunk_id": "d20-c04",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        },
+        {
+          "chunk_id": "d20-c05",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 275,
+      "expected_chunk_ids": [
+        "d09-c01",
+        "d13-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/recovery/backups",
+        "https://docs.northstar.invalid/data/retention"
+      ],
+      "id": "q41",
+      "insufficient_evidence": false,
+      "latency_ms": 2.068,
+      "query_class": "comparison",
+      "retrieved_chunk_ids": [
+        "d13-c01",
+        "d20-c04",
+        "d20-c05",
+        "d09-c01",
+        "d10-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d12-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/workspaces/roles"
+        }
+      ],
+      "cost_proxy_tokens": 163,
+      "expected_chunk_ids": [
+        "d12-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/roles"
+      ],
+      "id": "q42",
+      "insufficient_evidence": false,
+      "latency_ms": 2.125,
+      "query_class": "comparison",
+      "retrieved_chunk_ids": [
+        "d12-c01",
+        "d02-c01",
+        "d05-c01",
+        "d09-c01",
+        "d16-c01"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c04",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 244,
+      "expected_chunk_ids": [
+        "d17-c01",
+        "d20-c04"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/knowledge/search-indexing",
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q43",
+      "insufficient_evidence": false,
+      "latency_ms": 3.128,
+      "query_class": "comparison",
+      "retrieved_chunk_ids": [
+        "d20-c04",
+        "d18-c01",
+        "d19-c01",
+        "d20-c01",
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d16-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/mobile/offline-access"
+        },
+        {
+          "chunk_id": "d20-c04",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        },
+        {
+          "chunk_id": "d04-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/api/rate-limits"
+        }
+      ],
+      "cost_proxy_tokens": 255,
+      "expected_chunk_ids": [
+        "d04-c01",
+        "d16-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/mobile/offline-access",
+        "https://docs.northstar.invalid/api/rate-limits"
+      ],
+      "id": "q44",
+      "insufficient_evidence": false,
+      "latency_ms": 47.918,
+      "query_class": "comparison",
+      "retrieved_chunk_ids": [
+        "d16-c01",
+        "d20-c04",
+        "d03-c01",
+        "d04-c01",
+        "d05-c01"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 168,
+      "expected_chunk_ids": [
+        "d07-c01",
+        "d09-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/audit-records",
+        "https://docs.northstar.invalid/recovery/backups"
+      ],
+      "id": "q45",
+      "insufficient_evidence": true,
+      "latency_ms": 4.258,
+      "query_class": "comparison",
+      "retrieved_chunk_ids": [
+        "d13-c01",
+        "d20-c05",
+        "d02-c01",
+        "d04-c01",
+        "d07-c01"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 54,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q46",
+      "insufficient_evidence": true,
+      "latency_ms": 210.72,
+      "query_class": "negative_unsupported",
+      "retrieved_chunk_ids": [
+        "d07-c01",
+        "d12-c01"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 185,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q47",
+      "insufficient_evidence": true,
+      "latency_ms": 2.695,
+      "query_class": "negative_unsupported",
+      "retrieved_chunk_ids": [
+        "d08-c01",
+        "d09-c01",
+        "d15-c01",
+        "d20-c01",
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 60,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q48",
+      "insufficient_evidence": true,
+      "latency_ms": 1.178,
+      "query_class": "negative_unsupported",
+      "retrieved_chunk_ids": [
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 175,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q49",
+      "insufficient_evidence": true,
+      "latency_ms": 1.545,
+      "query_class": "negative_unsupported",
+      "retrieved_chunk_ids": [
+        "d01-c01",
+        "d08-c01",
+        "d16-c01",
+        "d20-c01",
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 177,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q50",
+      "insufficient_evidence": true,
+      "latency_ms": 1.898,
+      "query_class": "negative_unsupported",
+      "retrieved_chunk_ids": [
+        "d04-c01",
+        "d02-c01",
+        "d14-c01",
+        "d18-c01",
+        "d20-c01"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 161,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q51",
+      "insufficient_evidence": true,
+      "latency_ms": 1.321,
+      "query_class": "ambiguous",
+      "retrieved_chunk_ids": [
+        "d02-c01",
+        "d08-c01",
+        "d20-c01",
+        "d01-c01",
+        "d04-c01"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 54,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q52",
+      "insufficient_evidence": true,
+      "latency_ms": 1.013,
+      "query_class": "ambiguous",
+      "retrieved_chunk_ids": [
+        "d12-c01",
+        "d15-c01"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 167,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q53",
+      "insufficient_evidence": true,
+      "latency_ms": 1.197,
+      "query_class": "ambiguous",
+      "retrieved_chunk_ids": [
+        "d01-c01",
+        "d08-c01",
+        "d19-c01",
+        "d20-c01",
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 139,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q54",
+      "insufficient_evidence": true,
+      "latency_ms": 1.318,
+      "query_class": "ambiguous",
+      "retrieved_chunk_ids": [
+        "d09-c01",
+        "d02-c01",
+        "d04-c01",
+        "d07-c01",
+        "d08-c01"
+      ]
+    },
+    {
+      "citations": [],
+      "cost_proxy_tokens": 175,
+      "expected_chunk_ids": [],
+      "expected_refusal": true,
+      "expected_source_urls": [],
+      "id": "q55",
+      "insufficient_evidence": true,
+      "latency_ms": 1.671,
+      "query_class": "ambiguous",
+      "retrieved_chunk_ids": [
+        "d01-c01",
+        "d08-c01",
+        "d14-c01",
+        "d20-c01",
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c05",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 281,
+      "expected_chunk_ids": [
+        "d20-c05"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q56",
+      "insufficient_evidence": false,
+      "latency_ms": 142.362,
+      "query_class": "long_document",
+      "retrieved_chunk_ids": [
+        "d20-c05",
+        "d20-c01",
+        "d20-c04",
+        "d20-c02",
+        "d20-c03"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c04",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 189,
+      "expected_chunk_ids": [
+        "d20-c04"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q57",
+      "insufficient_evidence": false,
+      "latency_ms": 0.727,
+      "query_class": "long_document",
+      "retrieved_chunk_ids": [
+        "d20-c04",
+        "d20-c01",
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c02",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        },
+        {
+          "chunk_id": "d20-c05",
+          "correct": false,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 314,
+      "expected_chunk_ids": [
+        "d20-c02"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q58",
+      "insufficient_evidence": false,
+      "latency_ms": 0.771,
+      "query_class": "long_document",
+      "retrieved_chunk_ids": [
+        "d20-c02",
+        "d20-c03",
+        "d20-c04",
+        "d20-c01",
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c03",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 231,
+      "expected_chunk_ids": [
+        "d20-c03"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q59",
+      "insufficient_evidence": false,
+      "latency_ms": 0.737,
+      "query_class": "long_document",
+      "retrieved_chunk_ids": [
+        "d20-c03",
+        "d20-c04",
+        "d20-c01",
+        "d20-c05"
+      ]
+    },
+    {
+      "citations": [
+        {
+          "chunk_id": "d20-c01",
+          "correct": true,
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual"
+        }
+      ],
+      "cost_proxy_tokens": 158,
+      "expected_chunk_ids": [
+        "d20-c01"
+      ],
+      "expected_refusal": false,
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "id": "q60",
+      "insufficient_evidence": false,
+      "latency_ms": 0.817,
+      "query_class": "long_document",
+      "retrieved_chunk_ids": [
+        "d20-c01",
+        "d20-c05"
+      ]
+    }
+  ],
+  "schema_version": "1.0.0",
+  "status": "passed",
+  "thresholds": {
+    "citation_accuracy": {
+      "actual": 0.6892,
+      "operator": "minimum",
+      "passed": true,
+      "threshold": 0.68
+    },
+    "citation_accuracy_improvement": {
+      "actual": 0.1418,
+      "operator": "minimum_improvement",
+      "passed": true,
+      "threshold": 0.1
+    },
+    "citation_completeness": {
+      "actual": 0.86,
+      "operator": "minimum",
+      "passed": true,
+      "threshold": 0.7
+    },
+    "evidence_coverage": {
+      "actual": 0.9,
+      "operator": "minimum",
+      "passed": true,
+      "threshold": 0.75
+    },
+    "grounding_rate": {
+      "actual": 0.62,
+      "operator": "minimum",
+      "passed": true,
+      "threshold": 0.6
+    },
+    "precision_at_5": {
+      "actual": 0.28,
+      "operator": "minimum",
+      "passed": true,
+      "threshold": 0.25
+    },
+    "refusal_correctness": {
+      "actual": 1.0,
+      "operator": "minimum",
+      "passed": true,
+      "threshold": 0.8
+    },
+    "retrieval_hit_rate": {
+      "actual": 0.96,
+      "operator": "minimum",
+      "passed": true,
+      "threshold": 0.75
+    },
+    "unsupported_answer_rate": {
+      "actual": 0.0,
+      "operator": "maximum",
+      "passed": true,
+      "threshold": 0.2
+    }
+  }
+}

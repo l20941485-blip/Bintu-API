@@ -12,15 +12,17 @@ Allow: /
 # AI-oriented documentation: https://bintu-api.onrender.com/llms.txt
 """
 
-LLMS_TEXT = """# Bintu Data Extraction API
+LLMS_TEXT = """# Bintu
 
-> Extract readable text from public HTTP/HTTPS HTML pages for AI clients.
+> Extract public web content and build citation-backed knowledge for AI clients.
 
 ## Documentation
 
 - [API documentation](https://bintu-api.onrender.com/docs)
 - [OpenAPI schema](https://bintu-api.onrender.com/openapi.json)
 - [MCP endpoint](https://bintu-api.onrender.com/mcp)
+- [Developer quickstart](https://github.com/l20941485-blip/Bintu-API/blob/main/docs/QUICKSTART.md)
+- [MCP connection guide](https://github.com/l20941485-blip/Bintu-API/blob/main/docs/MCP_GUIDE.md)
 
 ## Limits and access
 
@@ -38,6 +40,7 @@ LLMS_TEXT = """# Bintu Data Extraction API
 Transport: Streamable HTTP at POST /mcp.
 Public tools: ingest (URL extraction), knowledge (knowledge assistance), and
 assist (conversational assistance).
+These are the only callable public tool names; aliases are not supported.
 Modes: scrape, chunk, summarize.
 Use the negotiated protocol version supported by the server.
 Do not assume support for a newer protocol solely from the transport name.
@@ -64,6 +67,15 @@ GET /api/v1/scrape/text?url=https%3A%2F%2Fexample.com%2F
 
 Supply X-API-Key with a valid REST credential. MCP-only credentials do not
 grant REST access.
+
+## User knowledge
+
+The mobile knowledge API uses a verified Supabase user bearer token.
+POST /api/v1/mobile/rag/ingest stores a public URL for the signed-in user.
+GET /api/v1/mobile/rag/documents lists that user's sources.
+POST /api/v1/mobile/rag/documents/{document_id}/refresh updates a source.
+POST /api/v1/mobile/rag/answers returns an extractive answer, an abstention,
+and chunk-level citations. Answers do not use LLM-generated text.
 """
 
 

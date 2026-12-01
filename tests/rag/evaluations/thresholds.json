@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0.0",
+  "minimum": {
+    "retrieval_hit_rate": 0.75,
+    "precision_at_5": 0.25,
+    "evidence_coverage": 0.75,
+    "citation_accuracy": 0.68,
+    "citation_completeness": 0.70,
+    "grounding_rate": 0.60,
+    "refusal_correctness": 0.80
+  },
+  "maximum": {
+    "unsupported_answer_rate": 0.20
+  },
+  "minimum_improvement": {
+    "citation_accuracy": 0.10
+  }
+}

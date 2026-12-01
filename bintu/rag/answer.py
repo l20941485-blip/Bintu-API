@@ -239,6 +239,13 @@ class RagAnswerService:
             return []
 
         matching.sort()
+        strongest_match = -matching[0][0]
+        # Keep near-top evidence so multi-fact queries can cite each fact.
+        matching = [
+            candidate
+            for candidate in matching
+            if -candidate[0] >= strongest_match - 1
+        ]
 
         selected: list[tuple[RetrievedChunk, str, int]] = []
         selected_statements: set[str] = set()

@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0.0",
+  "selection_policy": "Original answer evidence selection: select the top three statements meeting the existing query-term threshold.",
+  "citation_accuracy": 0.5474,
+  "measured_before_evidence_selection_change": true
+}

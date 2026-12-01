@@ -2,6 +2,10 @@
 
 Bintu turns public web pages into retrieval-ready context: clean Markdown, semantic section boundaries, stable chunk metadata, and source provenance for RAG pipelines.
 
+For a concise REST and MCP onboarding path, see the
+[developer quickstart](./docs/QUICKSTART.md) and
+[MCP connection guide](./docs/MCP_GUIDE.md).
+
 ## Quickstart
 
 ### 1. Authenticate

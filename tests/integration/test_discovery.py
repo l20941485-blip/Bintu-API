@@ -39,10 +39,20 @@ class DiscoveryTests(unittest.TestCase):
             "6,000",
             "HTML/XHTML",
             "ingest",
+            "knowledge",
+            "assist",
+            "mobile/rag/answers",
+            "only callable public tool names",
             "cache=false",
             "skip_cache=true",
         ):
             self.assertIn(expected, response.text)
+        for legacy_name in (
+            "bintu_scrape_text",
+            "bintu_assistant",
+            "bintu_chat",
+        ):
+            self.assertNotIn(legacy_name, response.text)
         self.assertNotIn("test-only-key", response.text)
 
     def test_discovery_does_not_unlock_rest_extraction(self):

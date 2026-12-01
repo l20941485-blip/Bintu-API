@@ -111,7 +111,8 @@ These methods are public discovery/liveness operations:
 - `ping`
 
 `tools/call` requires the scoped `MCP_API_KEY` or master `API_KEY`.
-The advertised tool is `ingest`. Successful calls return the
+Discovery advertises exactly `ingest`, `knowledge`, and `assist`. Successful
+`ingest` calls return the
 extraction envelope in `structuredContent` and as JSON in
 `content[0].text`. Tool execution errors are returned in-band with
 `isError: true`.
@@ -144,6 +145,37 @@ mode. Whitespace and case are normalized for matching; duplicate selectors are
 deduplicated, and selected sections are returned in document order. Empty or
 whitespace-only selectors, or selectors longer than 200 characters, return
 `invalid_arguments`.
+
+### Knowledge and grounded answers
+
+The knowledge workflows use the configured Supabase knowledge core. Mobile
+routes require a verified Supabase user bearer token; users can only list,
+inspect, refresh, delete, ingest into, and ask questions against their own
+documents and authorized public knowledge.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /api/v1/mobile/rag/ingest` | Fetch a public URL and store a new user-owned knowledge revision |
+| `GET /api/v1/mobile/rag/documents?limit=20&offset=0` | List the signed-in user's documents |
+| `GET /api/v1/mobile/rag/documents/{document_id}` | Inspect document metadata and bounded chunk previews |
+| `POST /api/v1/mobile/rag/documents/{document_id}/refresh` | Re-fetch the owned document URL and create a revision |
+| `DELETE /api/v1/mobile/rag/documents/{document_id}` | Delete an owned document |
+| `POST /api/v1/mobile/rag/answers` | Return an extractive answer or abstention with chunk-level citations |
+| `POST /api/v1/rag/answers` | Answer within the configured non-mobile RAG scope |
+
+Answer requests accept `query`, optional `limit` (1–20), optional
+`access_labels`, and optional `document_id`. Responses contain `answer`,
+`insufficient_evidence`, `abstention_reason`, and `citations`. Each citation
+includes the source URL, final URL when available, heading path, evidence
+quote, chunk/revision/document identifiers, and source offsets when available.
+The answerer is extractive; it does not generate unsupported multi-hop
+reasoning. An empty answer with `insufficient_evidence=true` is an intentional
+refusal when retrieved evidence is not adequate.
+
+The document-detail endpoint intentionally returns short previews, not the
+whole document. Continue reading by opening its source URL or ask a
+document-scoped question using `document_id`; citations link back to the
+relevant source.
 
 ## Error behavior
 
