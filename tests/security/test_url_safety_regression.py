@@ -35,4 +35,10 @@ def test_private_and_metadata_addresses_are_rejected(unsafe_url: str) -> None:
         },
     )
 
-    assert response.status_code in {400, 401, 403}
+    assert response.status_code == 200
+
+    payload = response.json()
+    result = payload["result"]
+
+    assert result["isError"] is True
+    assert result["content"]
