@@ -1,6 +1,7 @@
 """Load and validate the JSON-backed Control Plane registries."""
 
 import json
+import re
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,39 @@ _INGESTION_CAPABILITIES = {
     "document_upload",
     "batch_ingestion",
 }
+_TOOL_LIFECYCLES = {"enabled", "planned", "disabled", "deprecated"}
+_FEATURE_STATES = {"enabled", "disabled", "planned", "experimental"}
+_CAPABILITY_NAMES = {
+    "conversational_assistance",
+    "url_ingestion",
+    "document_upload",
+    "batch_ingestion",
+    "knowledge_retrieval",
+    "exact_source_citations",
+}
+_REQUIRED_ERROR_CODES = {
+    "invalid_request",
+    "unauthorized",
+    "forbidden",
+    "not_found",
+    "conflict",
+    "rate_limited",
+    "url_safety_rejected",
+    "unsupported_url_scheme",
+    "invalid_url",
+    "ingestion_failed",
+    "knowledge_unavailable",
+    "contract_violation",
+    "feature_disabled",
+    "tool_unavailable",
+    "internal_error",
+}
+_SEMVER_PATTERN = re.compile(
+    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+    r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+)
+_IDENTIFIER_PATTERN = re.compile(r"^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$")
 
 
 def _read_registry(name: str, data_dir: str | Path | None = None) -> Any:
@@ -67,6 +101,25 @@ def _require_boolean(value: Any, label: str) -> bool:
     if not isinstance(value, bool):
         raise RegistryValidationError(f"{label} must be a boolean.")
     return value
+
+
+def _require_semver(value: Any, label: str) -> str:
+    version = _require_string(value, label)
+    if not _SEMVER_PATTERN.fullmatch(version):
+        raise RegistryValidationError(
+            f"{label} must be a valid semantic version (MAJOR.MINOR.PATCH)."
+        )
+    return version
+
+
+def _require_identifier(value: Any, label: str) -> str:
+    identifier = _require_string(value, label)
+    if not _IDENTIFIER_PATTERN.fullmatch(identifier):
+        raise RegistryValidationError(
+            f"{label} must use lowercase identifier characters "
+            "(letters, digits, dots, underscores, or hyphens)."
+        )
+    return identifier
 
 
 def _validate_features(data_dir: str | Path | None = None) -> dict[str, Any]:
@@ -133,24 +186,115 @@ def _validate_features(data_dir: str | Path | None = None) -> dict[str, Any]:
         citations.get("exact_source_spans_required"),
         "features.citations.exact_source_spans_required",
     )
+    feature_flags = _require_object(
+        data.get("feature_flags"),
+        "features.feature_flags",
+    )
+    for flag_name, raw_flag in feature_flags.items():
+        _require_identifier(flag_name, "features.feature_flags name")
+        flag = _require_object(
+            raw_flag,
+            f"features.feature_flags.{flag_name}",
+        )
+        state = _require_string(
+            flag.get("state"),
+            f"features.feature_flags.{flag_name}.state",
+        )
+        if state not in _FEATURE_STATES:
+            raise RegistryValidationError(
+                f"features.feature_flags.{flag_name}.state must be one of "
+                f"{sorted(_FEATURE_STATES)}."
+            )
+        default = _require_string(
+            flag.get("default"),
+            f"features.feature_flags.{flag_name}.default",
+        )
+        if default not in _FEATURE_STATES:
+            raise RegistryValidationError(
+                f"features.feature_flags.{flag_name}.default must be one of "
+                f"{sorted(_FEATURE_STATES)}."
+            )
+        if default == "enabled" and state != "enabled":
+            raise RegistryValidationError(
+                f"features.feature_flags.{flag_name}.default='enabled' "
+                "requires state='enabled'."
+            )
     return data
 
 
 def _validate_tools(data_dir: str | Path | None = None) -> dict[str, Any]:
     data = _require_object(_read_registry("tools", data_dir), "tools")
+    _require_semver(data.get("schema_version"), "tools.schema_version")
     tools = _require_list(data.get("tools"), "tools.tools")
-    names: set[str] = set()
+    tool_ids: set[str] = set()
+    public_names: set[str] = set()
     registered_aliases: set[str] = set()
+    replacement_ids: set[str] = set()
+    all_aliases: set[str] = set()
+    all_public_names: set[str] = set()
+
+    for pre_index, pre_value in enumerate(tools):
+        pre_label = f"tools.tools[{pre_index}]"
+        pre_tool = _require_object(pre_value, pre_label)
+        pre_tool_id = _require_identifier(
+            pre_tool.get("tool_id"),
+            f"{pre_label}.tool_id",
+        )
+        pre_public_name = _require_identifier(
+            pre_tool.get("public_name"),
+            f"{pre_label}.public_name",
+        )
+        pre_aliases = _require_list(
+            pre_tool.get("aliases"),
+            f"{pre_label}.aliases",
+        )
+        if pre_tool_id in all_public_names:
+            raise RegistryValidationError(
+                f"Duplicate tool_id '{pre_tool_id}'."
+            )
+        all_public_names.add(pre_tool_id)
+        all_public_names.add(pre_public_name)
+        for pre_alias in pre_aliases:
+            pre_alias = _require_identifier(
+                pre_alias,
+                f"{pre_label}.aliases",
+            )
+            if pre_alias in all_aliases:
+                raise RegistryValidationError(
+                    f"Duplicate tool alias '{pre_alias}'."
+                )
+            all_aliases.add(pre_alias)
+    collisions = all_aliases.intersection(all_public_names)
+    if collisions:
+        raise RegistryValidationError(
+            f"Tool public_name/tool_id collides with alias: {sorted(collisions)}."
+        )
+
     for index, value in enumerate(tools):
         label = f"tools.tools[{index}]"
         tool = _require_object(value, label)
-        name = _require_string(tool.get("name"), f"{label}.name")
+
+        tool_id = _require_identifier(tool.get("tool_id"), f"{label}.tool_id")
+        public_name = _require_identifier(
+            tool.get("public_name"),
+            f"{label}.public_name",
+        )
+        name = _require_identifier(tool.get("name"), f"{label}.name")
+        if name != tool_id:
+            raise RegistryValidationError(
+                f"{label}.name must match {label}.tool_id for backward compatibility."
+            )
+
         _require_string(tool.get("title"), f"{label}.title")
         _require_string(
             tool.get("description"),
             f"{label}.description",
         )
         status = _require_string(tool.get("status"), f"{label}.status")
+        if status not in _TOOL_LIFECYCLES:
+            raise RegistryValidationError(
+                f"{label}.status must be one of {sorted(_TOOL_LIFECYCLES)}."
+            )
         alias_list = _require_list(tool.get("aliases"), f"{label}.aliases")
         if not alias_list:
             raise RegistryValidationError(
@@ -160,52 +304,135 @@ def _validate_tools(data_dir: str | Path | None = None) -> dict[str, Any]:
             raise RegistryValidationError(
                 f"{label}.aliases must contain non-empty strings."
             )
+        for alias in alias_list:
+            _require_identifier(alias, f"{label}.aliases")
         if len(set(alias_list)) != len(alias_list):
             raise RegistryValidationError(
                 f"{label}.aliases must not contain duplicates."
             )
         alias = _require_string(tool.get("alias"), f"{label}.alias")
-        if status not in {"active", "inactive", "planned"}:
-            raise RegistryValidationError(
-                f"{label}.status must be 'active', 'inactive', or 'planned'."
-            )
-        _require_boolean(tool.get("enabled"), f"{label}.enabled")
-        if name in names:
-            raise RegistryValidationError(f"Duplicate tool name '{name}'.")
         if alias not in alias_list:
             raise RegistryValidationError(
                 f"{label}.alias must be included in {label}.aliases."
+            )
+        stable_aliases = {
+            "assist": "bintu_chat",
+            "ingest": "bintu_scrape_text",
+            "knowledge": "bintu_assistant",
+        }
+        if tool_id in stable_aliases:
+            expected_alias = stable_aliases[tool_id]
+            if alias != expected_alias or alias_list != [expected_alias]:
+                raise RegistryValidationError(
+                    f"{label}.aliases must map {tool_id} to "
+                    f"'{expected_alias}' exactly."
+                )
+
+        _require_semver(tool.get("version"), f"{label}.version")
+        _require_semver(
+            tool.get("contract_version"),
+            f"{label}.contract_version",
+        )
+        _require_identifier(tool.get("owner"), f"{label}.owner")
+        _require_boolean(tool.get("enabled"), f"{label}.enabled")
+        _require_boolean(tool.get("requires_auth"), f"{label}.requires_auth")
+        _require_boolean(tool.get("audit"), f"{label}.audit")
+
+        availability = _require_identifier(
+            tool.get("availability"),
+            f"{label}.availability",
+        )
+        if availability not in _TOOL_LIFECYCLES:
+            raise RegistryValidationError(
+                f"{label}.availability must be one of {sorted(_TOOL_LIFECYCLES)}."
+            )
+        _require_boolean(tool.get("advertised"), f"{label}.advertised")
+        _require_boolean(tool.get("call_authorized"), f"{label}.call_authorized")
+        _require_identifier(tool.get("feature_flag"), f"{label}.feature_flag")
+
+        if tool_id in tool_ids:
+            raise RegistryValidationError(f"Duplicate tool_id '{tool_id}'.")
+        if public_name in public_names:
+            raise RegistryValidationError(
+                f"Duplicate public_name '{public_name}'."
+            )
+        if public_name in alias_list or public_name in registered_aliases:
+            raise RegistryValidationError(
+                f"public_name '{public_name}' collides with a tool alias."
+            )
+        if public_name != tool_id:
+            raise RegistryValidationError(
+                f"{label}.public_name must match {label}.tool_id "
+                "unless a documented compatibility mapping is required."
             )
         for tool_alias in alias_list:
             if tool_alias in registered_aliases:
                 raise RegistryValidationError(
                     f"Duplicate tool alias '{tool_alias}'."
                 )
-        names.add(name)
+            if tool_alias in public_names:
+                raise RegistryValidationError(
+                    f"Tool alias '{tool_alias}' collides with a public_name."
+                )
+        tool_ids.add(tool_id)
+        public_names.add(public_name)
         registered_aliases.update(alias_list)
+
         capabilities = _require_list(
-            tool.get("planned_capabilities"),
-            f"{label}.planned_capabilities",
+            tool.get("capabilities"),
+            f"{label}.capabilities",
         )
         if any(not isinstance(item, str) or not item.strip() for item in capabilities):
             raise RegistryValidationError(
-                f"{label}.planned_capabilities must contain non-empty strings."
+                f"{label}.capabilities must contain non-empty strings."
             )
-        if name == "ingest" and not _INGESTION_CAPABILITIES.issubset(capabilities):
+        unknown_capabilities = set(capabilities).difference(_CAPABILITY_NAMES)
+        if unknown_capabilities:
+            raise RegistryValidationError(
+                f"{label}.capabilities contains invalid names: "
+                f"{sorted(unknown_capabilities)}."
+            )
+        if tool_id == "ingest" and not _INGESTION_CAPABILITIES.issubset(capabilities):
             raise RegistryValidationError(
                 "The ingest tool must declare url_ingestion, document_upload, "
-                "and batch_ingestion as planned capabilities."
+                "and batch_ingestion as capabilities."
             )
+
         for field in ("required_permissions", "error_codes"):
             values = _require_list(tool.get(field), f"{label}.{field}")
             if any(not isinstance(item, str) or not item.strip() for item in values):
                 raise RegistryValidationError(
                     f"{label}.{field} must contain non-empty strings."
                 )
-        _require_string(
-            tool.get("documentation_path"),
-            f"{label}.documentation_path",
+        _require_string(tool.get("input_schema_ref"), f"{label}.input_schema_ref")
+        _require_string(tool.get("output_schema_ref"), f"{label}.output_schema_ref")
+        _require_string(tool.get("documentation_path"), f"{label}.documentation_path")
+
+        deprecation = _require_object(
+            tool.get("deprecation"),
+            f"{label}.deprecation",
         )
+        deprecated = _require_boolean(
+            deprecation.get("deprecated"),
+            f"{label}.deprecation.deprecated",
+        )
+        replacement = deprecation.get("replacement_tool_id")
+        if replacement is not None:
+            _require_identifier(
+                replacement,
+                f"{label}.deprecation.replacement_tool_id",
+            )
+        if status == "deprecated" or deprecated:
+            if replacement is None:
+                raise RegistryValidationError(
+                    f"{label}.deprecation.replacement_tool_id is required "
+                    "for deprecated tools."
+                )
+            _require_string(
+                deprecation.get("message"),
+                f"{label}.deprecation.message",
+            )
+
         if "implementation_status" in tool:
             _require_string(
                 tool["implementation_status"],
@@ -222,6 +449,7 @@ def _validate_errors(data_dir: str | Path | None = None) -> dict[str, Any]:
         label = f"errors.errors[{index}]"
         item = _require_object(value, label)
         code = _require_string(item.get("code"), f"{label}.code")
+        _require_identifier(code, f"{label}.code")
         if code in codes:
             raise RegistryValidationError(f"Duplicate error code '{code}'.")
         codes.add(code)
@@ -232,6 +460,37 @@ def _validate_errors(data_dir: str | Path | None = None) -> dict[str, Any]:
             raise RegistryValidationError(
                 f"{label}.severity must be one of {sorted(_SEVERITIES)}."
             )
+        rest_status = item.get("rest_status")
+        if isinstance(rest_status, bool) or not isinstance(rest_status, int):
+            raise RegistryValidationError(
+                f"{label}.rest_status must be an HTTP status integer."
+            )
+        if rest_status < 400 or rest_status > 599:
+            raise RegistryValidationError(
+                f"{label}.rest_status must be an HTTP 4xx or 5xx status."
+            )
+        mcp_behavior = _require_string(
+            item.get("mcp_behavior"),
+            f"{label}.mcp_behavior",
+        )
+        if mcp_behavior not in {"tool_error", "result"}:
+            raise RegistryValidationError(
+                f"{label}.mcp_behavior must be 'tool_error' or 'result'."
+            )
+        _require_string(
+            item.get("retry_guidance"),
+            f"{label}.retry_guidance",
+        )
+        _require_boolean(
+            item.get("client_correctable"),
+            f"{label}.client_correctable",
+        )
+        _require_boolean(item.get("public_safe"), f"{label}.public_safe")
+    missing = _REQUIRED_ERROR_CODES.difference(codes)
+    if missing:
+        raise RegistryValidationError(
+            f"errors registry is missing required codes: {sorted(missing)}."
+        )
     return data
 
 
@@ -353,9 +612,56 @@ def list_aliases(
     return aliases
 
 
+def is_tool_callable(
+    tool_id: str,
+    data_dir: str | Path | None = None,
+) -> bool:
+    """Return whether a registered tool is explicitly callable."""
+    tool = next(
+        (
+            item
+            for item in get_tools(data_dir)["tools"]
+            if item["tool_id"] == tool_id
+        ),
+        None,
+    )
+    if tool is None:
+        return False
+    if tool["status"] not in {"enabled", "deprecated"}:
+        return False
+    feature_flags = get_features(data_dir).get("feature_flags", {})
+    flag = feature_flags.get(tool["feature_flag"])
+    if not isinstance(flag, dict) or flag.get("state") != "enabled":
+        return False
+    if tool["status"] == "deprecated":
+        return bool(
+            tool["deprecation"]["deprecated"]
+            and tool["enabled"]
+            and tool["availability"] == "deprecated"
+            and tool["call_authorized"]
+        )
+    return bool(
+        tool["enabled"]
+        and tool["availability"] == "enabled"
+        and tool["advertised"]
+        and tool["call_authorized"]
+    )
+
+
 def get_error_catalog(data_dir: str | Path | None = None) -> dict[str, Any]:
     """Return validated error metadata."""
     return _validate_errors(data_dir)
+
+
+def get_public_error(
+    code: str,
+    data_dir: str | Path | None = None,
+) -> dict[str, Any] | None:
+    """Return stable public metadata for an exact error code."""
+    for item in get_error_catalog(data_dir)["errors"]:
+        if item["code"] == code:
+            return deepcopy(item)
+    return None
 
 
 def get_policies(data_dir: str | Path | None = None) -> dict[str, Any]:

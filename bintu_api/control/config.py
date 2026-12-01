@@ -27,6 +27,7 @@ INITIAL_FILES = (
     "bintu_api/control/documentation.py",
     "bintu_api/control/releases.py",
     "bintu_api/control/scaffolding.py",
+    "bintu_api/control/health.py",
     "bintu_api/control/data/features.json",
     "bintu_api/control/data/tools.json",
     "bintu_api/control/data/errors.json",

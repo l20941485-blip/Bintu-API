@@ -4,15 +4,18 @@ import json
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from bintu_api.control.errors import UnknownToolError
 from bintu_api.control.registry import (
     get_features,
     get_tool_metadata,
+    is_tool_callable,
     list_aliases,
     list_tools,
     resolve_tool_alias,
 )
+from main import create_app
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TOOLS_JSON = PROJECT_ROOT / "bintu_api" / "control" / "data" / "tools.json"
@@ -96,3 +99,47 @@ def test_exact_source_citations_remain_required() -> None:
 def test_tools_registry_json_is_valid() -> None:
     data = json.loads(TOOLS_JSON.read_text(encoding="utf-8"))
     assert len(data["tools"]) == 3
+
+
+def test_lifecycle_callable_policy() -> None:
+    assert is_tool_callable("assist") is True
+    assert is_tool_callable("ingest") is False
+    assert is_tool_callable("knowledge") is False
+    assert is_tool_callable("unknown") is False
+
+
+def test_future_public_names_are_not_mcp_calls() -> None:
+    client = TestClient(create_app())
+    response = client.get("/mcp/tools")
+    assert response.status_code == 200
+    advertised_names = {tool["name"] for tool in response.json()["tools"]}
+    assert not {"assist", "ingest", "knowledge"} & advertised_names
+
+
+def test_control_health_is_healthy() -> None:
+    response = TestClient(create_app()).get("/control/health")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "ok"
+    assert payload["version"] == "1.0.0"
+    assert payload["registry_loaded"] is True
+    assert payload["tools_registered"] == 3
+    assert payload["checks"] == {
+        "registry": "ok",
+        "contracts": "ok",
+        "errors": "ok",
+        "feature_flags": "ok",
+    }
+
+
+def test_control_health_is_safe_when_registry_is_invalid(monkeypatch: pytest.MonkeyPatch) -> None:
+    import bintu_api.control.health as health_module
+
+    def fail_registry(*args: object, **kwargs: object) -> None:
+        raise ValueError("sensitive internal detail")
+
+    monkeypatch.setattr(health_module, "get_tools", fail_registry)
+    response = health_module.control_health()
+    assert response.status_code == 503
+    payload = response.body
+    assert b"sensitive internal detail" not in payload

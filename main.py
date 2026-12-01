@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from bintu_api.api.discovery import router as discovery_router
 from bintu_api.api.routes import router
+from bintu_api.control.health import router as control_health_router
 from bintu_api.extraction.cache_store import verify_scrape_cache_schema
 from bintu_api.integrations.supabase import DATABASE_TIMEOUT_SECONDS, close_supabase_client, create_supabase_client
 from bintu_api.mcp import router as mcp_router
@@ -137,6 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(discovery_router)
     application.include_router(router)
     application.include_router(reader_router)
+    application.include_router(control_health_router)
     application.include_router(mcp_router)
     # Standard MCP Streamable HTTP endpoint (JSON-RPC 2.0 at POST /mcp) for
     # Claude connectors and Claude Code; hidden from /docs since it is not

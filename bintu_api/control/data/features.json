@@ -31,5 +31,19 @@
   "citations": {
     "enabled": true,
     "exact_source_spans_required": true
+  },
+  "feature_flags": {
+    "tool.assist": {
+      "state": "enabled",
+      "default": "enabled"
+    },
+    "tool.ingest": {
+      "state": "disabled",
+      "default": "disabled"
+    },
+    "tool.knowledge": {
+      "state": "disabled",
+      "default": "disabled"
+    }
   }
 }

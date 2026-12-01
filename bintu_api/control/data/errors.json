@@ -1,25 +1,43 @@
 {
   "errors": [
+    {"code":"invalid_request","user_message":"The request is invalid.","cause":"The request body or parameters violate the public contract.","remediation":"Correct the request and retry.","severity":"warning","rest_status":400,"mcp_behavior":"tool_error","retry_guidance":"retry_after_correction","client_correctable":true,"public_safe":true},
+    {"code":"unauthorized","user_message":"Authentication is required.","cause":"Credentials are missing or invalid.","remediation":"Provide valid credentials and retry.","severity":"warning","rest_status":401,"mcp_behavior":"tool_error","retry_guidance":"retry_after_authentication","client_correctable":true,"public_safe":true},
+    {"code":"forbidden","user_message":"Permission is denied.","cause":"The caller lacks the required permission.","remediation":"Use an authorized account or request access.","severity":"warning","rest_status":403,"mcp_behavior":"tool_error","retry_guidance":"do_not_retry","client_correctable":true,"public_safe":true},
+    {"code":"not_found","user_message":"The requested resource was not found.","cause":"No resource matches the request.","remediation":"Verify the identifier and retry.","severity":"info","rest_status":404,"mcp_behavior":"tool_error","retry_guidance":"retry_after_correction","client_correctable":true,"public_safe":true},
+    {"code":"conflict","user_message":"The request conflicts with current state.","cause":"The operation cannot be applied in the current state.","remediation":"Resolve the conflict and retry.","severity":"warning","rest_status":409,"mcp_behavior":"tool_error","retry_guidance":"retry_after_correction","client_correctable":true,"public_safe":true},
+    {"code":"rate_limited","user_message":"The request was rate limited.","cause":"The caller exceeded an allowed request rate.","remediation":"Wait before retrying.","severity":"warning","rest_status":429,"mcp_behavior":"tool_error","retry_guidance":"retry_with_backoff","client_correctable":true,"public_safe":true},
+    {"code":"url_safety_rejected","user_message":"The target URL is invalid or unsafe.","cause":"The target URL failed public-network safety validation.","remediation":"Use a public absolute HTTP or HTTPS URL.","severity":"warning","rest_status":400,"mcp_behavior":"tool_error","retry_guidance":"retry_after_correction","client_correctable":true,"public_safe":true},
+    {"code":"unsupported_url_scheme","user_message":"The URL scheme is unsupported.","cause":"The URL does not use an allowed scheme.","remediation":"Use an absolute HTTP or HTTPS URL.","severity":"warning","rest_status":400,"mcp_behavior":"tool_error","retry_guidance":"retry_after_correction","client_correctable":true,"public_safe":true},
+    {"code":"invalid_url","user_message":"The supplied URL is invalid.","cause":"The URL is malformed or uses an unsupported scheme.","remediation":"Provide a valid URL using an allowed scheme.","severity":"warning","rest_status":400,"mcp_behavior":"tool_error","retry_guidance":"retry_after_correction","client_correctable":true,"public_safe":true},
+    {"code":"ingestion_failed","user_message":"Ingestion could not be completed.","cause":"The ingestion operation failed.","remediation":"Verify the request and retry later.","severity":"error","rest_status":502,"mcp_behavior":"tool_error","retry_guidance":"retry_with_backoff","client_correctable":false,"public_safe":true},
+    {"code":"knowledge_unavailable","user_message":"Knowledge assistance is unavailable.","cause":"Knowledge assistance is disabled or unavailable.","remediation":"Try again later or use an enabled tool.","severity":"error","rest_status":503,"mcp_behavior":"tool_error","retry_guidance":"retry_with_backoff","client_correctable":false,"public_safe":true},
+    {"code":"contract_violation","user_message":"The tool contract was violated.","cause":"The request or response did not match the registered contract.","remediation":"Use the documented contract and retry.","severity":"error","rest_status":400,"mcp_behavior":"tool_error","retry_guidance":"retry_after_correction","client_correctable":true,"public_safe":true},
+    {"code":"feature_disabled","user_message":"This feature is disabled.","cause":"The requested feature is not enabled.","remediation":"Use an enabled feature.","severity":"info","rest_status":409,"mcp_behavior":"tool_error","retry_guidance":"do_not_retry","client_correctable":false,"public_safe":true},
+    {"code":"tool_unavailable","user_message":"This tool is unavailable.","cause":"The requested tool is not currently callable.","remediation":"Use an available tool.","severity":"info","rest_status":503,"mcp_behavior":"tool_error","retry_guidance":"do_not_retry","client_correctable":false,"public_safe":true},
+    {"code":"internal_error","user_message":"An unexpected error occurred.","cause":"An internal operation failed.","remediation":"Try again later.","severity":"critical","rest_status":500,"mcp_behavior":"tool_error","retry_guidance":"retry_with_backoff","client_correctable":false,"public_safe":true},
     {
       "code": "knowledge_owner_unconfigured",
       "user_message": "A knowledge owner is not configured.",
       "cause": "No owner has been configured for the requested knowledge operation.",
       "remediation": "Configure a knowledge owner before using knowledge features.",
-      "severity": "error"
-    },
-    {
-      "code": "invalid_url",
-      "user_message": "The supplied URL is invalid.",
-      "cause": "The URL is malformed or uses an unsupported scheme.",
-      "remediation": "Provide a valid URL using an allowed scheme.",
-      "severity": "warning"
+      "severity": "error",
+      "rest_status": 503,
+      "mcp_behavior": "tool_error",
+      "retry_guidance": "retry_after_configuration",
+      "client_correctable": false,
+      "public_safe": true
     },
     {
       "code": "empty_knowledge_base",
       "user_message": "The knowledge base has no available content.",
       "cause": "No content is available for the requested knowledge operation.",
       "remediation": "Add content to the knowledge base before querying it.",
-      "severity": "info"
+      "severity": "info",
+      "rest_status": 404,
+      "mcp_behavior": "tool_error",
+      "retry_guidance": "retry_after_content_added",
+      "client_correctable": false,
+      "public_safe": true
     }
   ]
 }
