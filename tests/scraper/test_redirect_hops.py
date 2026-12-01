@@ -1,4 +1,4 @@
-from bintu_api.common.fetch import RedirectHop
+from bintu.common.fetch import RedirectHop
 
 
 def test_redirect_hop_contract_supports_multiple_hops():

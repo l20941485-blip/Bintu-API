@@ -29,7 +29,7 @@ def test_private_and_metadata_addresses_are_rejected(unsafe_url: str) -> None:
             "id": 1,
             "method": "tools/call",
             "params": {
-                "name": "bintu_scrape_text",
+                "name": "ingest",
                 "arguments": {"url": unsafe_url},
             },
         },

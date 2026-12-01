@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from bintu_api.security.url_safety import sanitize_url
+from bintu.security.url_safety import sanitize_url
 
 
 class UrlSanitizationTests(unittest.TestCase):

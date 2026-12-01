@@ -1,4 +1,4 @@
-from bintu_api.extraction.chunker import apply_link_policy
+from bintu.extraction.chunker import apply_link_policy
 
 
 def test_links_false_removes_markdown_link_destination():

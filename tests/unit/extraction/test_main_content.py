@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from bintu_api.extraction.html_extract import extract_main_content
+from bintu.extraction.html_extract import extract_main_content
 
 
 def test_main_content_extraction_returns_markdown() -> None:

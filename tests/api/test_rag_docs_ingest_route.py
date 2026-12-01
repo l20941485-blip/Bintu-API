@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bintu_api.api.routes import rag as rag_routes
+from bintu.api.routes import rag as rag_routes
 
 
 class FakeIngestion:

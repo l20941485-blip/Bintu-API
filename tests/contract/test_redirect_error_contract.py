@@ -12,8 +12,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException
 
-from bintu_api.api.routes.chunk import _scrape_chunks
-from bintu_api.scraper.fetcher import (
+from bintu.api.routes.chunk import _scrape_chunks
+from bintu.scraper.fetcher import (
     RedirectedToPrivateNetwork,
     UpstreamHTTPError,
 )
@@ -54,7 +54,7 @@ class RedirectErrorContractTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter._fetch_and_extract",
+                "bintu.api.scrape_adapter._fetch_and_extract",
                 new=AsyncMock(side_effect=_raise_redirect_to_private_network),
             ),
             self.assertRaises(HTTPException) as caught,
@@ -102,7 +102,7 @@ class RedirectErrorContractTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.routes.chunk.routes_common.fetch_and_extract",
+                "bintu.api.routes.chunk.routes_common.fetch_and_extract",
                 new=AsyncMock(
                     side_effect=_raise_upstream_429
                 ),

@@ -9,8 +9,8 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from bintu_api.reader.auth import reader_owner
-from bintu_api.settings import Settings
+from bintu.reader.auth import reader_owner
+from bintu.settings import Settings
 
 MASTER = "reader-test-master"
 PROXY = "reader-test-proxy"

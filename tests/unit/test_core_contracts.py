@@ -5,8 +5,8 @@ This module owns a focused responsibility within the service and must remain iso
 Important boundaries, invariants, and compatibility notes are documented here so the module stays focused on its owned behavior without drifting into unrelated routing or storage concerns.
 """
 
-from bintu_api.api import scrape_adapter as routes
-from bintu_api.extraction.html_extract import extract_text_result
+from bintu.api import scrape_adapter as routes
+from bintu.extraction.html_extract import extract_text_result
 
 
 def test_link_modes_are_defined():

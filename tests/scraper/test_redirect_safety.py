@@ -5,14 +5,14 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     FetchedHTML,
     TargetURLRejected,
     TooManyRedirects,
     UpstreamHTTPError,
     fetch_html_document,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 PUBLIC_ADDRESS = "93.184.216.34"
 
@@ -60,11 +60,11 @@ class RedirectSafetyTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=(PUBLIC_ADDRESS,),
             ) as resolve,
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ) as make_connection,
         ):
@@ -94,11 +94,11 @@ class RedirectSafetyTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=(PUBLIC_ADDRESS,),
             ),
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ),
             self.assertRaises(TooManyRedirects),
@@ -113,11 +113,11 @@ class RedirectSafetyTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=(PUBLIC_ADDRESS,),
             ) as resolve,
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ),
             self.assertRaises(TargetURLRejected) as caught,
@@ -140,11 +140,11 @@ class RedirectSafetyTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 side_effect=resolve_by_host,
             ) as resolve,
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ),
             self.assertRaises(TargetURLRejected) as caught,
@@ -166,11 +166,11 @@ class RedirectSafetyTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=(PUBLIC_ADDRESS,),
             ) as resolve,
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ),
             self.assertRaises(TargetURLRejected) as caught,
@@ -191,11 +191,11 @@ class RedirectSafetyTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=(PUBLIC_ADDRESS,),
             ) as resolve,
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ),
             self.assertRaises(TargetURLRejected) as caught,
@@ -218,11 +218,11 @@ class RedirectSafetyTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=(PUBLIC_ADDRESS,),
             ) as resolve,
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ),
         ):
@@ -247,11 +247,11 @@ class RedirectSafetyTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=(PUBLIC_ADDRESS,),
             ),
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ),
             self.assertRaises(UpstreamHTTPError),

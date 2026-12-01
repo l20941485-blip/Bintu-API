@@ -2,13 +2,13 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from bintu_api.extraction.context import extract_context
+from bintu.extraction.context import extract_context
 
 
 @pytest.mark.asyncio
 async def test_scrape_sections_matches_plain_label_with_link():
     with patch(
-        "bintu_api.extraction.context.rate_limit_identity",
+        "bintu.extraction.context.rate_limit_identity",
         return_value="test-identity",
     ):
         result = await extract_context(
@@ -42,7 +42,7 @@ async def test_scrape_sections_matches_plain_label_with_link():
 @pytest.mark.asyncio
 async def test_scrape_sections_does_not_match_sentence_containing_selector():
     with patch(
-        "bintu_api.extraction.context.rate_limit_identity",
+        "bintu.extraction.context.rate_limit_identity",
         return_value="test-identity",
     ):
         result = await extract_context(
@@ -66,7 +66,7 @@ async def test_scrape_sections_does_not_match_sentence_containing_selector():
 
 
 def test_select_sections_populates_available_sections_from_plain_labels() -> None:
-    from bintu_api.extraction.sections import select_sections
+    from bintu.extraction.sections import select_sections
 
     doc = (
         "HTTP basics\n"

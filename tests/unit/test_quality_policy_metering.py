@@ -8,10 +8,10 @@ from unittest.mock import AsyncMock, Mock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bintu_api.api.routes.extract import router
-from bintu_api.extraction.models import ContentQuality
-from bintu_api.observability import get_or_create_trace_id, get_stage_traces, record_stage_trace
-from bintu_api.settings import Settings
+from bintu.api.routes.extract import router
+from bintu.extraction.models import ContentQuality
+from bintu.observability import get_or_create_trace_id, get_stage_traces, record_stage_trace
+from bintu.settings import Settings
 
 
 def _client(*, quality_score: float):
@@ -69,15 +69,15 @@ def _run_request(
 
     with (
         patch(
-            "bintu_api.api.routes.extract.routes_common.fetch_and_extract",
+            "bintu.api.routes.extract.routes_common.fetch_and_extract",
             new=extraction,
         ),
         patch(
-            "bintu_api.api.routes.extract._build_response",
+            "bintu.api.routes.extract._build_response",
             new=build_response,
         ),
         patch(
-            "bintu_api.api.routes.extract.queue_usage_event"
+            "bintu.api.routes.extract.queue_usage_event"
         ) as queue_usage_event,
     ):
         response = client.get(
@@ -197,7 +197,7 @@ def test_enforce_passing_quality_remains_billable():
     assert event.billing.billable_units == 9
 
 def test_slice3_stage_trace_records_cache_lookup_policy_pass_and_cache_write() -> None:
-    from bintu_api.observability import get_stage_traces, record_stage_trace
+    from bintu.observability import get_stage_traces, record_stage_trace
 
     request_id = "req-slice3-trace-check"
 
@@ -258,8 +258,8 @@ def test_slice3_stage_trace_records_cache_lookup_policy_pass_and_cache_write() -
 async def test_slice4_adapter_dispatch_records_success_and_error_traces(monkeypatch) -> None:
     from types import SimpleNamespace
 
-    from bintu_api.api import scrape_adapter
-    from bintu_api.observability import get_stage_traces
+    from bintu.api import scrape_adapter
+    from bintu.observability import get_stage_traces
 
     class _DummyService:
         def __init__(self, should_fail: bool = False) -> None:
@@ -329,11 +329,11 @@ async def test_slice5_chunk_route_records_chunking_and_response_delivery_traces(
 ) -> None:
     from types import SimpleNamespace
 
-    from bintu_api.api import scrape_adapter
-    from bintu_api.api.routes import chunk as chunk_route
-    from bintu_api.api.schemas import MobileScrapeTextRequest
-    from bintu_api.extraction.cache_store import CachedMarkdown
-    from bintu_api.observability import get_or_create_trace_id, get_stage_traces
+    from bintu.api import scrape_adapter
+    from bintu.api.routes import chunk as chunk_route
+    from bintu.api.schemas import MobileScrapeTextRequest
+    from bintu.extraction.cache_store import CachedMarkdown
+    from bintu.observability import get_or_create_trace_id, get_stage_traces
 
     cached_doc = CachedMarkdown(
         markdown="# Intro\n\nFirst paragraph with details.\n\n## Details\n\nSecond section body.",
@@ -427,11 +427,11 @@ async def test_slice5_extract_route_records_response_delivery_trace(
 ) -> None:
     from types import SimpleNamespace
 
-    from bintu_api.api import scrape_adapter
-    from bintu_api.api.routes import extract as extract_route
-    from bintu_api.api.schemas import ScrapeTextResponse
-    from bintu_api.extraction.cache_store import CachedMarkdown
-    from bintu_api.observability import get_or_create_trace_id, get_stage_traces
+    from bintu.api import scrape_adapter
+    from bintu.api.routes import extract as extract_route
+    from bintu.api.schemas import ScrapeTextResponse
+    from bintu.extraction.cache_store import CachedMarkdown
+    from bintu.observability import get_or_create_trace_id, get_stage_traces
 
     cached_doc = CachedMarkdown(
         markdown="Concise extracted text for delivery trace check.",
@@ -506,9 +506,9 @@ async def test_slice6_extract_context_records_section_selection_and_context_asse
 ) -> None:
     from types import SimpleNamespace
 
-    from bintu_api.extraction import context as context_mod
-    from bintu_api.extraction.cache_store import CachedMarkdown
-    from bintu_api.observability import get_or_create_trace_id, get_stage_traces
+    from bintu.extraction import context as context_mod
+    from bintu.extraction.cache_store import CachedMarkdown
+    from bintu.observability import get_or_create_trace_id, get_stage_traces
 
     _ = CachedMarkdown
     request = SimpleNamespace(

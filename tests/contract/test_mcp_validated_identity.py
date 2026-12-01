@@ -4,11 +4,11 @@ import hashlib
 
 from starlette.requests import Request
 
-from bintu_api.security.auth import (
+from bintu.security.auth import (
     mcp_rate_limit_identity,
     verify_mcp_execution_access,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 IP = "203.0.113.9"
 SCOPED = "test-scoped-key"

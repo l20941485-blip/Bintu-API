@@ -11,9 +11,9 @@ from unittest import mock
 
 from fastapi import HTTPException
 
-from bintu_api.extraction.cache_policy import compute_cache_key
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.settings import Settings
+from bintu.extraction.cache_policy import compute_cache_key
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.settings import Settings
 
 URL = "https://example.com/page"
 HTML = b"<html><body><article><p>Hello world</p></article></body></html>"
@@ -60,7 +60,7 @@ def cache_key():
 
 
 def run(request, skip_cache=False, sections=None):
-    from bintu_api.api.routes.extract import _scrape_text as scrape_text
+    from bintu.api.routes.extract import _scrape_text as scrape_text
     return asyncio.run(
         scrape_text(
             request,
@@ -80,13 +80,13 @@ def run(request, skip_cache=False, sections=None):
 class CacheBypassTests(unittest.TestCase):
     def patches(self, persistent_result=None):
         return (
-            mock.patch("bintu_api.api.scrape_adapter.fetch_html_document", return_value=fake_document()),
+            mock.patch("bintu.api.scrape_adapter.fetch_html_document", return_value=fake_document()),
             mock.patch(
-                "bintu_api.api.scrape_adapter.get_cached_markdown",
+                "bintu.api.scrape_adapter.get_cached_markdown",
                 new=mock.AsyncMock(return_value=persistent_result),
             ),
-            mock.patch("bintu_api.api.scrape_adapter.upsert_cached_markdown", new=mock.AsyncMock()),
-            mock.patch("bintu_api.security.auth.has_valid_proxy_secret", return_value=False),
+            mock.patch("bintu.api.scrape_adapter.upsert_cached_markdown", new=mock.AsyncMock()),
+            mock.patch("bintu.security.auth.has_valid_proxy_secret", return_value=False),
         )
 
     def test_sections_reuse_persistent_and_memory_cache(self):
@@ -196,7 +196,7 @@ class CacheBypassTests(unittest.TestCase):
 
         with (
             mock.patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=RuntimeError("origin unavailable"),
             ),
             get_cached,

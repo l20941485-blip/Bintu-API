@@ -6,9 +6,9 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from bintu_api.metering.service import UsageEvent
-from bintu_api.middleware.usage import UsageMeteringMiddleware
-from bintu_api.settings import Settings
+from bintu.metering.service import UsageEvent
+from bintu.middleware.usage import UsageMeteringMiddleware
+from bintu.settings import Settings
 
 
 def _client(cache_hit: bool, token_usage: int, mode: str = "scrape"):
@@ -44,7 +44,7 @@ def test_fresh_mcp_event_classifies_context_tokens():
     client, _supabase = _client(cache_hit=False, token_usage=42)
 
     with patch(
-        "bintu_api.middleware.usage.record_usage_event",
+        "bintu.middleware.usage.record_usage_event",
         new=AsyncMock(),
     ) as record:
         response = client.post(
@@ -67,7 +67,7 @@ def test_cached_mcp_event_preserves_rpc_zero_and_applies_credit():
     client, _supabase = _client(cache_hit=True, token_usage=9)
 
     with patch(
-        "bintu_api.middleware.usage.record_usage_event",
+        "bintu.middleware.usage.record_usage_event",
         new=AsyncMock(),
     ) as record:
         response = client.post(
@@ -93,7 +93,7 @@ def test_chunk_mcp_event_classifies_chunk_tokens():
     )
 
     with patch(
-        "bintu_api.middleware.usage.record_usage_event",
+        "bintu.middleware.usage.record_usage_event",
         new=AsyncMock(),
     ) as record:
         response = client.post(

@@ -1,8 +1,8 @@
 import pytest
 from pydantic import ValidationError
 
-from bintu_api.mcp.schemas import TOOL_INPUT_SCHEMA, TOOL_OUTPUT_SCHEMA
-from bintu_api.mcp.tools import ToolArguments
+from bintu.mcp.schemas import TOOL_INPUT_SCHEMA, TOOL_OUTPUT_SCHEMA
+from bintu.mcp.tools import ToolArguments
 
 
 def test_tool_input_schema_accepts_chunk_strategy_and_overlap():

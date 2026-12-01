@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from bintu_api.rag import refresh_workflow
+from bintu.rag import refresh_workflow
 
 
 class _FakeDetailRepository:

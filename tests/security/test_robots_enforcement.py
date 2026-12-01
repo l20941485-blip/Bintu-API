@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
 
-from bintu_api.api.scrape_adapter import _enforce_robots
-from bintu_api.settings import Settings
+from bintu.api.scrape_adapter import _enforce_robots
+from bintu.settings import Settings
 
 
 class RobotsEnforcementTests(unittest.IsolatedAsyncioTestCase):
@@ -31,11 +31,11 @@ class RobotsEnforcementTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.robots_mode",
+                "bintu.api.scrape_adapter.robots_mode",
                 return_value="enforce",
             ),
             patch(
-                "bintu_api.api.scrape_adapter.robots_decision",
+                "bintu.api.scrape_adapter.robots_decision",
                 new=MagicMock(return_value=decision),
             ),
             self.assertRaises(HTTPException) as raised,
@@ -59,11 +59,11 @@ class RobotsEnforcementTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.robots_mode",
+                "bintu.api.scrape_adapter.robots_mode",
                 return_value="enforce",
             ),
             patch(
-                "bintu_api.api.scrape_adapter.robots_decision",
+                "bintu.api.scrape_adapter.robots_decision",
                 new=MagicMock(return_value=decision),
             ),
             self.assertRaises(HTTPException) as raised,
@@ -87,11 +87,11 @@ class RobotsEnforcementTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.robots_mode",
+                "bintu.api.scrape_adapter.robots_mode",
                 return_value="warn",
             ),
             patch(
-                "bintu_api.api.scrape_adapter.robots_decision",
+                "bintu.api.scrape_adapter.robots_decision",
                 new=MagicMock(return_value=decision),
             ) as robots_decision,
         ):
@@ -108,11 +108,11 @@ class RobotsEnforcementTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.robots_mode",
+                "bintu.api.scrape_adapter.robots_mode",
                 return_value="off",
             ),
             patch(
-                "bintu_api.api.scrape_adapter.robots_decision",
+                "bintu.api.scrape_adapter.robots_decision",
                 new=MagicMock(return_value=decision),
             ) as robots_decision,
         ):
@@ -129,11 +129,11 @@ class RobotsEnforcementTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.robots_mode",
+                "bintu.api.scrape_adapter.robots_mode",
                 return_value="enforce",
             ),
             patch(
-                "bintu_api.api.scrape_adapter.robots_decision",
+                "bintu.api.scrape_adapter.robots_decision",
                 new=MagicMock(return_value=decision),
             ) as robots_decision,
         ):

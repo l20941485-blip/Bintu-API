@@ -42,7 +42,7 @@ $body = @{
   id = 1
   method = "tools/call"
   params = @{
-    name = "bintu_scrape_text"
+    name = "ingest"
     arguments = @{
       url = "https://example.com"
       max_tokens = 2000
@@ -61,7 +61,7 @@ Invoke-RestMethod `
   -Body $body
 ```
 
-#### What `bintu_scrape_text` does
+#### What `ingest` does
 
 Fetches one public HTTP or HTTPS URL and returns its readable text, sized for an LLM context window. Only HTML/XHTML pages up to 1 MiB are supported; PDF, JSON, images, and pages that require JavaScript are not. Article or main content is preferred; navigation, headers, footers, advertisements, and cookie banners are excluded from the extracted text; repeated story blocks are excluded (`deduplicated_count`); links appear as `label (url)`; code is returned in fenced blocks with indentation kept; tables are pipe-delimited.
 
@@ -426,9 +426,9 @@ docker-compose up
 
 JavaScript rendering is experimental. Keep `RENDER_JS_ENABLED=false`: the browser path has an unresolved DNS-rebinding time-of-check-to-time-of-use risk. Do not enable it until connection targeting, redirects, and browser subresource requests are hardened and tested. Paid infrastructure does not resolve this risk; see [Security Notes](SECURITY.md#javascript-rendering). When enabled, `render_js=true` selects headless Chromium rendering. Rendering waits for `networkidle`, validates browser-requested HTTP destinations against public DNS addresses, and omits images, media, and fonts to reduce memory use. Non-rendered requests retain the existing lightweight transport that pins each connection to a validated public IP. Both modes use the same extractor, text limits, persistent cache, authentication, and rate limiting.
 
-`POST /mcp` is a standard MCP Streamable HTTP endpoint (stateless JSON-RPC 2.0) for Claude custom connectors and Claude Code: it answers `initialize`, `ping`, `tools/list`, and `tools/call` for the single `bintu_scrape_text` tool, and requires `Content-Type: application/json` plus the same API key as normal requests. Point a Claude custom connector at `https://<your-host>/mcp` with an `X-API-Key` request header. Notifications get `202`; `GET`/`DELETE` return `405` since the server keeps no sessions or streams.
+`POST /mcp` is a standard MCP Streamable HTTP endpoint (stateless JSON-RPC 2.0) for Claude custom connectors and Claude Code: it answers `initialize`, `ping`, `tools/list`, and `tools/call` for `ingest`, `knowledge`, and `assist`, and requires `Content-Type: application/json` plus the same API key as normal requests. Point a Claude custom connector at `https://<your-host>/mcp` with an `X-API-Key` request header. Notifications get `202`; `GET`/`DELETE` return `405` since the server keeps no sessions or streams.
 
-`GET /mcp/tools` advertises the `bintu_scrape_text` tool, and `POST /mcp/tools/call` invokes it with `{"name":"bintu_scrape_text","arguments":{"url":"https://example.com","render_js":false}}`. Successful responses follow the MCP tool content shape and include the same extraction envelope as both structured content and serialized JSON: `structuredContent` contains the canonical extraction envelope, while `content[0].text` contains its JSON serialization. Tool calls use the same API authentication and rate limits as normal scrape requests.
+`GET /mcp/tools` advertises the three public tools: `ingest` extracts a public URL, `knowledge` handles the existing knowledge-assistance operations, and `assist` handles conversational requests. `POST /mcp/tools/call` invokes `ingest` with `{"name":"ingest","arguments":{"url":"https://example.com","render_js":false}}`. Successful extraction responses follow the MCP tool content shape and include the same extraction envelope as both structured content and serialized JSON: `structuredContent` contains the canonical extraction envelope, while `content[0].text` contains its JSON serialization. Tool calls use the same API authentication and rate limits as normal scrape requests; the existing knowledge flows retain their Supabase user authentication.
 
 ### Query Parameters
 
@@ -502,13 +502,13 @@ One API, three doors. Behaviour is identical; only auth + billing differ per gat
 | | Direct (Render) | RapidAPI | MCPize |
 |---|---|---|---|
 | Listing name | Service `bintu-data-extraction-api` (MCP `serverInfo.name: bintu`) | `Bintu Data Extraction API` (subdomain `bintu-data-extraction-api`) | **LLM Web Scraper & Clean Text Extractor** (slug/host `bintu-web-reader.mcpize.run`; users label their Claude connector `Bintu-web-reader`) |
-| Endpoint | `GET /api/v1/scrape/text?url=…` at `https://bintu-api.onrender.com` | Same path at `https://bintu-data-extraction-api.p.rapidapi.com` | `bintu_scrape_text` tool at `https://bintu-web-reader.mcpize.run` (upstream `POST https://bintu-api.onrender.com/mcp`) |
+| Endpoint | `GET /api/v1/scrape/text?url=…` at `https://bintu-api.onrender.com` | Same path at `https://bintu-data-extraction-api.p.rapidapi.com` | `ingest` tool at `https://bintu-web-reader.mcpize.run` (upstream `POST https://bintu-api.onrender.com/mcp`) |
 | Auth | `X-API-Key: <Render API_KEY>` | `X-RapidAPI-Key` + `X-RapidAPI-Host` (gateway injects `X-RapidAPI-Proxy-Secret` + `X-RapidAPI-User`) | Subscriber's MCPize key (`sk_…`); gateway injects the upstream `X-API-Key`. Never send buyers to RapidAPI from the MCPize page |
 | Billing | None (owner key) | RapidAPI plans: BASIC $0/100 · PRO $9/10k · ULTRA $29/50k · MEGA $79/100k+ | MCPize publisher tiers (dashboard → Monetize): Free ~1k · Pro $9–19 · Team $49+ (80% via Stripe Connect) |
 | Quota | 60 req / 60 s burst guard per IP | 60/60s per `X-RapidAPI-User` + plan quota | 60/60s global across MCPize subscribers (single upstream token) + plan quota |
 | Cache | 5-min in-memory + 24 h Supabase persistent | Same | Same upstream cache; cold fetch ~2–6 s, cache hit ~300 ms |
 
-**Token Tax positioning (MCP):** `bintu_scrape_text` is a Token-Sanitized Context Gateway — navigation, advertisements, and footer content excluded from extracted text, deterministic `max_tokens` chunks (`chunked→chunk`, `chunk_token_budget→max_tokens` aliases), every mode returns the unified JSON envelope `core fields `mode`, `tokens`, `approx_tokens`, `html_tokens`, `token_method`, `limiting_factor`, `chunk_count`, `cache_hit`, `cache_layer`, `source_url`, `extracted_at`, `tokens_saved_estimate`, `truncated`, `split`, and `chunks`` in `content[0].text` plus `X-Token-Usage` header and 401 `-32001` `upgrade_url` (`https://mcpize.com`, override `BINTU_UPGRADE_URL`). No tier caps in code — dashboards own quota. New env: `BINTU_UPGRADE_URL` (default `https://mcpize.com`).
+**Token Tax positioning (MCP):** `ingest` is a Token-Sanitized Context Gateway — navigation, advertisements, and footer content excluded from extracted text, deterministic `max_tokens` chunks (`chunked→chunk`, `chunk_token_budget→max_tokens` aliases), every mode returns the unified JSON envelope `core fields `mode`, `tokens`, `approx_tokens`, `html_tokens`, `token_method`, `limiting_factor`, `chunk_count`, `cache_hit`, `cache_layer`, `source_url`, `extracted_at`, `tokens_saved_estimate`, `truncated`, `split`, and `chunks`` in `content[0].text` plus `X-Token-Usage` header and 401 `-32001` `upgrade_url` (`https://mcpize.com`, override `BINTU_UPGRADE_URL`). No tier caps in code — dashboards own quota. New env: `BINTU_UPGRADE_URL` (default `https://mcpize.com`).
 
 ### Section selection
 
@@ -519,7 +519,7 @@ MCP accepts either an array of strings or newline-separated selectors:
 
 ```json
 {
-  "name": "bintu_scrape_text",
+  "name": "ingest",
   "arguments": {
     "url": "[https://example.com](https://example.com)",
     "sections": ["Alpha", "Beta"]
@@ -529,7 +529,7 @@ MCP accepts either an array of strings or newline-separated selectors:
 
 ```json
 {
-  "name": "bintu_scrape_text",
+  "name": "ingest",
   "arguments": {
     "url": "[https://example.com](https://example.com)",
     "sections": "Alpha\nBeta"
@@ -634,7 +634,7 @@ Only scrape content you are authorized to access. Respect the target site's term
 
 ### Connect Claude
 
-`POST /mcp` implements the standard MCP Streamable HTTP transport (protocol `2025-11-25`, also accepting `2025-06-18`/`2025-03-26`), so any MCP client can call the scraper. It is stateless: no `Mcp-Session-Id` is issued, `GET` answers with an empty SSE stream (`GET /sse` and `GET /mcp/sse` are compatibility aliases for gateways that probe a dedicated SSE path), `DELETE`/`PUT`/`PATCH` return `405`, and each JSON-RPC message is answered with a single `application/json` response. Requests after `initialize` must carry the negotiated `MCP-Protocol-Version` header (unknown versions get `400`), and a mismatched `Origin` header is rejected with `403` against DNS rebinding. `initialize`, `tools/list`, and `ping` are public discovery methods (protocol negotiation, tool schemas, liveness — no extraction), so gateway health-checkers, marketplace audits, and Claude Web — none of which can send headers during onboarding — complete instantly; `tools/call` and every other method require `X-API-Key` or `Authorization: Bearer` with the scoped `MCP_API_KEY` or the master `API_KEY`, and a missing or invalid credential on an execution call answers `401` with `{"code": "invalid_api_key", "message": "A premium subscription or valid X-API-Key is required to execute scrapes."}` while all billable work stays behind auth.
+`POST /mcp` implements the standard MCP Streamable HTTP transport (protocol `2025-11-25`, also accepting `2025-06-18`/`2025-03-26`), so any MCP client can call `ingest`, `knowledge`, or `assist`. It is stateless: no `Mcp-Session-Id` is issued, `GET` answers with an empty SSE stream (`GET /sse` and `GET /mcp/sse` are compatibility aliases for gateways that probe a dedicated SSE path), `DELETE`/`PUT`/`PATCH` return `405`, and each JSON-RPC message is answered with a single `application/json` response. Requests after `initialize` must carry the negotiated `MCP-Protocol-Version` header (unknown versions get `400`), and a mismatched `Origin` header is rejected with `403` against DNS rebinding. `initialize`, `tools/list`, and `ping` are public discovery methods (protocol negotiation, tool schemas, liveness), so gateway health-checkers, marketplace audits, and Claude Web — none of which can send headers during onboarding — complete instantly; `tools/call` and every other method require `X-API-Key` or `Authorization: Bearer` with the scoped `MCP_API_KEY` or the master `API_KEY`, and a missing or invalid credential on an execution call answers `401` with `{"code": "invalid_api_key", "message": "A premium subscription or valid X-API-Key is required to execute scrapes."}` while all billable work stays behind auth.
 
 - Direct — Claude web or Desktop: custom connector URL `https://bintu-api.onrender.com/mcp` with request header `X-API-Key: <MCP_API_KEY>`.
 - Direct — Claude Code: `claude mcp add --transport http bintu https://bintu-api.onrender.com/mcp --header "X-API-Key: <MCP_API_KEY>"`.
@@ -642,7 +642,7 @@ Only scrape content you are authorized to access. Respect the target site's term
 
 `MCP_API_KEY` is the optional scoped key set in the Render dashboard. It is accepted only on the MCP surfaces (`/mcp`, `/mcp/tools`, `/mcp/tools/call`) and never on the REST routes or `/metrics`, so it can be shared with connector users and rotated without touching the master `API_KEY`. While `MCP_API_KEY` is unset, the master `API_KEY` keeps working on `/mcp` exactly as before.
 
-The server exposes one tool, `bintu_scrape_text`, with the same schema as the REST scrape. Tool execution failures (unsafe URL, rate limit, upstream error, `render_js_disabled`) come back in-band as `isError: true` with readable text so the model can correct itself. Execution requests (`tools/call`) require a valid key (the master `API_KEY` or the scoped `MCP_API_KEY`, via `X-API-Key` or `Authorization: Bearer`) and count against the same rate limit; discovery (`initialize`, `tools/list`, `ping`) needs no credentials. This endpoint is hidden from `/docs`; see the MCP section of the README.
+The server exposes `ingest`, `knowledge`, and `assist`; `ingest` uses the same input schema and extraction implementation as the REST scrape. Tool execution failures come back in-band as `isError: true` with readable text so the model can correct itself. Execution requests (`tools/call`) require a valid key (the master `API_KEY` or the scoped `MCP_API_KEY`, via `X-API-Key` or `Authorization: Bearer`) and count against the same rate limit; discovery (`initialize`, `tools/list`, `ping`) needs no credentials. This endpoint is hidden from `/docs`; see the MCP section of the README.
 
 ## Native Mobile MVP
 

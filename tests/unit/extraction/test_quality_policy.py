@@ -1,7 +1,7 @@
 import pytest
 
-from bintu_api.extraction.quality import ContentQualityAssessment
-from bintu_api.extraction.quality_policy import (
+from bintu.extraction.quality import ContentQualityAssessment
+from bintu.extraction.quality_policy import (
     QUALITY_POLICY_VERSION,
     QualityPolicy,
     evaluate_quality_policy,
@@ -134,7 +134,7 @@ def test_unknown_policy_mode_is_rejected():
 
 
 def test_empty_extraction_is_rejected():
-    from bintu_api.extraction.quality_policy import (
+    from bintu.extraction.quality_policy import (
         ExtractionQualityError,
         enforce_quality_policy,
     )
@@ -151,7 +151,7 @@ def test_empty_extraction_is_rejected():
 
 
 def test_whitespace_only_extraction_is_rejected():
-    from bintu_api.extraction.quality_policy import (
+    from bintu.extraction.quality_policy import (
         ExtractionQualityError,
         enforce_quality_policy,
     )
@@ -168,7 +168,7 @@ def test_whitespace_only_extraction_is_rejected():
 
 
 def test_below_minimum_extracted_tokens_is_rejected():
-    from bintu_api.extraction.quality_policy import (
+    from bintu.extraction.quality_policy import (
         ExtractionQualityError,
         enforce_quality_policy,
     )
@@ -186,7 +186,7 @@ def test_below_minimum_extracted_tokens_is_rejected():
 
 
 def test_low_yield_ratio_is_rejected():
-    from bintu_api.extraction.quality_policy import (
+    from bintu.extraction.quality_policy import (
         ExtractionQualityError,
         enforce_quality_policy,
     )
@@ -205,7 +205,7 @@ def test_low_yield_ratio_is_rejected():
 
 
 def test_healthy_extraction_passes():
-    from bintu_api.extraction.quality_policy import enforce_quality_policy
+    from bintu.extraction.quality_policy import enforce_quality_policy
 
     policy = QualityPolicy(mode="enforce", minimum_score=0.5)
     decision = enforce_quality_policy(
@@ -221,7 +221,7 @@ def test_healthy_extraction_passes():
 
 
 def test_policy_can_be_disabled():
-    from bintu_api.extraction.quality_policy import enforce_quality_policy
+    from bintu.extraction.quality_policy import enforce_quality_policy
 
     policy = QualityPolicy(mode="observe", minimum_score=0.9)
     decision = enforce_quality_policy(

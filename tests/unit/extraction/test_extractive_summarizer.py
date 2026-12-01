@@ -1,4 +1,4 @@
-from bintu_api.extraction.summarizer import build_extractive_summary
+from bintu.extraction.summarizer import build_extractive_summary
 
 
 def test_leading_mode_returns_first_eligible_sentences_in_order():
@@ -201,7 +201,7 @@ def test_key_sentences_supports_unicode_uppercase_boundaries():
 
 
 def test_key_sentences_deduplicates_redundant_statements_in_order() -> None:
-    from bintu_api.extraction.summarizer import build_extractive_summary
+    from bintu.extraction.summarizer import build_extractive_summary
 
     markdown = (
         "## Overview\n\n"
@@ -246,7 +246,7 @@ def test_extractive_summary_preserves_version_numbers_and_abbreviations() -> Non
     assert texts[2].strip() == "2026 benchmarks confirm steady throughput across retrieval runs."
 
 def test_active_heading_ignores_fenced_and_comment_lines():
-    from bintu_api.extraction.summarizer import _active_heading
+    from bintu.extraction.summarizer import _active_heading
 
     lines = [
         "# 8. Errors and Exceptions",
@@ -265,7 +265,7 @@ def test_active_heading_ignores_fenced_and_comment_lines():
         assert _active_heading(lines, idx) == expected
 
 def test_active_heading_handles_skipped_levels_and_multiple_fences():
-    from bintu_api.extraction.summarizer import _active_heading
+    from bintu.extraction.summarizer import _active_heading
 
     lines = [
         "# Chapter 1",
@@ -329,7 +329,7 @@ Python provides several kinds of errors. Exceptions are raised when errors occur
 
 
 def test_build_extractive_summary_excludes_comment_headings():
-    from bintu_api.extraction.summarizer import build_extractive_summary
+    from bintu.extraction.summarizer import build_extractive_summary
 
     markdown = """# 4. More Control Flow Tools
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.l20941485-blip/bintu",
-  "title": "Bintu Web Reader",
-  "description": "Fetch public web pages as clean, token-budgeted text for AI agents.",
+  "title": "Bintu",
+  "description": "Bintu exposes ingest for public URL extraction, knowledge for existing knowledge assistance, and assist for conversational requests.",
   "repository": {
     "url": "https://github.com/l20941485-blip/Bintu-API",
     "source": "github"

@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_NAME
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -17,7 +17,7 @@ class RenderJsContractTests(unittest.TestCase):
     def setUp(self) -> None:
         # These contract tests isolate robots retrieval from page fetching.
         robots_patcher = patch(
-            "bintu_api.api.scrape_adapter._enforce_robots",
+            "bintu.api.scrape_adapter._enforce_robots",
             new=AsyncMock(return_value=None),
         )
         self.addCleanup(robots_patcher.stop)
@@ -43,13 +43,13 @@ class RenderJsContractTests(unittest.TestCase):
 
     def _patch_plain_fetch(self):
         return patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=self.document,
         )
 
     def _patch_rendered_fetch(self):
         return patch(
-            "bintu_api.api.scrape_adapter.fetch_rendered_html_document",
+            "bintu.api.scrape_adapter.fetch_rendered_html_document",
             new=AsyncMock(return_value=self.document),
         )
 

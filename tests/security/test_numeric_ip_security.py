@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     TargetURLRejected,
     _check_numeric_ip_safety,
     _is_numeric_ip_host,
@@ -12,7 +12,7 @@ from bintu_api.scraper.fetcher import (
     _normalize_numeric_ip,
     fetch_html_document,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 
 def _settings() -> Settings:
@@ -179,8 +179,8 @@ class TestAmbiguousNumericForms:
     )
     def test_ambiguous_numeric_forms_never_reach_network(self, url: str):
         with (
-            patch("bintu_api.scraper.fetcher.socket.getaddrinfo") as getaddrinfo,
-            patch("bintu_api.scraper.fetcher._make_connection") as connect,
+            patch("bintu.scraper.fetcher.socket.getaddrinfo") as getaddrinfo,
+            patch("bintu.scraper.fetcher._make_connection") as connect,
             pytest.raises(TargetURLRejected),
         ):
             fetch_html_document(url, _settings())
@@ -198,8 +198,8 @@ class TestFetchRejectsNumericIpBeforeNetwork:
     )
     def test_rejected_before_dns_or_connection(self, url: str):
         with (
-            patch("bintu_api.scraper.fetcher.socket.getaddrinfo") as getaddrinfo,
-            patch("bintu_api.scraper.fetcher._make_connection") as connect,
+            patch("bintu.scraper.fetcher.socket.getaddrinfo") as getaddrinfo,
+            patch("bintu.scraper.fetcher._make_connection") as connect,
             pytest.raises(TargetURLRejected),
         ):
             fetch_html_document(url, _settings())

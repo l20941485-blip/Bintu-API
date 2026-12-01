@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 from main import create_app
 
 

@@ -1,6 +1,6 @@
 ﻿"""Guard the MCP initialize instruction contract."""
 
-from bintu_api.mcp.protocol import SERVER_INSTRUCTIONS
+from bintu.mcp.protocol import SERVER_INSTRUCTIONS
 
 
 def test_initialize_instructions_contain_required_contract() -> None:

@@ -7,9 +7,9 @@ import re
 import unittest
 from pathlib import Path
 
-from bintu_api.rag.answer import RagAnswerService
-from bintu_api.rag.observability import RagAnswerObservability
-from bintu_api.rag.retrieval import RagRetrievalService, RetrievedChunk
+from bintu.rag.answer import RagAnswerService
+from bintu.rag.observability import RagAnswerObservability
+from bintu.rag.retrieval import RagRetrievalService, RetrievedChunk
 
 GOLDEN_PATH = Path(__file__).with_name("golden_questions.json")
 LIMIT = 5

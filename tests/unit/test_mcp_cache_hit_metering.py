@@ -8,8 +8,8 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from bintu_api.middleware.usage import UsageMeteringMiddleware
-from bintu_api.settings import Settings
+from bintu.middleware.usage import UsageMeteringMiddleware
+from bintu.settings import Settings
 
 
 class MCPCacheHitMeteringTests(unittest.TestCase):

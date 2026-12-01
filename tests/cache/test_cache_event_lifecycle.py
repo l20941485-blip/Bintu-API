@@ -5,9 +5,9 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest import mock
 
-from bintu_api.api import scrape_adapter as routes
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.extraction.memory_cache import MemoryCacheEntry
+from bintu.api import scrape_adapter as routes
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.extraction.memory_cache import MemoryCacheEntry
 from tests.cache.test_cache_bypass import (
     URL,
     FakeCache,
@@ -62,23 +62,23 @@ class CacheEventLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         return (
             mock.patch(
-                "bintu_api.api.scrape_adapter.build_scrape_service",
+                "bintu.api.scrape_adapter.build_scrape_service",
                 side_effect=build_scrape_service,
             ),
             mock.patch(
-                "bintu_api.api.scrape_adapter.get_cached_markdown",
+                "bintu.api.scrape_adapter.get_cached_markdown",
                 new=mock.AsyncMock(return_value=persistent_result),
             ),
             mock.patch(
-                "bintu_api.api.scrape_adapter.upsert_cached_markdown",
+                "bintu.api.scrape_adapter.upsert_cached_markdown",
                 new=mock.AsyncMock(),
             ),
             mock.patch(
-                "bintu_api.security.auth.has_valid_proxy_secret",
+                "bintu.security.auth.has_valid_proxy_secret",
                 return_value=False,
             ),
             mock.patch(
-                "bintu_api.api.scrape_adapter.log_cache_event"
+                "bintu.api.scrape_adapter.log_cache_event"
             ),
         )
 

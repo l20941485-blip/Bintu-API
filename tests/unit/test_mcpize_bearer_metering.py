@@ -5,8 +5,8 @@ from unittest.mock import Mock
 
 from starlette.requests import Request
 
-from bintu_api.metering.identity import _hash, resolve_metering_identity
-from bintu_api.settings import Settings
+from bintu.metering.identity import _hash, resolve_metering_identity
+from bintu.settings import Settings
 
 
 class MCPizeBearerMeteringTests(unittest.TestCase):

@@ -120,7 +120,7 @@ All notable changes to the Bintu Data Extraction API will be documented here.
 
 - Suppressed `httpx` and `httpcore` INFO request logs to prevent Supabase cache-query URLsâ€”and therefore scraped target URLsâ€”from appearing in Render logs.
 - Extraction logs now identify targets by `url_hash` rather than the raw URL.
-- `service_version` bumped from `"1.1.0"` to `"1.2.0"` in `bintu_api/settings.py`.
+- `service_version` bumped from `"1.1.0"` to `"1.2.0"` in `bintu/settings.py`.
 
 
 
@@ -135,7 +135,7 @@ All notable changes to the Bintu Data Extraction API will be documented here.
 
 
 
-- `service_version` bumped from `"1.0.1"` to `"1.1.0"` in `bintu_api/settings.py`
+- `service_version` bumped from `"1.0.1"` to `"1.1.0"` in `bintu/settings.py`
 - Added `approx_tokens: int` to `ScrapeTextResponse` â€” approximate token count computed as `ceil(characters / 4)` using a dependency-free whitespace-split tokenizer
 - Added `token_method: str = "ceil(characters/4)"` â€” explicit tokenization method string
 - Added deprecated `tokens: int` field â€” alias for `approx_tokens`, preserved for backward compatibility; documented as a **character-bound** alias, not a physical hardware tokenizer

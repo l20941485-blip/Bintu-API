@@ -1,0 +1,716 @@
+"""Grounded RAG answer endpoint for the Bintu API."""
+
+from __future__ import annotations
+
+import asyncio
+
+from fastapi import APIRouter, HTTPException, Request, Security
+
+from bintu.api import scrape_adapter as routes_common
+from bintu.api.schemas import (
+    ErrorResponse,
+    MobileRagAnswerRequest,
+    MobileRagChunkPreview,
+    MobileRagDocument,
+    MobileRagDocumentDeleteResponse,
+    MobileRagDocumentDetailResponse,
+    MobileRagDocumentMetadata,
+    MobileRagDocumentRefreshRequest,
+    MobileRagDocumentsResponse,
+    MobileRagIngestedChunk,
+    MobileRagIngestRequest,
+    MobileRagIngestResponse,
+    MobileRagRevisionMetadata,
+    RagAnswerCitation,
+    RagAnswerRequest,
+    RagAnswerResponse,
+    RagDocsAnswerRequest,
+    RagDocsIngestRequest,
+)
+from bintu.api.scrape_adapter import fetch_and_extract
+from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.rag.answer import RagAnswerService
+from bintu.rag.ingestion import RagIngestionService
+from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
+from bintu.rag.observability import LoggingRagAnswerObserver
+from bintu.rag.retrieval import RagRetrievalService
+from bintu.rag.supabase import (
+    SupabaseChunkRepository,
+    SupabaseDocumentDeletionRepository,
+    SupabaseDocumentDetailRepository,
+    SupabaseDocumentRepository,
+)
+from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
+from bintu.security.auth import api_key_scheme, bearer_scheme, verify_supabase_user
+from bintu.security.rag_auth import authenticate_non_mobile_rag
+
+router = APIRouter(tags=["RAG"])
+
+
+@router.post(
+    "/api/v1/rag/answers",
+    response_model=RagAnswerResponse,
+    summary="Answer a question from retrieved knowledge",
+    description=(
+        "Retrieves authorized knowledge chunks and returns a grounded, extractive answer with chunk-level citations."
+    ),
+    responses={status_code: {"model": ErrorResponse} for status_code in (400, 401, 403, 422, 429, 503)},
+    dependencies=[Security(api_key_scheme, scopes=[])],
+)
+async def answer_question(
+    request: Request,
+    payload: RagAnswerRequest,
+) -> RagAnswerResponse:
+    settings = request.app.state.settings
+    principal = authenticate_non_mobile_rag(request, settings, required_scope="rag:tenant")
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    identity = routes_common.rate_limit_identity(request, settings)
+    await asyncio.to_thread(
+        request.app.state.rate_limiter.check,
+        identity,
+    )
+
+    repository = SupabaseRetrievalRepository(supabase_client)
+    retrieval = RagRetrievalService(repository)
+    answer_service = RagAnswerService(
+        retrieval,
+        observer=LoggingRagAnswerObserver(),
+    )
+
+    answer = await answer_service.answer(
+        query=payload.query,
+        limit=payload.limit,
+        access_labels=tuple(payload.access_labels),
+        owner_identity=principal.owner_identity,
+        document_id=payload.document_id,
+    )
+
+    return RagAnswerResponse(
+        answer=answer.answer,
+        insufficient_evidence=answer.insufficient_evidence,
+        abstention_reason=answer.abstention_reason,
+        citations=[
+            RagAnswerCitation(
+                chunk_id=citation.chunk_id,
+                revision_id=citation.revision_id,
+                document_id=citation.document_id,
+                source_url=citation.source_url,
+                final_url=citation.final_url,
+                heading_path=list(citation.heading_path),
+                char_start=citation.char_start,
+                char_end=citation.char_end,
+                quote=citation.quote,
+                citation_origin=citation.citation_origin,
+            )
+            for citation in answer.citations
+        ],
+    )
+
+
+@router.post(
+    "/api/v1/mobile/rag/answers",
+    response_model=RagAnswerResponse,
+    summary="Answer a question from a signed-in user's knowledge",
+    description=(
+        "Requires an Authorization Bearer token from the configured Supabase "
+        "project. Returns public knowledge and knowledge owned by the "
+        "authenticated user, with chunk-level citations."
+    ),
+    responses={status_code: {"model": ErrorResponse} for status_code in (400, 401, 403, 422, 429, 503)},
+    dependencies=[Security(bearer_scheme, scopes=[])],
+)
+async def mobile_answer_question(
+    request: Request,
+    payload: MobileRagAnswerRequest,
+) -> RagAnswerResponse:
+    settings = request.app.state.settings
+    user_id = await asyncio.to_thread(
+        verify_supabase_user,
+        request,
+        settings,
+    )
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    identity = routes_common.rate_limit_identity(request, settings)
+    await asyncio.to_thread(
+        request.app.state.rate_limiter.check,
+        identity,
+    )
+
+    repository = SupabaseRetrievalRepository(supabase_client)
+    retrieval = RagRetrievalService(repository)
+    answer_service = RagAnswerService(
+        retrieval,
+        observer=LoggingRagAnswerObserver(),
+    )
+
+    answer = await answer_service.answer(
+        query=payload.query,
+        limit=payload.limit,
+        access_labels=tuple(payload.access_labels),
+        owner_identity=user_id,
+        document_id=payload.document_id,
+    )
+
+    return RagAnswerResponse(
+        answer=answer.answer,
+        insufficient_evidence=answer.insufficient_evidence,
+        abstention_reason=answer.abstention_reason,
+        citations=[
+            RagAnswerCitation(
+                chunk_id=citation.chunk_id,
+                revision_id=citation.revision_id,
+                document_id=citation.document_id,
+                source_url=citation.source_url,
+                final_url=citation.final_url,
+                heading_path=list(citation.heading_path),
+                char_start=citation.char_start,
+                char_end=citation.char_end,
+                quote=citation.quote,
+                citation_origin=citation.citation_origin,
+            )
+            for citation in answer.citations
+        ],
+    )
+
+
+@router.post(
+    "/api/v1/mobile/rag/ingest",
+    response_model=MobileRagIngestResponse,
+    summary="Ingest a public web page into the signed-in user's knowledge core",
+    description=(
+        "Fetches a public page, extracts readable content, creates semantic "
+        "chunks, and persists an immutable revision for the authenticated user."
+    ),
+    responses={status_code: {"model": ErrorResponse} for status_code in (400, 401, 403, 422, 429, 502, 503, 504)},
+    dependencies=[Security(bearer_scheme, scopes=[])],
+)
+async def mobile_ingest_knowledge(
+    request: Request,
+    payload: MobileRagIngestRequest,
+) -> MobileRagIngestResponse:
+    settings = request.app.state.settings
+    user_id = await asyncio.to_thread(
+        verify_supabase_user,
+        request,
+        settings,
+    )
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    ingested = await ingest_url_to_knowledge_core(
+        request,
+        settings,
+        payload.url,
+        owner_identity=user_id,
+        access_labels=tuple(payload.access_labels),
+        max_tokens=payload.max_tokens,
+        overlap_tokens=payload.overlap_tokens,
+        skip_cache=False,
+        extract_fn=fetch_and_extract,
+        chunk_fn=split_semantic_chunks,
+        chunk_repository_cls=SupabaseChunkRepository,
+        ingestion_service_cls=RagIngestionService,
+    )
+
+    return MobileRagIngestResponse(
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        chunk_count=len(ingested.chunks),
+        chunks=[
+            MobileRagIngestedChunk(
+                chunk_id=chunk.chunk_id or "",
+                chunk_index=chunk.chunk_index,
+                chunk_sha256=chunk.chunk_sha256 or "",
+            )
+            for chunk in ingested.chunks
+        ],
+    )
+
+
+@router.post(
+    "/api/v1/rag/docs/answers",
+    response_model=RagAnswerResponse,
+    summary="Answer a question from Bintu documentation",
+    description=(
+        "Retrieves authorized Bintu documentation chunks and returns a "
+        "grounded, extractive answer with chunk-level citations."
+    ),
+    responses={status_code: {"model": ErrorResponse} for status_code in (400, 401, 403, 422, 429, 503)},
+    dependencies=[Security(api_key_scheme, scopes=[])],
+)
+async def answer_documentation_question(
+    request: Request,
+    payload: RagDocsAnswerRequest,
+) -> RagAnswerResponse:
+    settings = request.app.state.settings
+    authenticate_non_mobile_rag(request, settings, required_scope="rag:docs")
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    identity = routes_common.rate_limit_identity(request, settings)
+    await asyncio.to_thread(
+        request.app.state.rate_limiter.check,
+        identity,
+    )
+
+    repository = SupabaseRetrievalRepository(supabase_client)
+    retrieval = RagRetrievalService(repository)
+    answer_service = RagAnswerService(
+        retrieval,
+        observer=LoggingRagAnswerObserver(),
+    )
+
+    answer = await answer_service.answer(
+        query=payload.query,
+        limit=payload.limit,
+        access_labels=("docs",),
+    )
+
+    return RagAnswerResponse(
+        answer=answer.answer,
+        insufficient_evidence=answer.insufficient_evidence,
+        abstention_reason=answer.abstention_reason,
+        citations=[
+            RagAnswerCitation(
+                chunk_id=citation.chunk_id,
+                revision_id=citation.revision_id,
+                document_id=citation.document_id,
+                source_url=citation.source_url,
+                final_url=citation.final_url,
+                heading_path=list(citation.heading_path),
+                char_start=citation.char_start,
+                char_end=citation.char_end,
+                quote=citation.quote,
+                citation_origin=citation.citation_origin,
+            )
+            for citation in answer.citations
+        ],
+    )
+
+
+@router.post(
+    "/api/v1/rag/docs/ingest",
+    response_model=MobileRagIngestResponse,
+    summary="Ingest a public documentation page into the docs collection",
+    description=(
+        "Fetches a public documentation page, extracts readable content, "
+        "creates semantic chunks, and persists an immutable revision in the "
+        "docs knowledge collection."
+    ),
+    responses={status_code: {"model": ErrorResponse} for status_code in (400, 401, 403, 422, 429, 502, 503, 504)},
+    dependencies=[Security(api_key_scheme, scopes=[])],
+)
+async def ingest_documentation(
+    request: Request,
+    payload: RagDocsIngestRequest,
+) -> MobileRagIngestResponse:
+    settings = request.app.state.settings
+    authenticate_non_mobile_rag(request, settings, required_scope="rag:docs")
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    ingested = await ingest_url_to_knowledge_core(
+        request,
+        settings,
+        payload.url,
+        owner_identity=None,
+        access_labels=("docs",),
+        max_tokens=payload.max_tokens,
+        overlap_tokens=payload.overlap_tokens,
+        skip_cache=False,
+        extract_fn=fetch_and_extract,
+        chunk_fn=split_semantic_chunks,
+        chunk_repository_cls=SupabaseChunkRepository,
+        ingestion_service_cls=RagIngestionService,
+    )
+
+    return MobileRagIngestResponse(
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        chunk_count=len(ingested.chunks),
+        chunks=[
+            MobileRagIngestedChunk(
+                chunk_id=chunk.chunk_id or "",
+                chunk_index=chunk.chunk_index,
+                chunk_sha256=chunk.chunk_sha256 or "",
+            )
+            for chunk in ingested.chunks
+        ],
+    )
+
+
+@router.get(
+    "/api/v1/mobile/rag/documents",
+    response_model=MobileRagDocumentsResponse,
+    summary="List the signed-in user's knowledge documents",
+    description=("Returns a paginated list of knowledge documents owned by the authenticated Supabase user."),
+    responses={status_code: {"model": ErrorResponse} for status_code in (401, 403, 429, 503)},
+    dependencies=[Security(bearer_scheme, scopes=[])],
+)
+async def list_mobile_rag_documents(
+    request: Request,
+    limit: int = 20,
+    offset: int = 0,
+) -> MobileRagDocumentsResponse:
+    settings = request.app.state.settings
+    user_id = await asyncio.to_thread(
+        verify_supabase_user,
+        request,
+        settings,
+    )
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    if limit < 1 or limit > 100:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "invalid_limit",
+                "message": "limit must be between 1 and 100.",
+                "hint": "Pass limit between 1 and 100.",
+            },
+        )
+
+    if offset < 0:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "invalid_offset",
+                "message": "offset must not be negative.",
+                "hint": "Pass a non-negative offset (0 or greater).",
+            },
+        )
+
+    identity = routes_common.rate_limit_identity(request, settings)
+    await asyncio.to_thread(
+        request.app.state.rate_limiter.check,
+        identity,
+    )
+
+    repository = SupabaseDocumentRepository(supabase_client)
+    documents, total = await repository.list_documents(
+        owner_identity=user_id,
+        limit=limit,
+        offset=offset,
+    )
+
+    return MobileRagDocumentsResponse(
+        documents=[
+            MobileRagDocument(
+                document_id=document.document_id,
+                canonical_url=document.canonical_url,
+                title=document.title,
+                source_type=document.source_type,
+                created_at=document.created_at,
+                updated_at=document.updated_at,
+                revision_count=document.revision_count,
+            )
+            for document in documents
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.delete(
+    "/api/v1/mobile/rag/documents/{document_id}",
+    response_model=MobileRagDocumentDeleteResponse,
+    summary="Delete a signed-in user's knowledge document",
+    description=(
+        "Deletes a knowledge document owned by the authenticated Supabase user, including its revisions and chunks."
+    ),
+    responses={status_code: {"model": ErrorResponse} for status_code in (401, 403, 404, 429, 503)},
+    dependencies=[Security(bearer_scheme, scopes=[])],
+)
+async def delete_mobile_rag_document(
+    request: Request,
+    document_id: str,
+) -> MobileRagDocumentDeleteResponse:
+    settings = request.app.state.settings
+    user_id = await asyncio.to_thread(
+        verify_supabase_user,
+        request,
+        settings,
+    )
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    identity = routes_common.rate_limit_identity(request, settings)
+    await asyncio.to_thread(
+        request.app.state.rate_limiter.check,
+        identity,
+    )
+
+    repository = SupabaseDocumentDeletionRepository(supabase_client)
+    deleted = await repository.delete_document(
+        owner_identity=user_id,
+        document_id=document_id,
+    )
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "document_not_found",
+                "message": "The requested knowledge document was not found.",
+                "hint": "Verify the document_id or list stored documents first.",
+            },
+        )
+
+    return MobileRagDocumentDeleteResponse(
+        document_id=document_id,
+        deleted=True,
+    )
+
+
+@router.get(
+    "/api/v1/mobile/rag/documents/{document_id}",
+    response_model=MobileRagDocumentDetailResponse,
+    summary="Get a signed-in user's knowledge document",
+    description=(
+        "Returns metadata and bounded chunk previews for a knowledge document owned by the authenticated Supabase user."
+    ),
+    responses={status_code: {"model": ErrorResponse} for status_code in (401, 403, 404, 429, 503)},
+    dependencies=[Security(bearer_scheme, scopes=[])],
+)
+async def get_mobile_rag_document(
+    request: Request,
+    document_id: str,
+) -> MobileRagDocumentDetailResponse:
+    settings = request.app.state.settings
+    user_id = await asyncio.to_thread(
+        verify_supabase_user,
+        request,
+        settings,
+    )
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    identity = routes_common.rate_limit_identity(request, settings)
+    await asyncio.to_thread(
+        request.app.state.rate_limiter.check,
+        identity,
+    )
+
+    repository = SupabaseDocumentDetailRepository(supabase_client)
+    details = await repository.get_document_details(
+        owner_identity=user_id,
+        document_id=document_id,
+    )
+
+    if not details:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "document_not_found",
+                "message": "The requested knowledge document was not found.",
+                "hint": "Verify the document_id or list stored documents first.",
+            },
+        )
+
+    document = details["document"]
+    revision = details["revision"]
+    chunks = details.get("chunks", [])
+
+    return MobileRagDocumentDetailResponse(
+        document=MobileRagDocumentMetadata(
+            document_id=document["document_id"],
+            canonical_url=document["canonical_url"],
+            title=document.get("title"),
+            source_type=document["source_type"],
+            created_at=document["created_at"],
+            updated_at=document["updated_at"],
+        ),
+        revision=MobileRagRevisionMetadata(
+            revision_id=revision["revision_id"],
+            source_url=revision["source_url"],
+            final_url=revision.get("final_url"),
+            extracted_at=revision["extracted_at"],
+            status=revision["status"],
+        ),
+        chunk_count=len(chunks),
+        chunks=[
+            MobileRagChunkPreview(
+                chunk_id=chunk["chunk_id"],
+                chunk_index=chunk["chunk_index"],
+                heading_path=chunk.get("heading_path") or [],
+                preview=chunk["preview"],
+            )
+            for chunk in chunks
+        ],
+    )
+
+
+@router.post(
+    "/api/v1/mobile/rag/documents/{document_id}/refresh",
+    response_model=MobileRagIngestResponse,
+    summary="Refresh a signed-in user's knowledge document",
+    description=(
+        "Re-fetches the document's canonical URL, extracts current content, "
+        "creates a new immutable revision, and replaces the active chunk set."
+    ),
+    responses={status_code: {"model": ErrorResponse} for status_code in (401, 403, 404, 422, 429, 502, 503, 504)},
+    dependencies=[Security(bearer_scheme, scopes=[])],
+)
+async def refresh_mobile_rag_document(
+    request: Request,
+    document_id: str,
+    payload: MobileRagDocumentRefreshRequest,
+) -> MobileRagIngestResponse:
+    settings = request.app.state.settings
+    user_id = await asyncio.to_thread(
+        verify_supabase_user,
+        request,
+        settings,
+    )
+
+    supabase_client = getattr(request.app.state, "supabase_client", None)
+    if supabase_client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "knowledge_core_unavailable",
+                "message": "The knowledge core is not configured.",
+                "hint": "Verify Supabase and knowledge store configuration before retrying.",
+            },
+        )
+
+    detail_repository = SupabaseDocumentDetailRepository(supabase_client)
+    details = await detail_repository.get_document_details(
+        owner_identity=user_id,
+        document_id=document_id,
+    )
+
+    if not details:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "document_not_found",
+                "message": "The requested knowledge document was not found.",
+                "hint": "Verify the document_id or list stored documents first.",
+            },
+        )
+
+    raw_canonical_url = details.get("document", {}).get("canonical_url")
+    canonical_url = raw_canonical_url.strip() if isinstance(raw_canonical_url, str) else ""
+    if not canonical_url:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "invalid_canonical_url",
+                "message": "Document does not have a valid canonical_url to refresh.",
+                "hint": "Re-ingest the document with a valid URL before refreshing.",
+            },
+        )
+
+    identity = routes_common.rate_limit_identity(request, settings)
+    await asyncio.to_thread(
+        request.app.state.rate_limiter.check,
+        identity,
+    )
+
+    ingested = await ingest_url_to_knowledge_core(
+        request,
+        settings,
+        canonical_url,
+        owner_identity=user_id,
+        access_labels=tuple(payload.access_labels),
+        max_tokens=payload.max_tokens,
+        overlap_tokens=payload.overlap_tokens,
+        skip_cache=getattr(payload, "skip_cache", False),
+        extract_fn=fetch_and_extract,
+        chunk_fn=split_semantic_chunks,
+        chunk_repository_cls=SupabaseChunkRepository,
+        ingestion_service_cls=RagIngestionService,
+    )
+
+    return MobileRagIngestResponse(
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        chunk_count=len(ingested.chunks),
+        chunks=[
+            MobileRagIngestedChunk(
+                chunk_id=chunk.chunk_id or "",
+                chunk_index=chunk.chunk_index,
+                chunk_sha256=chunk.chunk_sha256 or "",
+            )
+            for chunk in ingested.chunks
+        ],
+    )

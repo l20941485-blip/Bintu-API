@@ -4,14 +4,14 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
-from bintu_api.extraction.memory_cache import (
+from bintu.extraction.memory_cache import (
     MemoryCacheEntry,
     evaluate_cache_freshness,
     read_memory_cache,
     write_memory_cache,
 )
-from bintu_api.extraction.output import build_provenance
-from bintu_api.settings import Settings
+from bintu.extraction.output import build_provenance
+from bintu.settings import Settings
 
 
 class FakeMemoryCache:
@@ -345,7 +345,7 @@ def test_persistent_hit_older_than_ttl_remains_fresh() -> None:
 
 
 def test_evaluate_cache_freshness_distinguishes_missing_invalid_and_expired() -> None:
-    from bintu_api.extraction.output import _evaluate_cache_freshness
+    from bintu.extraction.output import _evaluate_cache_freshness
 
     assert _evaluate_cache_freshness(None, "memory", 60) == ("missing_timestamp", True)
     assert _evaluate_cache_freshness("   ", "memory", 60) == ("missing_timestamp", True)

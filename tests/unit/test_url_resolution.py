@@ -1,4 +1,4 @@
-from bintu_api.common.resolution import classify_content_type
+from bintu.common.resolution import classify_content_type
 
 
 def test_html_content_type_is_classified():
@@ -42,37 +42,37 @@ def test_unknown_content_type_is_unsupported():
 
 
 def test_normalize_url_lowercases_scheme_and_host():
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     assert normalize_url("HTTPS://EXAMPLE.COM/Path") == "https://example.com/Path"
 
 
 def test_normalize_url_removes_fragment():
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     assert normalize_url("https://example.com/page#section") == "https://example.com/page"
 
 
 def test_normalize_url_removes_default_https_port():
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     assert normalize_url("https://example.com:443/page") == "https://example.com/page"
 
 
 def test_normalize_url_removes_default_http_port():
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     assert normalize_url("http://example.com:80/page") == "http://example.com/page"
 
 
 def test_normalize_url_preserves_nondefault_port():
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     assert normalize_url("http://example.com:8080/page") == "http://example.com:8080/page"
 
 
 def test_normalize_url_preserves_query():
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     assert (
         normalize_url("https://example.com/search?q=python")
@@ -81,7 +81,7 @@ def test_normalize_url_preserves_query():
 
 
 def test_normalize_url_adds_root_path():
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     assert normalize_url("https://example.com") == "https://example.com/"
 
@@ -89,7 +89,7 @@ def test_normalize_url_adds_root_path():
 def test_normalize_url_rejects_non_http_scheme():
     import pytest
 
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     with pytest.raises(ValueError):
         normalize_url("ftp://example.com/file")
@@ -98,15 +98,15 @@ def test_normalize_url_rejects_non_http_scheme():
 def test_normalize_url_rejects_missing_host():
     import pytest
 
-    from bintu_api.common.resolution import normalize_url
+    from bintu.common.resolution import normalize_url
 
     with pytest.raises(ValueError):
         normalize_url("https://")
 
 
 def test_validate_url_returns_normalized_url():
-    from bintu_api.common.resolution import validate_url
-    from bintu_api.settings import Settings
+    from bintu.common.resolution import validate_url
+    from bintu.settings import Settings
 
     settings = Settings(
         api_key="",
@@ -123,9 +123,9 @@ def test_validate_url_returns_normalized_url():
 def test_validate_url_rejects_disallowed_port():
     import pytest
 
-    from bintu_api.common.resolution import validate_url
-    from bintu_api.scraper.fetcher import TargetURLRejected
-    from bintu_api.settings import Settings
+    from bintu.common.resolution import validate_url
+    from bintu.scraper.fetcher import TargetURLRejected
+    from bintu.settings import Settings
 
     settings = Settings(
         api_key="",
@@ -140,9 +140,9 @@ def test_validate_url_rejects_disallowed_port():
 def test_validate_url_rejects_embedded_credentials():
     import pytest
 
-    from bintu_api.common.resolution import validate_url
-    from bintu_api.scraper.fetcher import TargetURLRejected
-    from bintu_api.settings import Settings
+    from bintu.common.resolution import validate_url
+    from bintu.scraper.fetcher import TargetURLRejected
+    from bintu.settings import Settings
 
     settings = Settings(
         api_key="",
@@ -155,7 +155,7 @@ def test_validate_url_rejects_embedded_credentials():
 
 
 def test_html_uses_direct_fetch_by_default():
-    from bintu_api.common.resolution import select_fetch_strategy
+    from bintu.common.resolution import select_fetch_strategy
 
     assert (
         select_fetch_strategy("text/html; charset=utf-8")
@@ -164,7 +164,7 @@ def test_html_uses_direct_fetch_by_default():
 
 
 def test_html_uses_rendered_fetch_when_requested():
-    from bintu_api.common.resolution import select_fetch_strategy
+    from bintu.common.resolution import select_fetch_strategy
 
     assert (
         select_fetch_strategy("text/html", render_js=True)
@@ -173,32 +173,32 @@ def test_html_uses_rendered_fetch_when_requested():
 
 
 def test_pdf_uses_specialized_strategy():
-    from bintu_api.common.resolution import select_fetch_strategy
+    from bintu.common.resolution import select_fetch_strategy
 
     assert select_fetch_strategy("application/pdf") == "specialized_pdf"
 
 
 def test_json_uses_specialized_strategy():
-    from bintu_api.common.resolution import select_fetch_strategy
+    from bintu.common.resolution import select_fetch_strategy
 
     assert select_fetch_strategy("application/json") == "specialized_json"
 
 
 def test_plain_text_uses_specialized_strategy():
-    from bintu_api.common.resolution import select_fetch_strategy
+    from bintu.common.resolution import select_fetch_strategy
 
     assert select_fetch_strategy("text/plain") == "specialized_text"
 
 
 def test_image_is_unsupported():
-    from bintu_api.common.resolution import select_fetch_strategy
+    from bintu.common.resolution import select_fetch_strategy
 
     assert select_fetch_strategy("image/png") == "unsupported"
 
 
 
 def _settings():
-    from bintu_api.settings import Settings
+    from bintu.settings import Settings
 
     return Settings(
         api_key="",
@@ -208,7 +208,7 @@ def _settings():
 
 
 def test_resolve_target_normalizes_and_classifies_html():
-    from bintu_api.common.resolution import resolve_target
+    from bintu.common.resolution import resolve_target
 
     target = resolve_target(
         "HTTPS://EXAMPLE.COM/page#section",
@@ -226,7 +226,7 @@ def test_resolve_target_normalizes_and_classifies_html():
 
 
 def test_resolve_target_selects_rendered_html():
-    from bintu_api.common.resolution import resolve_target
+    from bintu.common.resolution import resolve_target
 
     target = resolve_target(
         "https://example.com/",
@@ -239,7 +239,7 @@ def test_resolve_target_selects_rendered_html():
 
 
 def test_resolve_target_classifies_pdf():
-    from bintu_api.common.resolution import resolve_target
+    from bintu.common.resolution import resolve_target
 
     target = resolve_target(
         "https://example.com/document.pdf",
@@ -254,8 +254,8 @@ def test_resolve_target_classifies_pdf():
 def test_resolve_target_rejects_unsafe_url():
     import pytest
 
-    from bintu_api.common.resolution import resolve_target
-    from bintu_api.scraper.fetcher import TargetURLRejected
+    from bintu.common.resolution import resolve_target
+    from bintu.scraper.fetcher import TargetURLRejected
 
     with pytest.raises(TargetURLRejected):
         resolve_target(
@@ -265,7 +265,7 @@ def test_resolve_target_rejects_unsafe_url():
 
 
 def test_resolve_target_defaults_to_unsupported():
-    from bintu_api.common.resolution import resolve_target
+    from bintu.common.resolution import resolve_target
 
     target = resolve_target(
         "https://example.com/",
@@ -277,7 +277,7 @@ def test_resolve_target_defaults_to_unsupported():
 
 
 def test_prepare_fetch_target_validates_before_fetch():
-    from bintu_api.common.resolution import prepare_fetch_target
+    from bintu.common.resolution import prepare_fetch_target
 
     target = prepare_fetch_target(
         "HTTPS://EXAMPLE.COM:443/page#section",
@@ -292,8 +292,8 @@ def test_prepare_fetch_target_validates_before_fetch():
 def test_prepare_fetch_target_rejects_disallowed_port():
     import pytest
 
-    from bintu_api.common.resolution import prepare_fetch_target
-    from bintu_api.scraper.fetcher import TargetURLRejected
+    from bintu.common.resolution import prepare_fetch_target
+    from bintu.scraper.fetcher import TargetURLRejected
 
     with pytest.raises(TargetURLRejected):
         prepare_fetch_target(
@@ -303,8 +303,8 @@ def test_prepare_fetch_target_rejects_disallowed_port():
 
 
 def test_refresh_resolved_target_uses_fetch_metadata():
-    from bintu_api.common.fetch import FetchedHTML
-    from bintu_api.common.resolution import prepare_fetch_target, refresh_resolved_target
+    from bintu.common.fetch import FetchedHTML
+    from bintu.common.resolution import prepare_fetch_target, refresh_resolved_target
 
     target = prepare_fetch_target(
         "https://example.com/start",
@@ -333,7 +333,7 @@ def test_refresh_resolved_target_uses_fetch_metadata():
 
 
 def test_refresh_resolved_target_tolerates_partial_document():
-    from bintu_api.common.resolution import prepare_fetch_target, refresh_resolved_target
+    from bintu.common.resolution import prepare_fetch_target, refresh_resolved_target
 
     target = prepare_fetch_target(
         "https://example.com/",
@@ -353,8 +353,8 @@ def test_refresh_resolved_target_tolerates_partial_document():
 
 
 def test_refresh_resolved_target_preserves_original_identity():
-    from bintu_api.common.fetch import FetchedHTML
-    from bintu_api.common.resolution import prepare_fetch_target, refresh_resolved_target
+    from bintu.common.fetch import FetchedHTML
+    from bintu.common.resolution import prepare_fetch_target, refresh_resolved_target
 
     target = prepare_fetch_target(
         "HTTPS://EXAMPLE.COM:443/page#section",

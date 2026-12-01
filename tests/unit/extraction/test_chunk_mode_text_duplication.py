@@ -1,5 +1,5 @@
-from bintu_api.extraction.context import ContextResult
-from bintu_api.extraction.response import build_mcp_envelope
+from bintu.extraction.context import ContextResult
+from bintu.extraction.response import build_mcp_envelope
 
 
 def _context(mode: str, text: str, chunks: list[dict[str, object]]) -> ContextResult:

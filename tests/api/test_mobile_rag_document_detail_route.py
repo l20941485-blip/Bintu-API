@@ -7,9 +7,9 @@ from unittest.mock import Mock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bintu_api.api.routes.rag import router
-from bintu_api.security.rate_limit import BurstRateLimiter
-from bintu_api.settings import Settings
+from bintu.api.routes.rag import router
+from bintu.security.rate_limit import BurstRateLimiter
+from bintu.settings import Settings
 
 
 class FakeDetailRepository:
@@ -48,7 +48,7 @@ def make_client(repository: FakeDetailRepository):
     app.include_router(router)
 
     with patch(
-        "bintu_api.api.routes.rag.SupabaseDocumentDetailRepository",
+        "bintu.api.routes.rag.SupabaseDocumentDetailRepository",
         return_value=repository,
     ):
         yield TestClient(app)
@@ -87,7 +87,7 @@ def test_returns_document_details_for_owner():
 
     for client in make_client(repository):
         with patch(
-            "bintu_api.api.routes.rag.verify_supabase_user",
+            "bintu.api.routes.rag.verify_supabase_user",
             return_value="user-1",
         ):
             response = client.get(
@@ -119,7 +119,7 @@ def test_returns_404_for_document_not_owned_by_user():
 
     for client in make_client(repository):
         with patch(
-            "bintu_api.api.routes.rag.verify_supabase_user",
+            "bintu.api.routes.rag.verify_supabase_user",
             return_value="user-1",
         ):
             response = client.get(

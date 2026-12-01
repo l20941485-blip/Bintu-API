@@ -5,9 +5,9 @@ This module owns a focused responsibility within the service and must remain iso
 Important boundaries, invariants, and compatibility notes are documented here so the module stays focused on its owned behavior without drifting into unrelated routing or storage concerns.
 """
 
-from bintu_api.errors.codes import ERROR_CODES, normalize_error_code
-from bintu_api.errors.tool_errors import ToolError, build_mcp_tool_error_result
-from bintu_api.errors.tool_errors import ToolError as LegacyToolError
+from bintu.errors.codes import ERROR_CODES, normalize_error_code
+from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result
+from bintu.errors.tool_errors import ToolError as LegacyToolError
 
 
 def test_legacy_tool_error_import_is_backward_compatible():
@@ -69,7 +69,7 @@ def test_error_code_normalization_preserves_stable_snake_case_contract():
     assert ToolError("UpstreamRateLimited", "message").code == "upstream_rate_limited"
 
 def test_http_mcp_error_response_normalizes_code_and_includes_structured_content():
-    from bintu_api.mcp.http_api import _mcp_error_response
+    from bintu.mcp.http_api import _mcp_error_response
 
     result = _mcp_error_response(
         "Render-JS Disabled",
@@ -94,8 +94,8 @@ def test_http_mcp_error_response_normalizes_code_and_includes_structured_content
 def test_http_and_streamable_mcp_render_js_and_url_error_parity() -> None:
     from fastapi import HTTPException
 
-    from bintu_api.mcp.http_api import _mcp_error_response
-    from bintu_api.mcp.streamable import _tool_error_for_http_exception, _tool_error_result
+    from bintu.mcp.http_api import _mcp_error_response
+    from bintu.mcp.streamable import _tool_error_for_http_exception, _tool_error_result
 
     http_render = _mcp_error_response(
         "render_js_disabled",
@@ -125,8 +125,8 @@ def test_http_and_streamable_mcp_render_js_and_url_error_parity() -> None:
 def test_http_and_streamable_mcp_retryable_error_parity() -> None:
     from fastapi import HTTPException
 
-    from bintu_api.mcp.http_api import _mcp_error_response
-    from bintu_api.mcp.streamable import _tool_error_for_http_exception, _tool_error_result
+    from bintu.mcp.http_api import _mcp_error_response
+    from bintu.mcp.streamable import _tool_error_for_http_exception, _tool_error_result
 
     cases = [
         ("upstream_rate_limited", "Rate limited.", "Wait before retrying.", True, "retry_after_delay"),

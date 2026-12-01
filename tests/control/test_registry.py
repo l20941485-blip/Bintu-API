@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from bintu_api.control.errors import RegistryValidationError
-from bintu_api.control.registry import (
+from bintu.control.errors import RegistryValidationError
+from bintu.control.registry import (
     get_documentation,
     get_error_catalog,
     get_features,
@@ -16,10 +16,10 @@ from bintu_api.control.registry import (
     get_releases,
     get_tools,
 )
-from bintu_api.control.tools import get_tool_by_alias
+from bintu.control.tools import get_tool_by_alias
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = PROJECT_ROOT / "bintu_api" / "control" / "data"
+DATA_DIR = PROJECT_ROOT / "bintu" / "control" / "data"
 
 
 def _copy_data(tmp_path: Path) -> Path:
@@ -44,22 +44,16 @@ def test_registry_loads_all_registries() -> None:
     assert get_releases()["releases"] == []
 
 
-@pytest.mark.parametrize(
-    ("alias", "name"),
-    [
-        ("bintu_chat", "assist"),
-        ("bintu_scrape_text", "ingest"),
-        ("bintu_assistant", "knowledge"),
-    ],
-)
-def test_tool_alias_resolves_registry_metadata(alias: str, name: str) -> None:
-    assert get_tool_by_alias(alias)["name"] == name
+def test_tools_have_no_aliases() -> None:
+    assert all(not tool["aliases"] for tool in get_tools()["tools"])
+    with pytest.raises(KeyError, match="No Control Plane tool"):
+        get_tool_by_alias("assist")
 
 
 def test_duplicate_tool_names_are_rejected(tmp_path: Path) -> None:
     data_dir = _copy_data(tmp_path)
     data = json.loads((data_dir / "tools.json").read_text(encoding="utf-8"))
-    data["tools"].append(dict(data["tools"][0], alias="another_alias"))
+    data["tools"].append(dict(data["tools"][0]))
     _write_json(data_dir, "tools.json", data)
 
     with pytest.raises(RegistryValidationError, match="Duplicate tool_id"):
@@ -129,9 +123,7 @@ def test_duplicate_public_names_are_rejected(tmp_path: Path) -> None:
 def test_alias_public_name_collision_is_rejected(tmp_path: Path) -> None:
     data_dir = _copy_data(tmp_path)
     data = json.loads((data_dir / "tools.json").read_text(encoding="utf-8"))
-    data["tools"][1]["public_name"] = "bintu_chat"
-    data["tools"][1]["name"] = "bintu_chat"
-    data["tools"][1]["tool_id"] = "bintu_chat"
+    data["tools"][1]["aliases"] = ["assist"]
     _write_json(data_dir, "tools.json", data)
     with pytest.raises(RegistryValidationError, match=r"collides|collision"):
         get_tools(data_dir)

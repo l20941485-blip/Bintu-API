@@ -7,20 +7,20 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.mcp import (
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.mcp import (
     TOOL_ANNOTATIONS,
     TOOL_INPUT_SCHEMA,
     TOOL_NAME,
     TOOL_OUTPUT_SCHEMA,
 )
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.scraper.robots import RobotsDecision
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.scraper.robots import RobotsDecision
+from bintu.settings import Settings
 from main import create_app
 
 _robots_patch = mock.patch(
-    "bintu_api.api.scrape_adapter.robots_decision",
+    "bintu.api.scrape_adapter.robots_decision",
     return_value=RobotsDecision(allowed=True, reason="disabled in tests", checked=False),
 )
 
@@ -120,7 +120,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(len(tools), 3)
         self.assertEqual(
             {tool["name"] for tool in tools},
-            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
+            {TOOL_NAME, "knowledge", "assist"},
         )
         scrape_tool = next(
             tool for tool in tools if tool["name"] == TOOL_NAME
@@ -143,7 +143,7 @@ class McpStreamableTests(unittest.TestCase):
         )
 
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             new=mock.AsyncMock(return_value=(None, cached, "none", False)),
         ):
             response = self.rpc(
@@ -222,7 +222,7 @@ class McpStreamableTests(unittest.TestCase):
 
     def test_tools_call_returns_text_content(self) -> None:
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=b"<main>MCP stream</main>", charset=None),
         ):
             response = self.rpc(
@@ -241,7 +241,7 @@ class McpStreamableTests(unittest.TestCase):
     def test_tools_call_chunk_mode_returns_structured_json(self) -> None:
         long_text = "Sentence one. " * 200
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=f"<main>{long_text}</main>".encode(), charset=None),
         ):
             response = self.rpc(
@@ -268,7 +268,7 @@ class McpStreamableTests(unittest.TestCase):
     def test_tools_call_summarize_mode_truncates_to_budget(self) -> None:
         long_text = "Sentence one. " * 100
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=f"<main>{long_text}</main>".encode(), charset=None),
         ):
             response = self.rpc(
@@ -336,7 +336,7 @@ class McpStreamableTests(unittest.TestCase):
         for mode in (" Scrape ", "CHUNK", "Summarize"):
             with self.subTest(mode=mode):
                 with patch(
-                    "bintu_api.api.scrape_adapter.fetch_html_document",
+                    "bintu.api.scrape_adapter.fetch_html_document",
                     return_value=FetchedHTML(body=b"<main>ok</main>", charset=None),
                 ):
                     response = self.rpc(
@@ -355,7 +355,7 @@ class McpStreamableTests(unittest.TestCase):
         for mode in ("scrape", "chunk", "summarize"):
             with self.subTest(mode=mode):
                 with patch(
-                    "bintu_api.api.scrape_adapter.fetch_html_document",
+                    "bintu.api.scrape_adapter.fetch_html_document",
                     return_value=FetchedHTML(body=b"<main>ok</main>", charset=None),
                 ):
                     response = self.rpc(
@@ -374,6 +374,17 @@ class McpStreamableTests(unittest.TestCase):
 
         error = response.json()["error"]
         self.assertEqual(error["code"], -32602)
+
+    def test_legacy_public_tool_names_are_unknown(self) -> None:
+        for name in ("bintu_scrape_text", "bintu_assistant", "bintu_chat"):
+            with self.subTest(name=name):
+                response = self.rpc(
+                    "tools/call",
+                    {"name": name, "arguments": {}},
+                )
+                error = response.json()["error"]
+                self.assertEqual(error["code"], -32602)
+                self.assertEqual(error["message"], f"Unknown tool: {name}")
 
     def test_tools_call_missing_url_is_invalid_params(self) -> None:
         response = self.rpc("tools/call", {"name": TOOL_NAME, "arguments": {}})
@@ -485,7 +496,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(payload["error"]["data"]["code"], "premium_required")
         self.assertEqual(payload["error"]["data"]["upgrade_url"], "https://mcpize.com")
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=b"<main>gated</main>", charset=None),
         ):
             authorized = client.post("/mcp", json=call_payload, headers={"X-API-Key": "owner-key"})
@@ -520,7 +531,7 @@ class McpStreamableTests(unittest.TestCase):
             "params": {"name": TOOL_NAME, "arguments": {"url": "https://example.com"}},
         }
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=b"<main>bearer ok</main>", charset=None),
         ):
             for token in ("owner-key", "claude-key"):
@@ -628,7 +639,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             {tool["name"] for tool in response.json()["tools"]},
-            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
+            {TOOL_NAME, "knowledge", "assist"},
         )
 
 
@@ -657,7 +668,7 @@ class McpStreamableTests(unittest.TestCase):
             return doc, cached, "none", False
 
         with patch(
-            "bintu_api.mcp.streamable.routes_common_fetch_and_extract",
+            "bintu.mcp.streamable.routes_common_fetch_and_extract",
             new=AsyncMock(side_effect=_fake_fetch),
         ):
             alias_only = self.rpc(
@@ -714,14 +725,14 @@ class McpStreamableTests(unittest.TestCase):
 
         from fastapi import HTTPException
 
-        from bintu_api.mcp import streamable as streamable_module
+        from bintu.mcp import streamable as streamable_module
 
         for exc in (
             streamable_module.mcp_adapter.PayloadTooLarge("too large"),
             TimeoutError("timed out"),
         ):
             with patch(
-                "bintu_api.mcp.streamable.routes_common_fetch_and_extract",
+                "bintu.mcp.streamable.routes_common_fetch_and_extract",
                 new=AsyncMock(side_effect=exc),
             ):
                 resp = self.rpc(
@@ -752,7 +763,7 @@ class McpStreamableTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.mcp.streamable.routes_common_fetch_and_extract",
+                "bintu.mcp.streamable.routes_common_fetch_and_extract",
                 new=AsyncMock(side_effect=_fake_fetch),
             ),
             patch.object(
@@ -802,7 +813,7 @@ class McpScopedApiKeyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             {tool["name"] for tool in response.json()["result"]["tools"]},
-            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
+            {TOOL_NAME, "knowledge", "assist"},
         )
 
     def test_scoped_key_is_accepted_on_legacy_helpers(self) -> None:

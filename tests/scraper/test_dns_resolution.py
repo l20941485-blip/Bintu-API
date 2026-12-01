@@ -2,7 +2,7 @@ import socket
 
 import pytest
 
-from bintu_api.scraper.fetcher import resolve_public_addresses
+from bintu.scraper.fetcher import resolve_public_addresses
 
 
 def test_empty_dns_result_is_upstream_connection_error(monkeypatch):

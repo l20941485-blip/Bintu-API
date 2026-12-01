@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 
-from bintu_api.extraction.summary_cache import (
+from bintu.extraction.summary_cache import (
     EXTRACTIVE_SUMMARY_ALGORITHM_VERSION,
     SummaryCacheValidation,
     log_summary_cache_validation,

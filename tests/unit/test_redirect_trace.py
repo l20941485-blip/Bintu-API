@@ -1,4 +1,4 @@
-from bintu_api.common.fetch import FetchedHTML, RedirectHop
+from bintu.common.fetch import FetchedHTML, RedirectHop
 
 
 def test_redirect_hop_records_url_and_status():

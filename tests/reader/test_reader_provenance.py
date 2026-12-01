@@ -1,9 +1,9 @@
 import hashlib
 from types import SimpleNamespace
 
-from bintu_api.reader.extraction import snapshot_from_document
-from bintu_api.reader.service import DocumentSnapshot, ReaderProvenance
-from bintu_api.reader.store import SnapshotStore
+from bintu.reader.extraction import snapshot_from_document
+from bintu.reader.service import DocumentSnapshot, ReaderProvenance
+from bintu.reader.store import SnapshotStore
 
 
 def _document():

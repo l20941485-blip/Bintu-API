@@ -1,4 +1,4 @@
-from bintu_api.extraction.html_extract import extract_text_result
+from bintu.extraction.html_extract import extract_text_result
 
 HTML = b"""
 <html>

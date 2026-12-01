@@ -95,7 +95,7 @@ Docs: https://bintu-api.onrender.com/docs — Health: https://bintu-api.onrender
 ## MCPize listing pack (paste into MCPize dashboard — Description / Quick Start / Monetize)
 
 Gateway: `https://bintu-web-reader.mcpize.run` (upstream `POST https://bintu-api.onrender.com/mcp`).
-Verified live 2026-10-17: discovery lists `bintu_scrape_text`; `tools/call`
+Verified live 2026-10-17: discovery lists `ingest`; `tools/call`
 `{"url": "https://www.iana.org/domains/reserved", "render_js": false}` →
 `{"content": [{"type": "text", "text": "# IANA-managed Reserved Domains\n..."}], "isError": false}`.
 Cold fetch ~2–6 s, Supabase 24 h cache hit ~300 ms.
@@ -147,7 +147,7 @@ Claude web/Desktop: add a custom connector with URL https://bintu-web-reader.mcp
 
 4. Call the tool:
 
-Tool: bintu_scrape_text
+Tool: ingest
 Arguments: {"url": "https://www.iana.org/domains/reserved", "render_js": false, "mode": "scrape"}
 
 Budgeted RAG variant: {"url": "https://www.iana.org/domains/reserved", "mode": "chunked", "chunk_token_budget": 500} (aliases for mode=chunk, max_tokens=500).

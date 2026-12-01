@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 
 class SettingsFromEnvTests(unittest.TestCase):

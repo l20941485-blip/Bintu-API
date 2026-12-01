@@ -111,7 +111,7 @@ These methods are public discovery/liveness operations:
 - `ping`
 
 `tools/call` requires the scoped `MCP_API_KEY` or master `API_KEY`.
-The advertised tool is `bintu_scrape_text`. Successful calls return the
+The advertised tool is `ingest`. Successful calls return the
 extraction envelope in `structuredContent` and as JSON in
 `content[0].text`. Tool execution errors are returned in-band with
 `isError: true`.

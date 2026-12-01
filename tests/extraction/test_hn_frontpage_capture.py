@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from bintu_api.extraction.html_extract import extract_text_result
+from bintu.extraction.html_extract import extract_text_result
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "hn_frontpage_capture.html"
 

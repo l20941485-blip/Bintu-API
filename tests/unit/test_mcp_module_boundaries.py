@@ -5,8 +5,8 @@ This module owns a focused responsibility within the service and must remain iso
 Important boundaries, invariants, and compatibility notes are documented here so the module stays focused on its owned behavior without drifting into unrelated routing or storage concerns.
 """
 
-from bintu_api import mcp
-from bintu_api.mcp import http_api, protocol, schemas, tools
+from bintu import mcp
+from bintu.mcp import http_api, protocol, schemas, tools
 
 
 def test_http_api_uses_canonical_schemas_and_tool_models():

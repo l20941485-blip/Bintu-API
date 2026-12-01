@@ -8,9 +8,9 @@ from unittest.mock import patch
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from bintu_api.errors.tool_errors import ToolError
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.scraper.fetcher import (
+from bintu.errors.tool_errors import ToolError
+from bintu.mcp import TOOL_NAME
+from bintu.scraper.fetcher import (
     PayloadTooLarge,
     TargetURLRejected,
     TooManyRedirects,
@@ -19,7 +19,7 @@ from bintu_api.scraper.fetcher import (
     UpstreamHTTPError,
     UpstreamRenderError,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -78,7 +78,7 @@ class McpStreamableErrorContractTests(unittest.TestCase):
 
     def test_unsafe_url_is_in_band(self) -> None:
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=TargetURLRejected("private address"),
         ):
             result = self._call({"url": "http://127.0.0.1/"})
@@ -89,7 +89,7 @@ class McpStreamableErrorContractTests(unittest.TestCase):
 
     def test_robots_block_is_in_band(self) -> None:
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=HTTPException(
                 status_code=403,
                 detail={
@@ -106,7 +106,7 @@ class McpStreamableErrorContractTests(unittest.TestCase):
 
     def test_robots_unreachable_is_in_band(self) -> None:
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=HTTPException(
                 status_code=403,
                 detail={
@@ -168,7 +168,7 @@ class McpStreamableErrorContractTests(unittest.TestCase):
         for exception, expected_code in cases:
             with self.subTest(expected_code=expected_code):
                 with patch(
-                    "bintu_api.api.scrape_adapter._fetch_and_extract",
+                    "bintu.api.scrape_adapter._fetch_and_extract",
                     side_effect=exception,
                 ):
                     result = self._call({"url": "https://example.com/page"})
@@ -177,7 +177,7 @@ class McpStreamableErrorContractTests(unittest.TestCase):
 
     def test_upstream_404_is_not_retryable(self) -> None:
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=UpstreamHTTPError(404, "Not Found"),
         ):
             result = self._call({"url": "https://example.com/page"})
@@ -189,7 +189,7 @@ class McpStreamableErrorContractTests(unittest.TestCase):
 
     def test_upstream_503_is_retryable(self) -> None:
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=UpstreamHTTPError(503, "Service Unavailable"),
         ):
             result = self._call({"url": "https://example.com/page"})
@@ -236,7 +236,7 @@ class McpStreamableErrorContractTests(unittest.TestCase):
         for exception, expected_code in cases:
             with self.subTest(expected_code=expected_code):
                 with patch(
-                    "bintu_api.api.scrape_adapter._fetch_and_extract",
+                    "bintu.api.scrape_adapter._fetch_and_extract",
                     side_effect=exception,
                 ):
                     result = self._call({"url": "https://example.com/page"})

@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock, Mock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bintu_api.api.routes.rag import router
-from bintu_api.security.rate_limit import BurstRateLimiter
-from bintu_api.settings import Settings
+from bintu.api.routes.rag import router
+from bintu.security.rate_limit import BurstRateLimiter
+from bintu.settings import Settings
 
 
 class FakeDetailRepository:
@@ -106,15 +106,15 @@ def make_client(detail_repository: FakeDetailRepository, ingestion: FakeIngestio
 
     with (
         patch(
-            "bintu_api.api.routes.rag.SupabaseDocumentDetailRepository",
+            "bintu.api.routes.rag.SupabaseDocumentDetailRepository",
             return_value=detail_repository,
         ),
         patch(
-            "bintu_api.api.routes.rag.SupabaseChunkRepository",
+            "bintu.api.routes.rag.SupabaseChunkRepository",
             return_value=Mock(),
         ),
         patch(
-            "bintu_api.api.routes.rag.RagIngestionService",
+            "bintu.api.routes.rag.RagIngestionService",
             return_value=ingestion,
         ),
     ):
@@ -129,11 +129,11 @@ def test_refreshes_owned_document():
     for client in make_client(detail_repository, ingestion):
         with (
             patch(
-                "bintu_api.api.routes.rag.verify_supabase_user",
+                "bintu.api.routes.rag.verify_supabase_user",
                 return_value="user-1",
             ),
             patch(
-                "bintu_api.api.routes.rag.fetch_and_extract",
+                "bintu.api.routes.rag.fetch_and_extract",
                 new=AsyncMock(
                     return_value=(
                         FakeDocument(),
@@ -144,7 +144,7 @@ def test_refreshes_owned_document():
                 ),
             ),
             patch(
-                "bintu_api.api.routes.rag.split_semantic_chunks",
+                "bintu.api.routes.rag.split_semantic_chunks",
                 return_value=[
                     Mock(
                         chunk_id="chunk-refreshed",
@@ -193,7 +193,7 @@ def test_returns_404_for_document_not_owned_by_user():
 
     for client in make_client(detail_repository, ingestion):
         with patch(
-            "bintu_api.api.routes.rag.verify_supabase_user",
+            "bintu.api.routes.rag.verify_supabase_user",
             return_value="user-1",
         ):
             response = client.post(

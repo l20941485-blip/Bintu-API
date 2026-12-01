@@ -1,7 +1,7 @@
 import json
 
-from bintu_api.api import cli
-from bintu_api.settings import Settings
+from bintu.api import cli
+from bintu.settings import Settings
 
 
 def test_cli_check_config_outputs_summary_without_leaking_secrets(monkeypatch, capsys):

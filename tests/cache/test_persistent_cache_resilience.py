@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from bintu_api.extraction.persistent_cache import (
+from bintu.extraction.persistent_cache import (
     PersistentCacheCircuitBreaker,
     read_persistent_cache,
     write_persistent_cache,
@@ -118,7 +118,7 @@ class PersistentCacheResilienceTests(unittest.IsolatedAsyncioTestCase):
             side_effect=RuntimeError("supabase error: permission denied")
         )
 
-        with self.assertLogs("bintu_api.scrape", level="WARNING") as captured:
+        with self.assertLogs("bintu.scrape", level="WARNING") as captured:
             result = await read_persistent_cache(
                 object(),
                 "https://example.com",
@@ -265,7 +265,7 @@ class PersistentCacheResilienceTests(unittest.IsolatedAsyncioTestCase):
             side_effect=RuntimeError("supabase error: permission denied")
         )
 
-        with self.assertLogs("bintu_api.scrape", level="WARNING") as captured:
+        with self.assertLogs("bintu.scrape", level="WARNING") as captured:
             await write_persistent_cache(
                 object(),
                 "https://example.com",

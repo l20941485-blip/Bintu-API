@@ -1,6 +1,6 @@
 ﻿"""Tests for balanced Markdown code fences during bounded chunking."""
 
-from bintu_api.extraction.context import count_tokens, split_into_chunks
+from bintu.extraction.context import count_tokens, split_into_chunks
 
 
 def test_small_code_fence_stays_atomic():

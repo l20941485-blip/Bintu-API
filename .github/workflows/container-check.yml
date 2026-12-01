@@ -196,12 +196,12 @@ jobs:
               )
               tool = tools[0]
               require(
-                  tool.get("name") == "bintu_scrape_text",
+                  tool.get("name") == "ingest",
                   f"{version}: unexpected tool name",
               )
               assistant_tool = tools[1]
               require(
-                  assistant_tool.get("name") == "bintu_assistant",
+                  assistant_tool.get("name") == "knowledge",
                   f"{version}: unexpected assistant tool name",
               )
               require(
@@ -233,7 +233,7 @@ jobs:
           status, document = rpc(
               "tools/call",
               {
-                  "name": "bintu_scrape_text",
+                  "name": "ingest",
                   "arguments": {"url": "https://example.com/"},
               },
               VERSIONS[0],

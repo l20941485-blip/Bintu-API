@@ -6,8 +6,8 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from bintu_api.mcp.streamable import MAX_MCP_BODY_BYTES
-from bintu_api.settings import Settings
+from bintu.mcp.streamable import MAX_MCP_BODY_BYTES
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -88,7 +88,7 @@ class McpStreamableTransportTests(unittest.TestCase):
         payload = response.json()
         self.assertEqual(
             payload["result"]["tools"][0]["name"],
-            "bintu_scrape_text",
+            "ingest",
         )
 
     def test_ping_is_public(self) -> None:

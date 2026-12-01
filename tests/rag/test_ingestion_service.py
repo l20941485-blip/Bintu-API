@@ -5,13 +5,13 @@ from __future__ import annotations
 import hashlib
 import unittest
 
-from bintu_api.extraction.rag_chunking import split_semantic_chunks
-from bintu_api.rag.ingestion import (
+from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.rag.ingestion import (
     ExtractionIngestionRequest,
     RagIngestionService,
 )
-from bintu_api.rag.models import IngestedRevision
-from bintu_api.rag.repositories import InMemoryChunkRepository
+from bintu.rag.models import IngestedRevision
+from bintu.rag.repositories import InMemoryChunkRepository
 
 
 def sha256(text: str) -> str:

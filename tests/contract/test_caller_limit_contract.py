@@ -1,5 +1,5 @@
-from bintu_api.errors.codes import ERROR_CODES
-from bintu_api.errors.tool_errors import ToolError, retry_policy_for_code
+from bintu.errors.codes import ERROR_CODES
+from bintu.errors.tool_errors import ToolError, retry_policy_for_code
 
 
 def test_caller_rate_limited_is_registered() -> None:

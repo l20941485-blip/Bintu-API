@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from bintu_api.scraper import robots
-from bintu_api.scraper.robots import (
+from bintu.scraper import robots
+from bintu.scraper.robots import (
     RobotsUnreachable,
     clear_robots_cache,
     parse_robots_rules,

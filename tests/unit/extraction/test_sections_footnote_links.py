@@ -1,4 +1,4 @@
-from bintu_api.extraction.context import _retain_referenced_footnotes
+from bintu.extraction.context import _retain_referenced_footnotes
 
 
 def test_selected_footnote_references_retain_links_section():

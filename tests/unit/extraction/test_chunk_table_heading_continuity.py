@@ -1,4 +1,4 @@
-from bintu_api.extraction.context import count_tokens, split_into_chunks
+from bintu.extraction.context import count_tokens, split_into_chunks
 
 
 def test_table_chunk_retains_active_section_heading():

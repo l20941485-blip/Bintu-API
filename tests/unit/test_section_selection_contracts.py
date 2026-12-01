@@ -1,6 +1,6 @@
 """Tests for heading-based section selection in the Bintu extraction pipeline."""
 
-from bintu_api.extraction.sections import SectionSelection, select_sections
+from bintu.extraction.sections import SectionSelection, select_sections
 
 
 def test_section_selection_shape():

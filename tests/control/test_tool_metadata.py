@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from bintu_api.control.errors import UnknownToolError
-from bintu_api.control.registry import (
+from bintu.control.errors import UnknownToolError
+from bintu.control.registry import (
     get_features,
     get_tool_metadata,
     is_tool_callable,
@@ -15,22 +15,13 @@ from bintu_api.control.registry import (
     list_tools,
     resolve_tool_alias,
 )
+from bintu.mcp.assistant import ASSISTANT_TOOL_NAME, CHAT_TOOL_NAME
+from bintu.mcp.schemas import TOOL_NAME
+from bintu.settings import Settings
 from main import create_app
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-TOOLS_JSON = PROJECT_ROOT / "bintu_api" / "control" / "data" / "tools.json"
-
-
-@pytest.mark.parametrize(
-    ("alias", "tool_name"),
-    [
-        ("bintu_chat", "assist"),
-        ("bintu_scrape_text", "ingest"),
-        ("bintu_assistant", "knowledge"),
-    ],
-)
-def test_tool_aliases_resolve(alias: str, tool_name: str) -> None:
-    assert resolve_tool_alias(alias) == tool_name
+TOOLS_JSON = PROJECT_ROOT / "bintu" / "control" / "data" / "tools.json"
 
 
 @pytest.mark.parametrize("tool_name", ["assist", "ingest", "knowledge"])
@@ -54,7 +45,6 @@ def test_unknown_tool_raises_typed_error() -> None:
 
 
 def test_unknown_alias_returns_none() -> None:
-    assert resolve_tool_alias("BINTU_CHAT") is None
     assert resolve_tool_alias("unknown_alias") is None
 
 
@@ -66,28 +56,26 @@ def test_list_tools_returns_all_three_tools() -> None:
     ]
 
 
-def test_list_aliases_returns_three_mappings() -> None:
-    assert list_aliases() == {
-        "bintu_chat": "assist",
-        "bintu_scrape_text": "ingest",
-        "bintu_assistant": "knowledge",
+def test_list_aliases_is_empty() -> None:
+    assert list_aliases() == {}
+
+
+def test_ingest_only_exposes_existing_url_ingestion() -> None:
+    ingest = get_tool_metadata("ingest")
+    assert ingest["enabled"] is True
+    assert ingest["capabilities"] == ["url_ingestion"]
+    assert set(ingest["planned_capabilities"]) == {
+        "document_upload",
+        "batch_ingestion",
     }
 
 
-def test_ingest_is_disabled_and_planned_capabilities_are_metadata_only() -> None:
-    ingest = get_tool_metadata("ingest")
-    assert ingest["enabled"] is False
-    assert "url_ingestion" in ingest["planned_capabilities"]
-    assert "document_upload" in ingest["planned_capabilities"]
-    assert "batch_ingestion" in ingest["planned_capabilities"]
-
-
-def test_mobile_access_and_document_ingestion_remain_disabled() -> None:
+def test_mobile_access_is_reported_enabled_and_new_ingestion_is_planned() -> None:
     features = get_features()
     assert features["ingestion"]["url"]["enabled"] is True
     assert features["ingestion"]["document"]["enabled"] is False
     assert features["ingestion"]["batch"]["enabled"] is False
-    assert features["mobile_access"]["enabled"] is False
+    assert features["mobile_access"]["enabled"] is True
 
 
 def test_exact_source_citations_remain_required() -> None:
@@ -99,21 +87,62 @@ def test_exact_source_citations_remain_required() -> None:
 def test_tools_registry_json_is_valid() -> None:
     data = json.loads(TOOLS_JSON.read_text(encoding="utf-8"))
     assert len(data["tools"]) == 3
+    assert {tool["public_name"] for tool in data["tools"]} == {
+        "ingest",
+        "knowledge",
+        "assist",
+    }
+    assert all(tool["owner"] == "bintu" for tool in data["tools"])
+    assert all(not tool["aliases"] for tool in data["tools"])
+
+
+def test_registry_feature_flags_and_mcp_implementations_agree() -> None:
+    features = get_features()
+    assert features["feature_flags"]["tool.ingest"]["state"] == "enabled"
+    assert features["feature_flags"]["tool.knowledge"]["state"] == "enabled"
+    assert features["feature_flags"]["tool.assist"]["state"] == "enabled"
+    assert TOOL_NAME == "ingest"
+    assert ASSISTANT_TOOL_NAME == "knowledge"
+    assert CHAT_TOOL_NAME == "assist"
+
+
+def test_registry_docs_describe_primary_names_and_capability_limits() -> None:
+    docs = (PROJECT_ROOT / "docs" / "control-plane" / "registry.md").read_text(
+        encoding="utf-8"
+    )
+    assert "`ingest`" in docs
+    assert "`knowledge`" in docs
+    assert "`assist`" in docs
+    assert "`document_upload`" in docs
+    assert "`batch_ingestion`" in docs
+
+
+def test_application_starts_with_renamed_package() -> None:
+    client = TestClient(
+        create_app(
+            Settings(
+                api_key="",
+                rapidapi_proxy_secret="",
+                require_auth=False,
+            )
+        )
+    )
+    assert client.get("/control/health").status_code == 200
 
 
 def test_lifecycle_callable_policy() -> None:
     assert is_tool_callable("assist") is True
-    assert is_tool_callable("ingest") is False
-    assert is_tool_callable("knowledge") is False
+    assert is_tool_callable("ingest") is True
+    assert is_tool_callable("knowledge") is True
     assert is_tool_callable("unknown") is False
 
 
-def test_future_public_names_are_not_mcp_calls() -> None:
+def test_discovery_lists_only_product_tool_names() -> None:
     client = TestClient(create_app())
     response = client.get("/mcp/tools")
     assert response.status_code == 200
     advertised_names = {tool["name"] for tool in response.json()["tools"]}
-    assert not {"assist", "ingest", "knowledge"} & advertised_names
+    assert advertised_names == {"ingest", "knowledge", "assist"}
 
 
 def test_control_health_is_healthy() -> None:
@@ -133,7 +162,7 @@ def test_control_health_is_healthy() -> None:
 
 
 def test_control_health_is_safe_when_registry_is_invalid(monkeypatch: pytest.MonkeyPatch) -> None:
-    import bintu_api.control.health as health_module
+    import bintu.control.health as health_module
 
     def fail_registry(*args: object, **kwargs: object) -> None:
         raise ValueError("sensitive internal detail")

@@ -5,9 +5,9 @@ from __future__ import annotations
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from bintu_api.api.scrape_adapter import _fetch_and_extract
-from bintu_api.extraction.cache_store import CachedMarkdown, get_cached_markdown
-from bintu_api.settings import Settings
+from bintu.api.scrape_adapter import _fetch_and_extract
+from bintu.extraction.cache_store import CachedMarkdown, get_cached_markdown
+from bintu.settings import Settings
 
 
 class PersistentCacheHitTests(unittest.IsolatedAsyncioTestCase):
@@ -36,15 +36,15 @@ class PersistentCacheHitTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.get_cached_markdown",
+                "bintu.api.scrape_adapter.get_cached_markdown",
                 new=AsyncMock(return_value=cached),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=AssertionError("persistent cache hit must not fetch"),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_rendered_html_document",
+                "bintu.api.scrape_adapter.fetch_rendered_html_document",
                 side_effect=AssertionError("persistent cache hit must not render"),
             ),
         ):

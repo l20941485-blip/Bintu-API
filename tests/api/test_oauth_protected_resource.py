@@ -1,9 +1,9 @@
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from bintu_api.api.discovery import router as discovery_router
-from bintu_api.security.auth import verify_supabase_user
-from bintu_api.settings import Settings
+from bintu.api.discovery import router as discovery_router
+from bintu.security.auth import verify_supabase_user
+from bintu.settings import Settings
 
 
 def _build_test_app(settings: Settings) -> FastAPI:

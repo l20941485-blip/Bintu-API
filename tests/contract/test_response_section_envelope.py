@@ -1,7 +1,7 @@
 ﻿"""Contract tests for selected_sections response-envelope behavior."""
 
-from bintu_api.extraction.context import ContextResult
-from bintu_api.extraction.response import build_mcp_envelope, build_rest_response
+from bintu.extraction.context import ContextResult
+from bintu.extraction.response import build_mcp_envelope, build_rest_response
 
 
 def make_context(selected_sections=None):

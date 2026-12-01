@@ -1,82 +1,60 @@
-# Registries
+# Control Plane registries
 
-JSON registries are stored in `bintu_api/control/data/` and are validated when
-loaded through `bintu_api.control.registry`.
+The JSON registries under `bintu/control/data/` are the source of truth for
+Bintu tool metadata. They are validated by `bintu.control.registry` and loaded
+without changing MCP routing or implementation behavior.
 
-## Registry schema
+## Tool contracts
 
-`tools.json` starts with `schema_version: "1.0.0"` and a `tools` array. Every
-tool entry requires:
+`tools.json` uses schema version `1.0.0`. Each tool records its stable ID and
+public name, aliases, semantic version, contract version, lifecycle and
+availability, owner, capabilities, input/output schema references,
+authentication and audit requirements, permissions, error codes, feature flag,
+and deprecation policy.
 
-- `tool_id`, `public_name`, `name`, `title`, `description`, and `owner`
-- `aliases`
-- `version` and `contract_version` as semantic versions
-- `status`, `availability`, `advertised`, and `call_authorized`
-- `enabled`, `requires_auth`, `audit`, and `feature_flag`
-- `capabilities`
-- `input_schema_ref` and `output_schema_ref`
-- `required_permissions`, `error_codes`, and `documentation_path`
-- `deprecation`
+The active public contracts are:
 
-Tool IDs, public names, and aliases are case-sensitive identifiers. Tool IDs
-and public names must be unique. Aliases must be unique and cannot collide with
-public names or other aliases.
+| Public name | Implementation | Capability | Contract |
+| --- | --- | --- | --- |
+| `ingest` | Existing single-URL extraction | `url_ingestion` | `1.0.0` |
+| `knowledge` | Existing knowledge assistant | `knowledge_assistance` | `1.0.0` |
+| `assist` | Existing conversational assistant | `conversational_assistance` | `1.0.0` |
+
+Each public name is primary. `aliases` is an empty array for every current
+tool; no historical tool names are registered or accepted.
+
+Ingestion is limited to the existing public URL extraction. `document_upload`
+and `batch_ingestion` are explicitly planned capabilities and are not callable.
 
 ## Lifecycle and availability
 
-Lifecycle states are `enabled`, `planned`, `disabled`, and `deprecated`.
+Supported lifecycle states are `enabled`, `planned`, `disabled`, and
+`deprecated`.
 
-- `enabled`: callable and advertised.
-- `planned`: metadata or roadmap only, never callable.
-- `disabled`: never callable and not advertised.
-- `deprecated`: callable only when explicitly configured; replacement guidance
-  is required.
+- `enabled` tools are available, advertised, authorized, and have an enabled
+  feature flag.
+- `planned` tools are metadata only and cannot be advertised or called.
+- `disabled` tools are not advertised or callable.
+- `deprecated` tools require a replacement ID and guidance. Callability must
+  also be explicitly configured.
 
-Availability, advertisement, call authorization, and feature flags are separate
-controls. A tool remains non-callable unless every applicable control permits
-it. The registry does not activate existing MCP names.
+Availability, advertisement, authorization, and feature-flag state are
+validated independently. A lifecycle or feature flag does not bypass existing
+authentication, rate limits, URL validation, robots policy, or other security
+checks.
 
-## Stable contracts
+## Versioning and safe changes
 
-The public contract versions are:
+Tool `version` and `contract_version` use semantic versioning. Change the
+contract version when the public input/output contract changes; do not silently
+repurpose a version. Keep schema references pointed at actual implementation
+schemas.
 
-- `assist` -> `bintu_chat`, contract `1.0.0`
-- `ingest` -> `bintu_scrape_text`, contract `1.0.0`
-- `knowledge` -> `bintu_assistant`, contract `1.0.0`
+To add a tool, add a fully specified entry, validate identifiers, capabilities,
+schemas, permissions, feature flags, and error codes, and add focused tests
+before enabling advertisement or calls. Do not register an alias to another
+tool's public name.
 
-Aliases are metadata only. Contract schema references identify the existing
-MCP definitions and outputs; they do not create or rename MCP tools.
-
-## Tool metadata
-
-The tools registry defines future public tool names and their metadata-only
-aliases:
-
-- `assist` maps to the existing `bintu_chat` MCP tool.
-- `ingest` maps to the existing `bintu_scrape_text` MCP tool.
-- `knowledge` maps to the existing `bintu_assistant` MCP tool.
-
-These aliases are metadata only. They do not rename, register, activate, or
-redirect MCP tools. Existing MCP endpoints, protocol behavior, routes, and
-streamable transport remain unchanged.
-
-`ingest` is disabled. URL ingestion, document upload, and batch ingestion are
-recorded as planned capabilities only. Document upload and batch ingestion are
-disabled and not implemented. URL ingestion remains enabled in the feature
-registry. Mobile access and new MCP endpoints are not introduced. Knowledge
-metadata remains disabled while exact-source citation requirements stay active.
-
-## Adding tool metadata safely
-
-Add a tool entry to `bintu_api/control/data/tools.json` with `name`, `title`,
-`description`, `status`, `aliases`, `enabled`, `planned_capabilities`,
-`required_permissions`, `error_codes`, and `documentation_path`. Keep names
-case-sensitive and aliases exact. Preserve an alias as metadata only unless an
-explicit, separate activation change is approved.
-
-Validate changes with `python -m bintu_api.control.init` and
-`pytest tests/control -q`. Do not encode implementation or MCP route activation
-inside the registry.
-
-Policy role entries currently contain no permission assignments. This registry
-defines names and validates assignments if they are added later.
+To deprecate a tool, set its lifecycle to `deprecated`, provide a replacement
+tool ID and human-safe message, and explicitly configure availability and
+callability if it must remain callable.

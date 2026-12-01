@@ -6,7 +6,7 @@ import gzip
 import unittest
 from unittest.mock import MagicMock
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     PayloadTooLarge,
     UnsupportedContentEncoding,
     UnsupportedMediaType,

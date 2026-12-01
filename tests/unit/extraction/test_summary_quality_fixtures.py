@@ -1,7 +1,7 @@
 import pytest
 
-from bintu_api.extraction.summarizer import build_extractive_summary
-from bintu_api.extraction.summary_quality import evaluate_extractive_summary
+from bintu.extraction.summarizer import build_extractive_summary
+from bintu.extraction.summary_quality import evaluate_extractive_summary
 
 ENGLISH_MARKDOWN = """# Guide
 

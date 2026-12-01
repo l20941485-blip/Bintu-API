@@ -2,7 +2,7 @@
 
 import hashlib
 
-from bintu_api.extraction.context import attach_chunk_provenance
+from bintu.extraction.context import attach_chunk_provenance
 
 PROVENANCE = {
     "source_url": "https://example.com/source",

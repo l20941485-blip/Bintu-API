@@ -12,15 +12,15 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.scraper.robots import RobotsDecision
-from bintu_api.settings import Settings
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.mcp import TOOL_NAME
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.scraper.robots import RobotsDecision
+from bintu.settings import Settings
 from main import create_app
 
 _robots_patch = mock.patch(
-    "bintu_api.api.scrape_adapter.robots_decision",
+    "bintu.api.scrape_adapter.robots_decision",
     return_value=RobotsDecision(allowed=True, reason="disabled in tests", checked=False),
 )
 
@@ -78,7 +78,7 @@ class CrossSurfaceContractTests(unittest.TestCase):
     def _rest_response(self, url: str) -> dict:
         self._reset_caches()
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=HTML, charset=None),
         ):
             response = self.client.get(
@@ -94,7 +94,7 @@ class CrossSurfaceContractTests(unittest.TestCase):
     def _legacy_mcp_envelope(self, url: str) -> dict:
         self._reset_caches()
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=HTML, charset=None),
         ):
             response = self.client.post(
@@ -113,7 +113,7 @@ class CrossSurfaceContractTests(unittest.TestCase):
     def _streamable_mcp_envelope(self, url: str) -> dict:
         self._reset_caches()
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=HTML, charset=None),
         ):
             response = self.client.post(
@@ -249,10 +249,10 @@ class CrossSurfaceContractTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.get_cached_markdown",
+                "bintu.api.scrape_adapter.get_cached_markdown",
                 new=AsyncMock(return_value=cached),
             ),
-            patch("bintu_api.api.scrape_adapter.fetch_html_document") as fetch,
+            patch("bintu.api.scrape_adapter.fetch_html_document") as fetch,
         ):
             response = self.client.post(
                 "/mcp",
@@ -303,7 +303,7 @@ class CrossSurfaceContractTests(unittest.TestCase):
         )
 
         with patch(
-            "bintu_api.api.scrape_adapter.get_cached_markdown",
+            "bintu.api.scrape_adapter.get_cached_markdown",
             new=AsyncMock(return_value=cached),
         ):
             response = self.client.post(

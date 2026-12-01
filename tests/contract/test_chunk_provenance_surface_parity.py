@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_NAME
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.settings import Settings
 from main import create_app
 
 URL = "https://example.com/chunk-parity"
@@ -50,7 +50,7 @@ SHARED_SEMANTIC_CHUNK_FIELDS = (
 class ChunkProvenanceSurfaceParityTests(unittest.TestCase):
     def setUp(self) -> None:
         robots_patcher = patch(
-            "bintu_api.api.scrape_adapter._enforce_robots",
+            "bintu.api.scrape_adapter._enforce_robots",
             new=unittest.mock.AsyncMock(return_value=None),
         )
         robots_patcher.start()
@@ -62,7 +62,7 @@ class ChunkProvenanceSurfaceParityTests(unittest.TestCase):
             charset="utf-8",
         )
         self._patch_fetch = patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=self.document,
         )
 

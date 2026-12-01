@@ -47,7 +47,7 @@ Configure secrets in the deployment environment, never in committed files.
 | `CONTACT_EMAIL` | Real operator contact for the crawler User-Agent. |
 | `BOT_INFO_URL` | Real public crawler information URL. |
 
-Use `.env.example` and `bintu_api/settings.py` for supported configuration.
+Use `.env.example` and `bintu/settings.py` for supported configuration.
 Do not assume that copying `.env.example` automatically loads environment
 variables into the running process.
 

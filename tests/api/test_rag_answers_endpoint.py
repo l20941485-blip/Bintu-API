@@ -8,9 +8,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bintu_api.api.routes.rag import router
-from bintu_api.security.rate_limit import BurstRateLimiter
-from bintu_api.settings import Settings
+from bintu.api.routes.rag import router
+from bintu.security.rate_limit import BurstRateLimiter
+from bintu.settings import Settings
 
 API_KEY = "rag-route-test-key"
 AUTH = {"X-API-Key": API_KEY}
@@ -170,7 +170,7 @@ def mobile_client():
 
 
 @patch(
-    "bintu_api.api.routes.rag.verify_supabase_user",
+    "bintu.api.routes.rag.verify_supabase_user",
     return_value="user-1",
 )
 def test_mobile_answer_uses_authenticated_owner_identity(
@@ -245,11 +245,11 @@ def ingestion_client():
 
 
 @patch(
-    "bintu_api.api.routes.rag.verify_supabase_user",
+    "bintu.api.routes.rag.verify_supabase_user",
     return_value="user-1",
 )
 @patch(
-    "bintu_api.api.routes.rag.fetch_and_extract",
+    "bintu.api.routes.rag.fetch_and_extract",
     new_callable=AsyncMock,
 )
 def test_mobile_ingest_persists_owner_knowledge(

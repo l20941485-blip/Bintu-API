@@ -8,8 +8,8 @@ from unittest.mock import Mock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bintu_api.api.routes import rag as rag_routes
-from bintu_api.rag.retrieval import RetrievedChunk
+from bintu.api.routes import rag as rag_routes
+from bintu.rag.retrieval import RetrievedChunk
 
 
 class FakeDocsRetrievalRepository:

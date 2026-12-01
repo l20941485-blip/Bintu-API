@@ -7,8 +7,8 @@ Important boundaries, invariants, and compatibility notes are documented here so
 
 import pytest
 
-from bintu_api.extraction.context import TOKEN_METHOD, count_tokens
-from bintu_api.reader.service import (
+from bintu.extraction.context import TOKEN_METHOD, count_tokens
+from bintu.reader.service import (
     DEFAULT_MAX_DOCUMENT_CHARACTERS,
     DocumentSnapshot,
     read_page,

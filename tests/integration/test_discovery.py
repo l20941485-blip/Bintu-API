@@ -6,7 +6,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -38,7 +38,7 @@ class DiscoveryTests(unittest.TestCase):
             "1 MiB",
             "6,000",
             "HTML/XHTML",
-            "bintu_scrape_text",
+            "ingest",
             "cache=false",
             "skip_cache=true",
         ):

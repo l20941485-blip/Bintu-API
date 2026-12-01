@@ -1,5 +1,5 @@
-from bintu_api.rag.answer import RagAnswerService
-from bintu_api.rag.retrieval import RagRetrievalService, RetrievedChunk
+from bintu.rag.answer import RagAnswerService
+from bintu.rag.retrieval import RagRetrievalService, RetrievedChunk
 
 
 def _chunk(

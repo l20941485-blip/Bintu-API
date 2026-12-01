@@ -6,8 +6,8 @@ import hashlib
 import unittest
 from unittest.mock import MagicMock
 
-from bintu_api.security.auth import mcp_rate_limit_identity
-from bintu_api.settings import Settings
+from bintu.security.auth import mcp_rate_limit_identity
+from bintu.settings import Settings
 
 
 class McpIdentityIsolationTests(unittest.TestCase):

@@ -1,5 +1,5 @@
-from bintu_api.extraction.summarizer import build_extractive_summary
-from bintu_api.extraction.summary_quality import evaluate_extractive_summary
+from bintu.extraction.summarizer import build_extractive_summary
+from bintu.extraction.summary_quality import evaluate_extractive_summary
 
 
 def test_quality_report_measures_faithful_diverse_summary():

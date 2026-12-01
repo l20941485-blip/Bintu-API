@@ -8,9 +8,9 @@ Important boundaries, invariants, and compatibility notes are documented here so
 import unittest
 from unittest import mock
 
-from bintu_api.scraper import robots
-from bintu_api.scraper.fetcher import TargetURLRejected
-from bintu_api.settings import Settings
+from bintu.scraper import robots
+from bintu.scraper.fetcher import TargetURLRejected
+from bintu.settings import Settings
 
 
 class RobotsDecisionTests(unittest.TestCase):

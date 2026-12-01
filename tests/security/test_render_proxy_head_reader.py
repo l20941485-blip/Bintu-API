@@ -5,8 +5,8 @@ from __future__ import annotations
 import unittest
 from unittest.mock import patch
 
-from bintu_api.render.proxy import read_connect_request_head
-from bintu_api.render.proxy_protocol import (
+from bintu.render.proxy import read_connect_request_head
+from bintu.render.proxy_protocol import (
     MAX_CONNECT_HEAD_BYTES,
     ConnectTarget,
     ProxyRequestRejected,
@@ -43,7 +43,7 @@ class FakeSocket:
 class ConnectHeadReaderTests(unittest.TestCase):
     def read(self, client, *, timeout_seconds=5.0):
         with patch(
-            "bintu_api.render.proxy.time.monotonic",
+            "bintu.render.proxy.time.monotonic",
             return_value=100.0,
         ):
             return read_connect_request_head(
@@ -169,7 +169,7 @@ class ConnectHeadReaderTests(unittest.TestCase):
         client.max_chunk = 1
         with (
             patch(
-                "bintu_api.render.proxy.time.monotonic",
+                "bintu.render.proxy.time.monotonic",
                 side_effect=[100.0, 100.0, 101.0, 102.0, 105.0],
             ),
             self.assertRaisesRegex(
@@ -185,7 +185,7 @@ class ConnectHeadReaderTests(unittest.TestCase):
         client = FakeSocket(HEAD, timeout=9.0)
         with (
             patch(
-                "bintu_api.render.proxy.time.monotonic",
+                "bintu.render.proxy.time.monotonic",
                 side_effect=[100.0, 105.0],
             ),
             self.assertRaises(ProxyRequestRejected),

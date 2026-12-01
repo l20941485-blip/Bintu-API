@@ -5,12 +5,12 @@ from __future__ import annotations
 import unittest
 from types import SimpleNamespace
 
-from bintu_api.extraction.rag_chunking import SemanticChunk
-from bintu_api.rag.answer import RagAnswerService
-from bintu_api.rag.ingestion import RagIngestionService
-from bintu_api.rag.ingestion_workflow import ingest_url_to_knowledge_core
-from bintu_api.rag.models import Document, DocumentRevision, IngestedRevision, RagChunk
-from bintu_api.rag.retrieval import RagRetrievalService, RetrievedChunk
+from bintu.extraction.rag_chunking import SemanticChunk
+from bintu.rag.answer import RagAnswerService
+from bintu.rag.ingestion import RagIngestionService
+from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
+from bintu.rag.models import Document, DocumentRevision, IngestedRevision, RagChunk
+from bintu.rag.retrieval import RagRetrievalService, RetrievedChunk
 
 
 class _FakeRateLimiter:

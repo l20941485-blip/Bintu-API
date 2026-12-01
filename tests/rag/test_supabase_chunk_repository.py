@@ -6,9 +6,9 @@ import hashlib
 import unittest
 from unittest.mock import AsyncMock, Mock
 
-from bintu_api.extraction.rag_chunking import make_chunk_id
-from bintu_api.rag.models import Document, DocumentRevision, RagChunk
-from bintu_api.rag.supabase import SupabaseChunkRepository
+from bintu.extraction.rag_chunking import make_chunk_id
+from bintu.rag.models import Document, DocumentRevision, RagChunk
+from bintu.rag.supabase import SupabaseChunkRepository
 
 
 def sha256(text: str) -> str:

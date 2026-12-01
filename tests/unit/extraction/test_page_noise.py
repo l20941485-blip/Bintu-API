@@ -1,7 +1,7 @@
 ﻿"""Tests for page_noise.py.
 
 `extract()` is a TRIMMED copy of the relevant stages of
-bintu_api.scraper.extract_text_result (title/heading comparison, anchor
+bintu.scraper.extract_text_result (title/heading comparison, anchor
 flattening, heading and block boundaries). patched=False reproduces today's
 output; patched=True applies the three integration edits.
 """
@@ -12,7 +12,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from bs4 import BeautifulSoup
 from bs4.element import NavigableString
 
-from bintu_api.extraction.cleaner import same_document, should_drop_title, strip_permalinks
+from bintu.extraction.cleaner import same_document, should_drop_title, strip_permalinks
 
 BLOCK_TAGS = {
     "address",
@@ -193,7 +193,7 @@ def test_same_document_rules():
 
 
 def _real_extract(html):
-    from bintu_api.extraction.html_extract import extract_text_result
+    from bintu.extraction.html_extract import extract_text_result
 
     return extract_text_result(
         html.encode("utf-8"),

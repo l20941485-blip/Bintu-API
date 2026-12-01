@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.settings import Settings
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.settings import Settings
 from main import create_app
 
 CACHED_MARKDOWN = (
@@ -45,7 +45,7 @@ class PersistentCacheFidelityTests(unittest.TestCase):
 
     def test_persistent_cache_hit_preserves_newlines(self) -> None:
         with patch(
-            "bintu_api.api.scrape_adapter.get_cached_markdown",
+            "bintu.api.scrape_adapter.get_cached_markdown",
             new=AsyncMock(return_value=_cached_row()),
         ):
             response = self.client.get(
@@ -64,10 +64,10 @@ class PersistentCacheFidelityTests(unittest.TestCase):
     def test_persistent_cache_hit_does_not_reextract_markdown(self) -> None:
         with (
             patch(
-                "bintu_api.api.scrape_adapter.get_cached_markdown",
+                "bintu.api.scrape_adapter.get_cached_markdown",
                 new=AsyncMock(return_value=_cached_row()),
             ),
-            patch("bintu_api.api.scrape_adapter.extract_text_result") as extract,
+            patch("bintu.api.scrape_adapter.extract_text_result") as extract,
         ):
             response = self.client.get(
                 "/api/v1/scrape/text",

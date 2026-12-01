@@ -3,12 +3,12 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
-from bintu_api.extraction.rag_chunking import SemanticChunk
-from bintu_api.rag.ingestion import (
+from bintu.extraction.rag_chunking import SemanticChunk
+from bintu.rag.ingestion import (
     ExtractionIngestionRequest,
     RagIngestionService,
 )
-from bintu_api.rag.models import (
+from bintu.rag.models import (
     Document,
     DocumentRevision,
     IngestedRevision,

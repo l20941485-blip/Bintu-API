@@ -3,9 +3,9 @@
 import unittest
 from unittest.mock import MagicMock
 
-from bintu_api.extraction.cache import build_cache_economics
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.extraction.context import extract_context
+from bintu.extraction.cache import build_cache_economics
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.extraction.context import extract_context
 
 TITLE = "Example Page"
 TIMESTAMP = "2026-11-18T12:25:31.036811+00:00"

@@ -4,9 +4,9 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from bintu_api.api import scrape_adapter as routes
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.settings import Settings
+from bintu.api import scrape_adapter as routes
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.settings import Settings
 
 URL = "https://example.com/cache-budget-test"
 HTML = (

@@ -7,9 +7,9 @@ import unittest
 from dataclasses import replace
 from unittest.mock import MagicMock, patch
 
-from bintu_api.render.proxy import open_validated_socket
-from bintu_api.scraper.fetcher import TargetURLRejected
-from bintu_api.settings import Settings
+from bintu.render.proxy import open_validated_socket
+from bintu.scraper.fetcher import TargetURLRejected
+from bintu.settings import Settings
 
 
 class RenderProxyConnectionTests(unittest.TestCase):
@@ -17,7 +17,7 @@ class RenderProxyConnectionTests(unittest.TestCase):
         self.settings = Settings(api_key="", rapidapi_proxy_secret="")
 
     def test_invalid_scheme_does_not_create_socket(self) -> None:
-        with patch("bintu_api.render.proxy.socket.socket") as factory, self.assertRaises(TargetURLRejected):
+        with patch("bintu.render.proxy.socket.socket") as factory, self.assertRaises(TargetURLRejected):
             open_validated_socket("file:///etc/passwd", self.settings)
 
         factory.assert_not_called()
@@ -25,10 +25,10 @@ class RenderProxyConnectionTests(unittest.TestCase):
     def test_rejected_dns_does_not_create_socket(self) -> None:
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 side_effect=TargetURLRejected("Non-public destination"),
             ),
-            patch("bintu_api.render.proxy.socket.socket") as factory,
+            patch("bintu.render.proxy.socket.socket") as factory,
             self.assertRaises(TargetURLRejected),
         ):
             open_validated_socket(
@@ -43,11 +43,11 @@ class RenderProxyConnectionTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=("93.184.216.34",),
             ) as resolve,
             patch(
-                "bintu_api.render.proxy.socket.socket",
+                "bintu.render.proxy.socket.socket",
                 return_value=candidate,
             ) as factory,
         ):
@@ -68,11 +68,11 @@ class RenderProxyConnectionTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=("2606:4700::1111",),
             ),
             patch(
-                "bintu_api.render.proxy.socket.socket",
+                "bintu.render.proxy.socket.socket",
                 return_value=candidate,
             ) as factory,
         ):
@@ -92,11 +92,11 @@ class RenderProxyConnectionTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=("93.184.216.34", "1.1.1.1"),
             ) as resolve,
             patch(
-                "bintu_api.render.proxy.socket.socket",
+                "bintu.render.proxy.socket.socket",
                 side_effect=[first, second],
             ),
         ):
@@ -117,11 +117,11 @@ class RenderProxyConnectionTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=("93.184.216.34",),
             ),
             patch(
-                "bintu_api.render.proxy.socket.socket",
+                "bintu.render.proxy.socket.socket",
                 return_value=candidate,
             ),
             self.assertRaises(OSError),
@@ -142,8 +142,8 @@ class RenderProxyConnectionTests(unittest.TestCase):
                 )
 
                 with (
-                    patch("bintu_api.scraper.fetcher.resolve_public_addresses") as resolve,
-                    patch("bintu_api.render.proxy.socket.socket") as factory,
+                    patch("bintu.scraper.fetcher.resolve_public_addresses") as resolve,
+                    patch("bintu.render.proxy.socket.socket") as factory,
                 ):
                     with self.assertRaises(ValueError):
                         open_validated_socket(
@@ -161,11 +161,11 @@ class RenderProxyConnectionTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=("93.184.216.34",),
             ),
             patch(
-                "bintu_api.render.proxy.socket.socket",
+                "bintu.render.proxy.socket.socket",
                 return_value=candidate,
             ),
             self.assertRaises(RuntimeError) as raised,
@@ -196,11 +196,11 @@ class RenderProxyConnectionTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 return_value=("93.184.216.34", "1.1.1.1"),
             ),
             patch(
-                "bintu_api.render.proxy.socket.socket",
+                "bintu.render.proxy.socket.socket",
                 side_effect=make_socket,
             ),
         ):

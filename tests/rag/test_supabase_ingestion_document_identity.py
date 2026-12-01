@@ -6,16 +6,16 @@ import unittest
 import uuid
 from typing import Any
 
-from bintu_api.extraction.rag_chunking import split_semantic_chunks
-from bintu_api.rag.ingestion import (
+from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.rag.ingestion import (
     ExtractionIngestionRequest,
     RagIngestionService,
 )
-from bintu_api.rag.supabase import (
+from bintu.rag.supabase import (
     SupabaseChunkRepository,
     SupabaseDocumentDetailRepository,
 )
-from bintu_api.rag.supabase_retrieval import SupabaseRetrievalRepository
+from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 
 
 class _FakeRpc:

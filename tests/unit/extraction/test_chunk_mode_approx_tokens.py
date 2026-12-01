@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from bintu_api.extraction.context import count_tokens, extract_context
-from bintu_api.settings import Settings
+from bintu.extraction.context import count_tokens, extract_context
+from bintu.settings import Settings
 
 
 def _dummy_request() -> MagicMock:

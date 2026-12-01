@@ -5,8 +5,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from bintu_api.api import scrape_adapter as routes
-from bintu_api.extraction.memory_cache import MemoryCacheEntry
+from bintu.api import scrape_adapter as routes
+from bintu.extraction.memory_cache import MemoryCacheEntry
 from tests.cache.test_cache_bypass import (
     URL,
     FakeCache,

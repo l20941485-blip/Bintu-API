@@ -7,8 +7,8 @@ Important boundaries, invariants, and compatibility notes are documented here so
 
 import pytest
 
-from bintu_api.reader.service import DocumentSnapshot
-from bintu_api.reader.store import SnapshotStore, SnapshotUnavailable
+from bintu.reader.service import DocumentSnapshot
+from bintu.reader.store import SnapshotStore, SnapshotUnavailable
 
 
 class Clock:

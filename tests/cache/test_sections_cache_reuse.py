@@ -13,8 +13,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from bintu_api.extraction.cache_policy import compute_cache_key
-from bintu_api.settings import Settings
+from bintu.extraction.cache_policy import compute_cache_key
+from bintu.settings import Settings
 
 URL = "https://example.com/page"
 HTML = b"<html><body><article><p>Hello world</p></article></body></html>"
@@ -61,7 +61,7 @@ def cache_key():
 
 
 def run(request, skip_cache=False, sections=None):
-    from bintu_api.api.routes.extract import _scrape_text as scrape_text
+    from bintu.api.routes.extract import _scrape_text as scrape_text
     return asyncio.run(
         scrape_text(
             request,
@@ -82,19 +82,19 @@ class SectionsCacheReuseTests(unittest.TestCase):
     def patches(self):
         return (
             mock.patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 return_value=fake_document(),
             ),
             mock.patch(
-                "bintu_api.api.scrape_adapter.get_cached_markdown",
+                "bintu.api.scrape_adapter.get_cached_markdown",
                 new=mock.AsyncMock(return_value=None),
             ),
             mock.patch(
-                "bintu_api.api.scrape_adapter.upsert_cached_markdown",
+                "bintu.api.scrape_adapter.upsert_cached_markdown",
                 new=mock.AsyncMock(),
             ),
             mock.patch(
-                "bintu_api.security.auth.has_valid_proxy_secret",
+                "bintu.security.auth.has_valid_proxy_secret",
                 return_value=False,
             ),
         )

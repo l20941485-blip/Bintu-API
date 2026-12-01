@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from bintu_api.control.cli import initialize
-from bintu_api.control.config import INITIAL_FILES
-from bintu_api.control.errors import RegistryValidationError
+from bintu.control.cli import initialize
+from bintu.control.config import INITIAL_FILES
+from bintu.control.errors import RegistryValidationError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,7 +17,7 @@ def test_init_creates_expected_directories_and_files(tmp_path: Path) -> None:
     initialize(tmp_path, template_root=PROJECT_ROOT)
 
     assert all((tmp_path / relative).is_file() for relative in INITIAL_FILES)
-    assert (tmp_path / "bintu_api" / "control" / "data").is_dir()
+    assert (tmp_path / "bintu" / "control" / "data").is_dir()
     assert (tmp_path / "tests" / "control").is_dir()
     assert (tmp_path / "docs" / "control-plane").is_dir()
 
@@ -76,7 +76,7 @@ def test_malformed_registry_json_is_rejected_before_writing(
         template = templates / relative
         template.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(PROJECT_ROOT / relative, template)
-    malformed = templates / "bintu_api" / "control" / "data" / "tools.json"
+    malformed = templates / "bintu" / "control" / "data" / "tools.json"
     malformed.write_text("{", encoding="utf-8")
 
     with pytest.raises(RegistryValidationError, match="invalid JSON"):
@@ -90,7 +90,7 @@ def test_malformed_registry_json_is_rejected_before_writing(
 
 def test_force_replaces_existing_registry_data(tmp_path: Path) -> None:
     initialize(tmp_path, template_root=PROJECT_ROOT)
-    destination = tmp_path / "bintu_api" / "control" / "data" / "tools.json"
+    destination = tmp_path / "bintu" / "control" / "data" / "tools.json"
     destination.write_text(json.dumps({"tools": []}), encoding="utf-8")
 
     initialize(tmp_path, template_root=PROJECT_ROOT, force=True)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from bintu_api.rag.retrieval import RagRetrievalService, RetrievedChunk
+from bintu.rag.retrieval import RagRetrievalService, RetrievedChunk
 
 
 class RagRetrievalServiceTests(unittest.IsolatedAsyncioTestCase):

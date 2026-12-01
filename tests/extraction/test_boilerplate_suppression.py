@@ -3,10 +3,10 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cleaner import suppress_boilerplate_lines
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.scraper.robots import RobotsDecision
-from bintu_api.settings import Settings
+from bintu.extraction.cleaner import suppress_boilerplate_lines
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.scraper.robots import RobotsDecision
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -88,7 +88,7 @@ def test_does_not_remove_lines_below_threshold():
 class RestBoilerplateSuppressionTests(unittest.TestCase):
     def setUp(self) -> None:
         robots_patcher = patch(
-            "bintu_api.api.scrape_adapter.robots_decision",
+            "bintu.api.scrape_adapter.robots_decision",
             return_value=RobotsDecision(
                 allowed=True,
                 reason="disabled in tests",
@@ -107,7 +107,7 @@ class RestBoilerplateSuppressionTests(unittest.TestCase):
 
     def _scrape(self, html: bytes, url: str):
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=html, charset=None),
         ):
             return self.client.get("/api/v1/scrape/text", params={"url": url})

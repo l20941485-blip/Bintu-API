@@ -7,9 +7,9 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from bintu_api.metering.identity import _hash, resolve_metering_identity
-from bintu_api.middleware.usage import UsageMeteringMiddleware
-from bintu_api.settings import Settings
+from bintu.metering.identity import _hash, resolve_metering_identity
+from bintu.middleware.usage import UsageMeteringMiddleware
+from bintu.settings import Settings
 
 
 class MeteringResilienceTests(unittest.TestCase):
@@ -48,7 +48,7 @@ class MeteringResilienceTests(unittest.TestCase):
             side_effect=RuntimeError("supabase unavailable")
         )
 
-        with self.assertLogs("bintu_api.usage", level="WARNING") as logs:
+        with self.assertLogs("bintu.usage", level="WARNING") as logs:
             response = client.post(
                 "/mcp",
                 headers={"Authorization": "Bearer mcpize-secret"},
@@ -90,7 +90,7 @@ class MeteringResilienceTests(unittest.TestCase):
         }
 
         with patch(
-            "bintu_api.metering.identity.has_valid_proxy_secret",
+            "bintu.metering.identity.has_valid_proxy_secret",
             return_value=True,
         ):
             identity, gateway = resolve_metering_identity(request, settings)

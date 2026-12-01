@@ -6,13 +6,13 @@ from unittest.mock import patch
 
 import pytest
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     TargetURLRejected,
     _embedded_ipv4,
     _parse_target,
     resolve_public_addresses,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 CASES = (
     "::ffff:169.254.169.254",
@@ -30,7 +30,7 @@ def test_embedded_metadata_ipv4_is_extracted_correctly(address):
 def test_embedded_metadata_literal_is_rejected_without_dns(address):
     settings = Settings(api_key="", rapidapi_proxy_secret="")
 
-    with patch("bintu_api.scraper.fetcher.socket.getaddrinfo") as lookup, pytest.raises(TargetURLRejected):
+    with patch("bintu.scraper.fetcher.socket.getaddrinfo") as lookup, pytest.raises(TargetURLRejected):
         _parse_target(f"http://[{address}]/", settings)
 
     lookup.assert_not_called()
@@ -48,7 +48,7 @@ def test_dns_answer_with_embedded_metadata_is_rejected(address):
 
     with (
         patch(
-            "bintu_api.scraper.fetcher.socket.getaddrinfo",
+            "bintu.scraper.fetcher.socket.getaddrinfo",
             return_value=[answer],
         ),
         pytest.raises(TargetURLRejected),
@@ -77,7 +77,7 @@ def test_public_answer_does_not_hide_embedded_metadata(address):
 
     with (
         patch(
-            "bintu_api.scraper.fetcher.socket.getaddrinfo",
+            "bintu.scraper.fetcher.socket.getaddrinfo",
             return_value=answers,
         ),
         pytest.raises(TargetURLRejected),

@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.0.0",
+  "tools": [
+    {
+      "name": "assist",
+      "tool_id": "assist",
+      "public_name": "assist",
+      "title": "Bintu Assist",
+      "description": "Conversational assistance using Bintu's existing chat implementation.",
+      "aliases": [],
+      "version": "1.0.0",
+      "contract_version": "1.0.0",
+      "status": "enabled",
+      "owner": "bintu",
+      "availability": "enabled",
+      "advertised": true,
+      "call_authorized": true,
+      "feature_flag": "tool.assist",
+      "requires_auth": true,
+      "audit": true,
+      "input_schema_ref": "bintu/mcp/assistant.py#CHAT_INPUT_SCHEMA",
+      "output_schema_ref": "bintu/mcp/assistant.py#chat_tool_definition",
+      "capabilities": [
+        "conversational_assistance"
+      ],
+      "deprecation": {
+        "deprecated": false,
+        "replacement_tool_id": null,
+        "message": null
+      },
+      "enabled": true,
+      "planned_capabilities": [],
+      "required_permissions": [
+        "chat:ask"
+      ],
+      "error_codes": [
+        "invalid_request",
+        "unauthorized",
+        "forbidden",
+        "rate_limited",
+        "contract_violation",
+        "feature_disabled",
+        "tool_unavailable",
+        "internal_error"
+      ],
+      "documentation_path": "docs/control-plane/registry.md"
+    },
+    {
+      "name": "ingest",
+      "tool_id": "ingest",
+      "public_name": "ingest",
+      "title": "Bintu Ingest",
+      "description": "Extract readable content from a single public HTTP or HTTPS URL.",
+      "aliases": [],
+      "version": "1.0.0",
+      "contract_version": "1.0.0",
+      "status": "enabled",
+      "owner": "bintu",
+      "availability": "enabled",
+      "advertised": true,
+      "call_authorized": true,
+      "feature_flag": "tool.ingest",
+      "requires_auth": true,
+      "audit": true,
+      "input_schema_ref": "bintu/mcp/schemas.py#TOOL_INPUT_SCHEMA",
+      "output_schema_ref": "bintu/mcp/schemas.py#TOOL_OUTPUT_SCHEMA",
+      "capabilities": [
+        "url_ingestion"
+      ],
+      "deprecation": {
+        "deprecated": false,
+        "replacement_tool_id": null,
+        "message": null
+      },
+      "enabled": true,
+      "planned_capabilities": [
+        "document_upload",
+        "batch_ingestion"
+      ],
+      "required_permissions": [
+        "chat:ingest_url",
+        "documents:write"
+      ],
+      "error_codes": [
+        "invalid_request",
+        "unauthorized",
+        "forbidden",
+        "url_safety_rejected",
+        "unsupported_url_scheme",
+        "invalid_url",
+        "ingestion_failed",
+        "feature_disabled",
+        "tool_unavailable",
+        "contract_violation",
+        "internal_error"
+      ],
+      "documentation_path": "docs/control-plane/registry.md"
+    },
+    {
+      "name": "knowledge",
+      "tool_id": "knowledge",
+      "public_name": "knowledge",
+      "title": "Bintu Knowledge",
+      "description": "Answer questions using the authenticated user's existing knowledge sources.",
+      "aliases": [],
+      "version": "1.0.0",
+      "contract_version": "1.0.0",
+      "status": "enabled",
+      "owner": "bintu",
+      "availability": "enabled",
+      "advertised": true,
+      "call_authorized": true,
+      "feature_flag": "tool.knowledge",
+      "requires_auth": true,
+      "audit": true,
+      "input_schema_ref": "bintu/mcp/assistant.py#ASSISTANT_INPUT_SCHEMA",
+      "output_schema_ref": "bintu/mcp/assistant.py#assistant_tool_definition",
+      "capabilities": [
+        "knowledge_assistance"
+      ],
+      "deprecation": {
+        "deprecated": false,
+        "replacement_tool_id": null,
+        "message": null
+      },
+      "enabled": true,
+      "planned_capabilities": [],
+      "required_permissions": [
+        "knowledge:read"
+      ],
+      "error_codes": [
+        "invalid_request",
+        "unauthorized",
+        "forbidden",
+        "not_found",
+        "knowledge_unavailable",
+        "feature_disabled",
+        "tool_unavailable",
+        "contract_violation",
+        "internal_error"
+      ],
+      "documentation_path": "docs/control-plane/registry.md"
+    }
+  ]
+}

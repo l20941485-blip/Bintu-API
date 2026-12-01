@@ -10,12 +10,12 @@ import socket
 import unittest
 from unittest.mock import patch
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     TargetURLRejected,
     _parse_target,
     fetch_html,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 
 def dns_result(address: str, family: int = socket.AF_INET6):
@@ -60,11 +60,11 @@ class TransitionAddressTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 return_value=[dns_result(ipv6_address)],
             ),
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ) as make_connection,
             self.assertRaises(TargetURLRejected),

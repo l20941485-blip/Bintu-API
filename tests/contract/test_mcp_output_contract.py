@@ -12,9 +12,9 @@ from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
-from bintu_api.mcp import TOOL_NAME, TOOL_OUTPUT_SCHEMA
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_NAME, TOOL_OUTPUT_SCHEMA
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.settings import Settings
 from main import create_app
 
 URL = "https://example.com/contract"
@@ -75,7 +75,7 @@ class MCPOutputContractTests(unittest.TestCase):
         )
 
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             new=fetch,
         ):
             if surface == "legacy":

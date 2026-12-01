@@ -12,10 +12,10 @@ from unittest import mock
 
 from fastapi import HTTPException
 
-from bintu_api.api import scrape_adapter as routes
-from bintu_api.api.routes.extract import _scrape_text
-from bintu_api.scraper.fetcher import UpstreamHTTPError
-from bintu_api.settings import Settings
+from bintu.api import scrape_adapter as routes
+from bintu.api.routes.extract import _scrape_text
+from bintu.scraper.fetcher import UpstreamHTTPError
+from bintu.settings import Settings
 
 
 class _Cache:

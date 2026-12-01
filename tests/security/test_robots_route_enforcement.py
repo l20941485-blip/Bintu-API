@@ -15,13 +15,13 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.scraper.robots import (
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.scraper.robots import (
     RobotsUnreachable,
     clear_robots_cache,
     robots_decision,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -79,35 +79,35 @@ class RobotsRouteEnforcementTests(unittest.TestCase):
 
                 with (
                     patch(
-                        "bintu_api.api.scrape_adapter.robots_mode",
+                        "bintu.api.scrape_adapter.robots_mode",
                         return_value="enforce",
                     ),
                     patch(
-                        "bintu_api.scraper.robots.robots_mode",
+                        "bintu.scraper.robots.robots_mode",
                         return_value="enforce",
                     ),
                     patch(
-                        "bintu_api.api.scrape_adapter.robots_decision",
+                        "bintu.api.scrape_adapter.robots_decision",
                         side_effect=robots_decision,
                     ) as decision_call,
                     patch(
-                        "bintu_api.scraper.robots._fetch_robots_text",
+                        "bintu.scraper.robots._fetch_robots_text",
                         new=robots_fetch,
                     ),
                     patch(
-                        "bintu_api.api.scrape_adapter.get_cached_markdown",
+                        "bintu.api.scrape_adapter.get_cached_markdown",
                         new=persistent_read,
                     ),
                     patch(
-                        "bintu_api.api.scrape_adapter.upsert_cached_markdown",
+                        "bintu.api.scrape_adapter.upsert_cached_markdown",
                         new=persistent_write,
                     ),
                     patch(
-                        "bintu_api.api.scrape_adapter.fetch_html_document",
+                        "bintu.api.scrape_adapter.fetch_html_document",
                         new=plain_fetch,
                     ),
                     patch(
-                        "bintu_api.api.scrape_adapter.fetch_rendered_html_document",
+                        "bintu.api.scrape_adapter.fetch_rendered_html_document",
                         new=rendered_fetch,
                     ),
                 ):
@@ -213,17 +213,17 @@ class RobotsRouteEnforcementTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.robots_decision",
+                "bintu.api.scrape_adapter.robots_decision",
             ) as decision_call,
             patch(
-                "bintu_api.api.scrape_adapter.get_cached_markdown",
+                "bintu.api.scrape_adapter.get_cached_markdown",
                 new=AsyncMock(return_value=cached),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
             ) as plain_fetch,
             patch(
-                "bintu_api.api.scrape_adapter.fetch_rendered_html_document",
+                "bintu.api.scrape_adapter.fetch_rendered_html_document",
             ) as rendered_fetch,
         ):
             response = client.get(

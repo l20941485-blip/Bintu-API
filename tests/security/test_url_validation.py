@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.scraper.fetcher import TargetURLRejected, _parse_target
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import TargetURLRejected, _parse_target
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -125,11 +125,11 @@ class UrlValidationRouteMappingTests(unittest.TestCase):
     def test_route_maps_target_rejection_to_400(self) -> None:
         with (
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(),
             ) as robots,
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=TargetURLRejected("The target hostname resolves to a non-public address"),
             ) as fetch,
         ):

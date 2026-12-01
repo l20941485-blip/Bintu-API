@@ -1,5 +1,5 @@
 
-from bintu_api.extraction.context import _retain_referenced_footnotes
+from bintu.extraction.context import _retain_referenced_footnotes
 
 
 def test_links_section_is_preferred_over_references():

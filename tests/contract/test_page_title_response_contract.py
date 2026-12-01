@@ -6,14 +6,14 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.common.fetch import FetchedHTML
-from bintu_api.extraction.context import ContextResult
-from bintu_api.extraction.response import (
+from bintu.common.fetch import FetchedHTML
+from bintu.extraction.context import ContextResult
+from bintu.extraction.response import (
     build_mcp_envelope,
     build_rest_response,
 )
-from bintu_api.mcp import TOOL_OUTPUT_SCHEMA
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_OUTPUT_SCHEMA
+from bintu.settings import Settings
 from main import create_app
 
 URL = "https://example.com/contract"
@@ -125,7 +125,7 @@ class PageTitleSurfaceTests(unittest.TestCase):
         fetch = self.make_fetch(title, title_source)
 
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             new=fetch,
         ):
             if surface == "legacy":
@@ -133,7 +133,7 @@ class PageTitleSurfaceTests(unittest.TestCase):
                     "/mcp/tools/call",
                     headers=self.headers,
                     json={
-                        "name": "bintu_scrape_text",
+                        "name": "ingest",
                         "arguments": {"url": URL},
                     },
                 )
@@ -146,7 +146,7 @@ class PageTitleSurfaceTests(unittest.TestCase):
                         "id": 1,
                         "method": "tools/call",
                         "params": {
-                            "name": "bintu_scrape_text",
+                            "name": "ingest",
                             "arguments": {"url": URL},
                         },
                     },

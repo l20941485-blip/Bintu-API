@@ -67,11 +67,11 @@ short-term burst limit.
 
 ## MCP calls
 
-Use tool name `bintu_scrape_text`.
+Use tool name `ingest`.
 
 | Symptom | Fix |
 |---|---|
-| `unknown_tool` | Call `bintu_scrape_text`; it is the only supported tool. |
+| `unknown_tool` | Call `ingest`; it is the only supported tool. |
 | `invalid_tool_arguments` | Check the tool input schema; provide a valid public `url`. |
 | `render_js_disabled` | Retry with `render_js=false`; JavaScript rendering is disabled unless enabled by the operator. |
 | `premium_required` | Send a valid MCP credential or subscribe through the provided upgrade URL. |

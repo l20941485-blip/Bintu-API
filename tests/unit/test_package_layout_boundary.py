@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def test_package_root_contains_only_approved_python_modules():
-    package_root = Path(__file__).resolve().parents[2] / "bintu_api"
+    package_root = Path(__file__).resolve().parents[2] / "bintu"
 
     actual = {path.name for path in package_root.glob("*.py")}
     expected = {"__init__.py", "settings.py"}
@@ -18,7 +18,7 @@ def test_package_root_contains_only_approved_python_modules():
 
 
 def test_removed_mcp_legacy_module_stays_removed():
-    package_root = Path(__file__).resolve().parents[2] / "bintu_api"
+    package_root = Path(__file__).resolve().parents[2] / "bintu"
 
     assert not (package_root / "mcp" / "legacy.py").exists(), (
         "MCP exports now belong to the canonical package modules; "

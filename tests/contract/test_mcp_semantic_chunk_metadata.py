@@ -1,7 +1,7 @@
 """MCP semantic chunking must expose the same retrieval metadata as REST."""
 
-from bintu_api.extraction.context import ContextResult
-from bintu_api.extraction.response import build_mcp_envelope
+from bintu.extraction.context import ContextResult
+from bintu.extraction.response import build_mcp_envelope
 
 
 def test_mcp_semantic_chunk_metadata_contract():

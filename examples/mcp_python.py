@@ -17,7 +17,7 @@ payload = {
     "id": 1,
     "method": "tools/call",
     "params": {
-        "name": "bintu_scrape_text",
+        "name": "ingest",
         "arguments": {
             "url": target_url,
             "mode": "scrape",

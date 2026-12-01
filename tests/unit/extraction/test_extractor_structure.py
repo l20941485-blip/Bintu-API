@@ -7,7 +7,7 @@ import unittest.mock
 
 from bs4 import BeautifulSoup
 
-from bintu_api.extraction.html_extract import (
+from bintu.extraction.html_extract import (
     extract_canonical_url,
     extract_language,
     extract_text_result,
@@ -99,7 +99,7 @@ class ExtractorStructureTests(unittest.TestCase):
         <html><body><script>ignored</script></body></html>
         """
         with unittest.mock.patch(
-            "bintu_api.extraction.html_extract._trafilatura_fallback",
+            "bintu.extraction.html_extract._trafilatura_fallback",
             return_value="A much longer fallback article body with enough content to replace the sparse BeautifulSoup extraction result.",
         ) as fallback:
             result = self.extract(html)
@@ -120,7 +120,7 @@ class ExtractorStructureTests(unittest.TestCase):
         </body></html>
         """
         with unittest.mock.patch(
-            "bintu_api.extraction.html_extract._trafilatura_fallback",
+            "bintu.extraction.html_extract._trafilatura_fallback",
         ) as fallback:
             result = self.extract(html)
 

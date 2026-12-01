@@ -2,7 +2,7 @@ import itertools
 
 import pytest
 
-from bintu_api.extraction.rag_chunking import (
+from bintu.extraction.rag_chunking import (
     CHUNKER_VERSION,
     make_chunk_id,
     split_semantic_chunks,
@@ -362,7 +362,7 @@ def test_chunk_provenance_fields_completeness():
 
 
 def test_semantic_chunking_tilde_fences_and_table_detection() -> None:
-    from bintu_api.extraction.rag_chunking import split_semantic_chunks
+    from bintu.extraction.rag_chunking import split_semantic_chunks
 
     doc = (
         "## Code & Tables\n\n"
@@ -399,7 +399,7 @@ def test_semantic_chunks_overlap_preserves_valid_char_offsets() -> None:
 
 
 def test_semantic_chunking_preserves_abbreviations_and_versions() -> None:
-    from bintu_api.extraction.rag_chunking import split_semantic_chunks
+    from bintu.extraction.rag_chunking import split_semantic_chunks
 
     doc = (
         "## Releases\n\n"
@@ -485,7 +485,7 @@ def test_section_leading_whitespace_preserves_exact_text_slice() -> None:
 
 
 def test_normalize_markdown_repairs_mojibake_in_prose_only() -> None:
-    from bintu_api.extraction.cleaner import normalize_markdown
+    from bintu.extraction.cleaner import normalize_markdown
 
     em_dash = "\u2014".encode("utf-8").decode("cp1252")
     lquote = "\u201c".encode("utf-8").decode("cp1252")

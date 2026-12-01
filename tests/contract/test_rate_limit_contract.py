@@ -7,8 +7,8 @@ import unittest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_NAME
+from bintu.settings import Settings
 from main import create_app
 
 

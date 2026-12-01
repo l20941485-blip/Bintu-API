@@ -3,12 +3,12 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import (
+from bintu.extraction.cache_store import (
     REQUIRED_SCRAPE_CACHE_COLUMNS,
     verify_scrape_cache_schema,
 )
-from bintu_api.extraction.dedupe import dedupe_lines, dedupe_paragraphs
-from bintu_api.settings import Settings
+from bintu.extraction.dedupe import dedupe_lines, dedupe_paragraphs
+from bintu.settings import Settings
 from main import create_app
 
 

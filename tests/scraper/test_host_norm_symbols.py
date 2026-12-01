@@ -1,9 +1,9 @@
 import idna
 import pytest
 
-from bintu_api.scraper.fetcher import _parse_target
-from bintu_api.scraper.host_norm import normalize_idn_host
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import _parse_target
+from bintu.scraper.host_norm import normalize_idn_host
+from bintu.settings import Settings
 
 SETTINGS = Settings(api_key="", rapidapi_proxy_secret="")
 

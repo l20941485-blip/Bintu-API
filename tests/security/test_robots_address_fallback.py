@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from bintu_api.scraper.robots import _fetch_robots_text
+from bintu.scraper.robots import _fetch_robots_text
 
 
 class _StubSettings:
@@ -40,10 +40,10 @@ def test_robots_fetch_falls_back_to_next_address():
         return FakeConnection(address)
 
     with patch(
-        "bintu_api.scraper.robots.resolve_public_addresses",
+        "bintu.scraper.robots.resolve_public_addresses",
         return_value=addresses,
     ), patch(
-        "bintu_api.scraper.robots._make_connection",
+        "bintu.scraper.robots._make_connection",
         side_effect=fake_make_connection,
     ):
         result = _fetch_robots_text("https://example.com", _StubSettings())

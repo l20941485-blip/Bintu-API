@@ -3,7 +3,7 @@
 import threading
 import unittest
 
-from bintu_api.scraper.cache import TTLCache
+from bintu.scraper.cache import TTLCache
 
 
 class TTLCacheTests(unittest.TestCase):

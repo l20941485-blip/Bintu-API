@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from bintu_api.extraction.context import count_tokens, split_into_chunks
+from bintu.extraction.context import count_tokens, split_into_chunks
 
 
 class SplitIntoChunksTests(unittest.TestCase):

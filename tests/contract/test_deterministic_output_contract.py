@@ -24,24 +24,24 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
-from bintu_api.api.schemas import CacheInfo, Provenance
-from bintu_api.errors.codes import ERROR_CODES, normalize_error_code
-from bintu_api.errors.tool_errors import build_mcp_tool_error_result
-from bintu_api.extraction.context import ContextResult, count_tokens, normalize_mode
-from bintu_api.extraction.response import (
+from bintu.api.schemas import CacheInfo, Provenance
+from bintu.errors.codes import ERROR_CODES, normalize_error_code
+from bintu.errors.tool_errors import build_mcp_tool_error_result
+from bintu.extraction.context import ContextResult, count_tokens, normalize_mode
+from bintu.extraction.response import (
     build_mcp_envelope,
     build_response_provenance,
     build_rest_response,
 )
-from bintu_api.mcp import (
+from bintu.mcp import (
     TOOL_ANNOTATIONS,
     TOOL_DESCRIPTION,
     TOOL_INPUT_SCHEMA,
     TOOL_NAME,
     TOOL_OUTPUT_SCHEMA,
 )
-from bintu_api.scraper.fetcher import UpstreamHTTPError
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import UpstreamHTTPError
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -49,7 +49,7 @@ class McpToolMetadataContractTests(unittest.TestCase):
     """Lock the MCP tool surface: name, description, annotations, schemas."""
 
     def test_tool_name_is_stable(self):
-        self.assertEqual(TOOL_NAME, "bintu_scrape_text")
+        self.assertEqual(TOOL_NAME, "ingest")
 
     def test_tool_description_is_nonempty_string(self):
         self.assertIsInstance(TOOL_DESCRIPTION, str)
@@ -59,7 +59,7 @@ class McpToolMetadataContractTests(unittest.TestCase):
         self.assertEqual(
             TOOL_ANNOTATIONS,
             {
-                "title": "Bintu Scrape Text",
+                "title": "Bintu Ingest",
                 "readOnlyHint": True,
                 "destructiveHint": False,
                 "idempotentHint": True,
@@ -269,7 +269,7 @@ class StreamableMcpToolErrorContractTests(unittest.TestCase):
 
     def test_streamable_upstream_429_returns_http_200_not_429(self):
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=self._raise_upstream_429,
         ):
             response = self.client.post(
@@ -289,7 +289,7 @@ class StreamableMcpToolErrorContractTests(unittest.TestCase):
 
     def test_streamable_upstream_429_is_error_true(self):
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=self._raise_upstream_429,
         ):
             result = self._call_tool({"url": "https://example.com"})
@@ -297,7 +297,7 @@ class StreamableMcpToolErrorContractTests(unittest.TestCase):
 
     def test_streamable_upstream_429_structured_code_is_upstream_rate_limited(self):
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=self._raise_upstream_429,
         ):
             result = self._call_tool({"url": "https://example.com"})
@@ -306,7 +306,7 @@ class StreamableMcpToolErrorContractTests(unittest.TestCase):
 
     def test_streamable_upstream_429_structured_retryable_true(self):
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=self._raise_upstream_429,
         ):
             result = self._call_tool({"url": "https://example.com"})
@@ -316,7 +316,7 @@ class StreamableMcpToolErrorContractTests(unittest.TestCase):
 
     def test_streamable_upstream_429_content_text_mentions_code(self):
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=self._raise_upstream_429,
         ):
             result = self._call_tool({"url": "https://example.com"})
@@ -325,7 +325,7 @@ class StreamableMcpToolErrorContractTests(unittest.TestCase):
 
     def test_streamable_tool_error_envelope_shape(self):
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             side_effect=self._raise_upstream_429,
         ):
             response = self.client.post(
@@ -351,7 +351,7 @@ class StreamableMcpToolErrorContractTests(unittest.TestCase):
         self.assertIn("error", result["structuredContent"])
 
     def test_build_mcp_tool_error_result_shape(self):
-        from bintu_api.errors.tool_errors import ToolError
+        from bintu.errors.tool_errors import ToolError
 
         error = ToolError(
             code="upstream_rate_limited",
@@ -648,7 +648,7 @@ class ResponseEnvelopeContractTests(unittest.TestCase):
             return _FetchResult(document_html, "utf-8", "https://example.com/")
 
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             new=_fake_fetch,
         ):
             result = self._call_tool({"url": "https://example.com/"})

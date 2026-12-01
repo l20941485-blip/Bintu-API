@@ -5,9 +5,9 @@ echo "Date: $(date)"
 echo ""
 
 # 1. Check Directory Structure
-echo "📂 1. DIRECTORY STRUCTURE (bintu_api & tests)"
+echo "📂 1. DIRECTORY STRUCTURE (bintu & tests)"
 echo "----------------------------------------------"
-find bintu_api tests -type f -name "*.py" | sort
+find bintu tests -type f -name "*.py" | sort
 echo ""
 
 # 2. Check Dependencies
@@ -22,13 +22,13 @@ echo ""
 # 3. Inspect Scraper Logic
 echo "🕸️ 3. SCRAPER LOGIC (fetcher.py)"
 echo "----------------------------------------------"
-if [ -f bintu_api/scraper/fetcher.py ]; then
-    echo "Lines of code: $(wc -l < bintu_api/scraper/fetcher.py)"
+if [ -f bintu/scraper/fetcher.py ]; then
+    echo "Lines of code: $(wc -l < bintu/scraper/fetcher.py)"
     echo "Key functions defined:"
-    grep "^def " bintu_api/scraper/fetcher.py
+    grep "^def " bintu/scraper/fetcher.py
     echo ""
     echo "Redirect handling:"
-    grep -n "REDIRECT_STATUSES\|redirect_count\|Location" bintu_api/scraper/fetcher.py | head -5
+    grep -n "REDIRECT_STATUSES\|redirect_count\|Location" bintu/scraper/fetcher.py | head -5
 else
     echo "File not found."
 fi
@@ -37,13 +37,13 @@ echo ""
 # 4. Inspect Cache Logic
 echo "💾 4. CACHE LOGIC (cache.py)"
 echo "----------------------------------------------"
-if [ -f bintu_api/scraper/cache.py ]; then
-    echo "Lines of code: $(wc -l < bintu_api/scraper/cache.py)"
+if [ -f bintu/scraper/cache.py ]; then
+    echo "Lines of code: $(wc -l < bintu/scraper/cache.py)"
     echo "Class definitions:"
-    grep "^class " bintu_api/scraper/cache.py
+    grep "^class " bintu/scraper/cache.py
     echo ""
     echo "Cache Key Logic:"
-    grep -n "key\|hash" bintu_api/scraper/cache.py | head -5
+    grep -n "key\|hash" bintu/scraper/cache.py | head -5
 else
     echo "File not found."
 fi
@@ -52,10 +52,10 @@ echo ""
 # 5. Inspect Extraction Logic
 echo "📝 5. EXTRACTION LOGIC (html_extract.py)"
 echo "----------------------------------------------"
-if [ -f bintu_api/extraction/html_extract.py ]; then
-    echo "Lines of code: $(wc -l < bintu_api/extraction/html_extract.py)"
+if [ -f bintu/extraction/html_extract.py ]; then
+    echo "Lines of code: $(wc -l < bintu/extraction/html_extract.py)"
     echo "Main extraction function:"
-    grep "^def extract" bintu_api/extraction/html_extract.py
+    grep "^def extract" bintu/extraction/html_extract.py
 else
     echo "File not found."
 fi
@@ -64,9 +64,9 @@ echo ""
 # 6. Check for existing Stages directory
 echo "🚀 6. EXISTING STAGES"
 echo "----------------------------------------------"
-if [ -d bintu_api/stages ]; then
+if [ -d bintu/stages ]; then
     echo "Stages directory already exists. Contents:"
-    ls -la bintu_api/stages/
+    ls -la bintu/stages/
 else
     echo "Stages directory does not exist yet."
 fi

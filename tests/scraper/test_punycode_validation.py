@@ -1,7 +1,7 @@
 import pytest
 
-from bintu_api.scraper.fetcher import TargetURLRejected, _parse_target
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import TargetURLRejected, _parse_target
+from bintu.settings import Settings
 
 SETTINGS = Settings(api_key="", rapidapi_proxy_secret="")
 
@@ -68,7 +68,7 @@ def test_invalid_punycode_maps_to_invalid_or_unsafe_url(client):
 def test_normalize_idn_host_boundaries_and_rejections():
     import idna
 
-    from bintu_api.scraper.host_norm import normalize_idn_host
+    from bintu.scraper.host_norm import normalize_idn_host
 
     assert normalize_idn_host("  Example.COM.  ") == "example.com"
     assert normalize_idn_host("🐴.example") == "xn--8o8h.example"

@@ -12,12 +12,12 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from bintu_api.middleware.usage import UsageMeteringMiddleware
-from bintu_api.reader.routes import router
-from bintu_api.reader.store import SnapshotStore
-from bintu_api.scraper.fetcher import FetchedHTML, TargetURLRejected
-from bintu_api.security.rate_limit import BurstRateLimiter
-from bintu_api.settings import Settings
+from bintu.middleware.usage import UsageMeteringMiddleware
+from bintu.reader.routes import router
+from bintu.reader.store import SnapshotStore
+from bintu.scraper.fetcher import FetchedHTML, TargetURLRejected
+from bintu.security.rate_limit import BurstRateLimiter
+from bintu.settings import Settings
 
 KEY = "reader-route-test-key"
 PROXY = "reader-route-test-proxy"
@@ -50,11 +50,11 @@ def env():
 
     with (
         patch(
-            "bintu_api.reader.routes.fetch_html_document",
+            "bintu.reader.routes.fetch_html_document",
             return_value=fetched,
         ) as fetch,
         patch(
-            "bintu_api.reader.routes.enforce_robots",
+            "bintu.reader.routes.enforce_robots",
             new=AsyncMock(),
         ) as robots,
         TestClient(app) as client,
@@ -267,7 +267,7 @@ def test_gateway_usage_counts_successful_initial_and_continuation(env):
     env.app.state.supabase_client = database
 
     with patch(
-        "bintu_api.metering.service.increment_developer_usage",
+        "bintu.metering.service.increment_developer_usage",
         new=AsyncMock(),
     ) as usage:
         first = initial(env, headers=gateway("alice"))
@@ -288,7 +288,7 @@ def test_usage_failure_does_not_fail_successful_read(env):
     env.app.state.supabase_client = object()
 
     with patch(
-        "bintu_api.metering.service.increment_developer_usage",
+        "bintu.metering.service.increment_developer_usage",
         new=AsyncMock(side_effect=RuntimeError("private diagnostic")),
     ):
         response = initial(env, headers=gateway("alice"))
@@ -322,11 +322,11 @@ def test_reader_through_real_application():
             return_value=BurstRateLimiter(config),
         ),
         patch(
-            "bintu_api.reader.routes.fetch_html_document",
+            "bintu.reader.routes.fetch_html_document",
             return_value=fetched,
         ) as fetch,
         patch(
-            "bintu_api.reader.routes.enforce_robots",
+            "bintu.reader.routes.enforce_robots",
             new=AsyncMock(),
         ),
     ):
