@@ -1,0 +1,25 @@
+{
+  "permissions": [
+    "knowledge:read",
+    "knowledge:ingest",
+    "knowledge:delete",
+    "knowledge:refresh",
+    "chat:ask",
+    "chat:ingest_url",
+    "documents:list",
+    "documents:read",
+    "documents:write",
+    "documents:delete",
+    "admin:users:manage",
+    "admin:api_keys:manage",
+    "admin:policies:manage",
+    "audit:read"
+  ],
+  "roles": {
+    "viewer": [],
+    "contributor": [],
+    "reviewer": [],
+    "administrator": [],
+    "auditor": []
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "tools": [
+    {
+      "name": "assist",
+      "status": "active",
+      "alias": "bintu_chat",
+      "intended_capabilities": [
+        "assistance"
+      ]
+    },
+    {
+      "name": "ingest",
+      "status": "active",
+      "alias": "bintu_scrape_text",
+      "implementation_status": "planned",
+      "intended_capabilities": [
+        "single_url",
+        "uploaded_document",
+        "batch_urls_and_documents"
+      ]
+    },
+    {
+      "name": "knowledge",
+      "status": "active",
+      "alias": "bintu_assistant",
+      "intended_capabilities": [
+        "knowledge"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+"""Load and validate the JSON-backed Control Plane registries."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from bintu_api.control.config import DATA_DIR, REGISTRY_FILES
+from bintu_api.control.errors import RegistryValidationError
+
+_REQUIRED_ROLES = {
+    "viewer",
+    "contributor",
+    "reviewer",
+    "administrator",
+    "auditor",
+}
+_SEVERITIES = {"info", "warning", "error", "critical"}
+_INGESTION_CAPABILITIES = {"single_url", "uploaded_document", "batch_urls_and_documents"}
+
+
+def _read_registry(name: str, data_dir: str | Path | None = None) -> Any:
+    directory = Path(data_dir) if data_dir is not None else DATA_DIR
+    filename = REGISTRY_FILES[name]
+    path = directory / filename
+    try:
+        with path.open(encoding="utf-8") as registry_file:
+            return json.load(registry_file)
+    except FileNotFoundError as error:
+        raise RegistryValidationError(
+            f"Registry file '{path}' is missing."
+        ) from error
+    except json.JSONDecodeError as error:
+        raise RegistryValidationError(
+            f"Registry file '{path}' contains invalid JSON: {error.msg} "
+            f"at line {error.lineno}, column {error.colno}."
+        ) from error
+    except OSError as error:
+        raise RegistryValidationError(
+            f"Unable to read registry file '{path}': {error}."
+        ) from error
+
+
+def _require_object(value: Any, label: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise RegistryValidationError(f"{label} must be a JSON object.")
+    return value
+
+
+def _require_list(value: Any, label: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise RegistryValidationError(f"{label} must be a JSON array.")
+    return value
+
+
+def _require_string(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise RegistryValidationError(f"{label} must be a non-empty string.")
+    return value
+
+
+def _require_boolean(value: Any, label: str) -> bool:
+    if not isinstance(value, bool):
+        raise RegistryValidationError(f"{label} must be a boolean.")
+    return value
+
+
+def _validate_features(data_dir: str | Path | None = None) -> dict[str, Any]:
+    data = _require_object(_read_registry("features", data_dir), "features")
+    chunking = _require_object(data.get("chunking"), "features.chunking")
+    _require_boolean(chunking.get("enabled"), "features.chunking.enabled")
+    chunk_size = chunking.get("default_chunk_size")
+    if isinstance(chunk_size, bool) or not isinstance(chunk_size, int) or chunk_size <= 0:
+        raise RegistryValidationError(
+            "features.chunking.default_chunk_size must be a positive integer."
+        )
+    overlap = chunking.get("default_chunk_overlap")
+    if isinstance(overlap, bool) or not isinstance(overlap, int) or overlap < 0:
+        raise RegistryValidationError(
+            "features.chunking.default_chunk_overlap must be a non-negative integer."
+        )
+    if overlap >= chunk_size:
+        raise RegistryValidationError(
+            "features.chunking.default_chunk_overlap must be less than "
+            "features.chunking.default_chunk_size."
+        )
+    strategies = _require_list(
+        chunking.get("allowed_strategies"),
+        "features.chunking.allowed_strategies",
+    )
+    if not strategies or any(
+        not isinstance(item, str) or not item.strip() for item in strategies
+    ):
+        raise RegistryValidationError(
+            "features.chunking.allowed_strategies must contain non-empty strings."
+        )
+    if len(set(strategies)) != len(strategies):
+        raise RegistryValidationError(
+            "features.chunking.allowed_strategies must not contain duplicates."
+        )
+
+    ingestion = _require_object(data.get("ingestion"), "features.ingestion")
+    url = _require_object(ingestion.get("url"), "features.ingestion.url")
+    _require_boolean(url.get("enabled"), "features.ingestion.url.enabled")
+    schemes = _require_list(
+        url.get("allowed_schemes"),
+        "features.ingestion.url.allowed_schemes",
+    )
+    if not schemes or any(not isinstance(item, str) or not item for item in schemes):
+        raise RegistryValidationError(
+            "features.ingestion.url.allowed_schemes must contain non-empty strings."
+        )
+    for capability in ("document", "batch"):
+        item = _require_object(
+            ingestion.get(capability),
+            f"features.ingestion.{capability}",
+        )
+        _require_boolean(
+            item.get("enabled"),
+            f"features.ingestion.{capability}.enabled",
+        )
+        _require_string(item.get("status"), f"features.ingestion.{capability}.status")
+
+    mobile = _require_object(data.get("mobile_access"), "features.mobile_access")
+    _require_boolean(mobile.get("enabled"), "features.mobile_access.enabled")
+    citations = _require_object(data.get("citations"), "features.citations")
+    _require_boolean(citations.get("enabled"), "features.citations.enabled")
+    _require_boolean(
+        citations.get("exact_source_spans_required"),
+        "features.citations.exact_source_spans_required",
+    )
+    return data
+
+
+def _validate_tools(data_dir: str | Path | None = None) -> dict[str, Any]:
+    data = _require_object(_read_registry("tools", data_dir), "tools")
+    tools = _require_list(data.get("tools"), "tools.tools")
+    names: set[str] = set()
+    aliases: set[str] = set()
+    for index, value in enumerate(tools):
+        label = f"tools.tools[{index}]"
+        tool = _require_object(value, label)
+        name = _require_string(tool.get("name"), f"{label}.name")
+        status = _require_string(tool.get("status"), f"{label}.status")
+        alias = _require_string(tool.get("alias"), f"{label}.alias")
+        if status not in {"active", "inactive"}:
+            raise RegistryValidationError(
+                f"{label}.status must be 'active' or 'inactive'."
+            )
+        if name in names:
+            raise RegistryValidationError(f"Duplicate tool name '{name}'.")
+        if alias in aliases:
+            raise RegistryValidationError(f"Duplicate tool alias '{alias}'.")
+        names.add(name)
+        aliases.add(alias)
+        capabilities = _require_list(
+            tool.get("intended_capabilities"),
+            f"{label}.intended_capabilities",
+        )
+        if any(not isinstance(item, str) or not item.strip() for item in capabilities):
+            raise RegistryValidationError(
+                f"{label}.intended_capabilities must contain non-empty strings."
+            )
+        if name == "ingest" and not _INGESTION_CAPABILITIES.issubset(capabilities):
+            raise RegistryValidationError(
+                "The ingest tool must declare single_url, uploaded_document, "
+                "and batch_urls_and_documents as intended capabilities."
+            )
+        if "implementation_status" in tool:
+            _require_string(
+                tool["implementation_status"],
+                f"{label}.implementation_status",
+            )
+    return data
+
+
+def _validate_errors(data_dir: str | Path | None = None) -> dict[str, Any]:
+    data = _require_object(_read_registry("errors", data_dir), "errors")
+    errors = _require_list(data.get("errors"), "errors.errors")
+    codes: set[str] = set()
+    for index, value in enumerate(errors):
+        label = f"errors.errors[{index}]"
+        item = _require_object(value, label)
+        code = _require_string(item.get("code"), f"{label}.code")
+        if code in codes:
+            raise RegistryValidationError(f"Duplicate error code '{code}'.")
+        codes.add(code)
+        for field in ("user_message", "cause", "remediation"):
+            _require_string(item.get(field), f"{label}.{field}")
+        severity = _require_string(item.get("severity"), f"{label}.severity")
+        if severity not in _SEVERITIES:
+            raise RegistryValidationError(
+                f"{label}.severity must be one of {sorted(_SEVERITIES)}."
+            )
+    return data
+
+
+def _validate_policies(data_dir: str | Path | None = None) -> dict[str, Any]:
+    data = _require_object(_read_registry("policies", data_dir), "policies")
+    permissions = _require_list(data.get("permissions"), "policies.permissions")
+    if any(not isinstance(item, str) or not item.strip() for item in permissions):
+        raise RegistryValidationError(
+            "policies.permissions must contain non-empty strings."
+        )
+    if len(set(permissions)) != len(permissions):
+        raise RegistryValidationError("policies.permissions must not contain duplicates.")
+    known_permissions = set(permissions)
+
+    roles = _require_object(data.get("roles"), "policies.roles")
+    missing_roles = _REQUIRED_ROLES.difference(roles)
+    if missing_roles:
+        raise RegistryValidationError(
+            f"policies.roles is missing required roles: {sorted(missing_roles)}."
+        )
+    for role, grants in roles.items():
+        _require_string(role, "policies.roles role name")
+        grants = _require_list(grants, f"policies.roles.{role}")
+        if any(not isinstance(permission, str) for permission in grants):
+            raise RegistryValidationError(
+                f"policies.roles.{role} must contain permission strings."
+            )
+        if len(set(grants)) != len(grants):
+            raise RegistryValidationError(
+                f"policies.roles.{role} must not contain duplicate permissions."
+            )
+        unknown = set(grants).difference(known_permissions)
+        if unknown:
+            raise RegistryValidationError(
+                f"policies.roles.{role} contains unknown permissions: "
+                f"{sorted(unknown)}."
+            )
+    return data
+
+
+def _validate_documentation(data_dir: str | Path | None = None) -> dict[str, Any]:
+    data = _require_object(
+        _read_registry("documentation", data_dir),
+        "documentation",
+    )
+    templates = _require_list(data.get("templates"), "documentation.templates")
+    paths: set[str] = set()
+    for index, value in enumerate(templates):
+        label = f"documentation.templates[{index}]"
+        item = _require_object(value, label)
+        path = _require_string(item.get("path"), f"{label}.path")
+        _require_string(item.get("purpose"), f"{label}.purpose")
+        if path in paths:
+            raise RegistryValidationError(
+                f"Duplicate documentation template path '{path}'."
+            )
+        paths.add(path)
+    return data
+
+
+def _validate_releases(data_dir: str | Path | None = None) -> dict[str, Any]:
+    data = _require_object(_read_registry("releases", data_dir), "releases")
+    releases = _require_list(data.get("releases"), "releases.releases")
+    for index, value in enumerate(releases):
+        label = f"releases.releases[{index}]"
+        item = _require_object(value, label)
+        for field in ("version", "date", "summary"):
+            _require_string(item.get(field), f"{label}.{field}")
+    return data
+
+
+def get_features(data_dir: str | Path | None = None) -> dict[str, Any]:
+    """Return validated feature configuration."""
+    return _validate_features(data_dir)
+
+
+def get_tools(data_dir: str | Path | None = None) -> dict[str, Any]:
+    """Return validated tool metadata."""
+    return _validate_tools(data_dir)
+
+
+def get_error_catalog(data_dir: str | Path | None = None) -> dict[str, Any]:
+    """Return validated error metadata."""
+    return _validate_errors(data_dir)
+
+
+def get_policies(data_dir: str | Path | None = None) -> dict[str, Any]:
+    """Return validated permissions and role metadata."""
+    return _validate_policies(data_dir)
+
+
+def get_documentation(data_dir: str | Path | None = None) -> dict[str, Any]:
+    """Return validated documentation template metadata."""
+    return _validate_documentation(data_dir)
+
+
+def get_releases(data_dir: str | Path | None = None) -> dict[str, Any]:
+    """Return validated release metadata."""
+    return _validate_releases(data_dir)
+
+
+def validate_all_registries(data_dir: str | Path | None = None) -> None:
+    """Validate every registry file without returning registry contents."""
+    for validator in (
+        _validate_features,
+        _validate_tools,
+        _validate_errors,
+        _validate_policies,
+        _validate_documentation,
+        _validate_releases,
+    ):
+        validator(data_dir)

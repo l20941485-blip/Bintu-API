@@ -1,0 +1,25 @@
+{
+  "errors": [
+    {
+      "code": "knowledge_owner_unconfigured",
+      "user_message": "A knowledge owner is not configured.",
+      "cause": "No owner has been configured for the requested knowledge operation.",
+      "remediation": "Configure a knowledge owner before using knowledge features.",
+      "severity": "error"
+    },
+    {
+      "code": "invalid_url",
+      "user_message": "The supplied URL is invalid.",
+      "cause": "The URL is malformed or uses an unsupported scheme.",
+      "remediation": "Provide a valid URL using an allowed scheme.",
+      "severity": "warning"
+    },
+    {
+      "code": "empty_knowledge_base",
+      "user_message": "The knowledge base has no available content.",
+      "cause": "No content is available for the requested knowledge operation.",
+      "remediation": "Add content to the knowledge base before querying it.",
+      "severity": "info"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "templates": [
+    {
+      "path": "docs/control-plane/README.md",
+      "purpose": "Control Plane overview"
+    },
+    {
+      "path": "docs/control-plane/registry.md",
+      "purpose": "Registry formats and validation"
+    },
+    {
+      "path": "docs/control-plane/scaffolding.md",
+      "purpose": "Initializer command behavior"
+    }
+  ]
+}
