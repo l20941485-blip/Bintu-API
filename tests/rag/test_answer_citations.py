@@ -49,14 +49,14 @@ def make_chunk(
 class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
     async def test_citation_uses_verified_exact_source_span(self):
         text = "## Authentication\n\nUse an API key."
-        quote = text[18:32]
+        quote = text[19:]
         repository = FakeAnswerRepository(
             [
                 make_chunk(
                     "chunk-auth",
                     text,
-                    char_start=18,
-                    char_end=32,
+                    char_start=19,
+                    char_end=len(text),
                     quote=quote,
                     citation_origin="exact_source_span",
                 )
@@ -67,11 +67,34 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
         result = await service.answer(query="How do I authenticate?")
 
         citation = result.citations[0]
-        self.assertEqual(citation.char_start, 18)
-        self.assertEqual(citation.char_end, 32)
+        self.assertEqual(citation.char_start, 19)
+        self.assertEqual(citation.char_end, len(text))
         self.assertEqual(citation.quote, quote)
         self.assertEqual(citation.citation_origin, "exact_source_span")
         self.assertIsNone(result.abstention_reason)
+
+    async def test_does_not_cite_a_partial_span_for_a_full_statement(self):
+        text = "## Authentication\n\nUse an API key."
+        quote = text[20:32]
+        repository = FakeAnswerRepository(
+            [
+                make_chunk(
+                    "chunk-auth",
+                    text,
+                    char_start=20,
+                    char_end=32,
+                    quote=quote,
+                    citation_origin="exact_source_span",
+                )
+            ]
+        )
+        service = RagAnswerService(RagRetrievalService(repository))
+
+        result = await service.answer(query="How do I authenticate?")
+
+        self.assertTrue(result.insufficient_evidence)
+        self.assertEqual(result.answer, "")
+        self.assertEqual(result.citations, ())
 
     async def test_citation_uses_chunk_evidence(self):
         text = "Use an API key."
@@ -114,6 +137,40 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(citation.quote, text)
         self.assertEqual(citation.citation_origin, "bounded_excerpt")
         self.assertIsNone(result.abstention_reason)
+
+    async def test_summary_cites_only_chunks_with_a_supported_statement(self):
+        supported_text = "Use an API key."
+        partial_text = "Invoices are issued monthly."
+        repository = FakeAnswerRepository(
+            [
+                make_chunk(
+                    "chunk-supported",
+                    supported_text,
+                    citation_origin="chunk_evidence",
+                ),
+                make_chunk(
+                    "chunk-partial",
+                    partial_text,
+                    char_start=0,
+                    char_end=8,
+                    quote=partial_text[:8],
+                    citation_origin="exact_source_span",
+                ),
+                make_chunk("chunk-empty", "", citation_origin="chunk_evidence"),
+            ]
+        )
+        service = RagAnswerService(RagRetrievalService(repository))
+
+        result = await service.answer(query="summarize", mode="summary")
+
+        self.assertEqual(
+            result.answer,
+            "Use an API key. Invoices are issued monthly.",
+        )
+        self.assertEqual(
+            [citation.chunk_id for citation in result.citations],
+            ["chunk-supported"],
+        )
 
     async def test_no_chunks_sets_no_chunks_reason(self):
         service = RagAnswerService(

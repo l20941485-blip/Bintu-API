@@ -35,6 +35,18 @@ class RagCorpusEvaluationTests(unittest.IsolatedAsyncioTestCase):
             report["baseline_comparison"]["absolute_improvement"],
             0.10,
         )
+        self.assertGreater(report["metrics"]["citation_accuracy"], 0.6892)
+        self.assertGreater(report["metrics"]["grounding_rate"], 0.62)
+        self.assertGreater(report["metrics"]["precision_at_5"], 0.28)
+        self.assertGreaterEqual(report["metrics"]["retrieval_hit_rate"], 0.96)
+        self.assertGreaterEqual(report["metrics"]["complete_evidence_rate"], 0.90)
+        self.assertGreaterEqual(report["metrics"]["evidence_coverage"], 0.90)
+        self.assertEqual(report["metrics"]["refusal_correctness"], 1.0)
+        self.assertEqual(report["metrics"]["unsupported_answer_rate"], 0.0)
+        self.assertGreaterEqual(
+            report["metrics"]["retrieval_precision_at_5"],
+            0.28,
+        )
         self.assertGreaterEqual(report["metrics"]["latency_ms_mean"], 0)
         self.assertGreaterEqual(report["metrics"]["cost_proxy_tokens_total"], 0)
 

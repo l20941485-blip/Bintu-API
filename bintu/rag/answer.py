@@ -85,7 +85,6 @@ class RagAnswerService:
         mode: str = "question",
     ) -> RagAnswer:
         started_at = time.perf_counter()
-        query_terms = self._query_terms(query)
 
         chunks = await self._retrieval_service.search(
             query=query,
@@ -114,18 +113,28 @@ class RagAnswerService:
             return answer
 
         if mode == "summary":
-            summary_chunks = tuple(chunks[:limit])
-            citations = tuple(
-                self._to_citation(chunk)
-                for chunk in summary_chunks
+            summary_chunks = tuple(
+                chunk for chunk in chunks[:limit] if chunk.text.strip()
             )
+            citations: list[RagCitation] = []
+            seen_citation_chunks: set[str] = set()
+            for chunk in summary_chunks:
+                citation = self._to_citation(chunk)
+                if not any(
+                    statement in citation.quote
+                    for statement in self._candidate_statements(chunk.text)
+                ):
+                    continue
+                if chunk.chunk_id in seen_citation_chunks:
+                    continue
+                seen_citation_chunks.add(chunk.chunk_id)
+                citations.append(citation)
             answer = RagAnswer(
                 answer=" ".join(
                     chunk.text.strip()
                     for chunk in summary_chunks
-                    if chunk.text.strip()
                 ),
-                citations=citations,
+                citations=tuple(citations),
                 retrieved_chunks=tuple(chunks),
                 insufficient_evidence=False,
             )
@@ -139,7 +148,7 @@ class RagAnswerService:
             )
             return answer
 
-        evidence = self._select_evidence(chunks, query_terms)
+        evidence = self._select_evidence(chunks, query)
 
         if not evidence:
             answer = RagAnswer(
@@ -192,21 +201,18 @@ class RagAnswerService:
         seen_statements: set[str] = set()
 
         for chunk_index, chunk in enumerate(chunks):
-            heading_terms = self._terms(
-                " ".join(chunk.heading_path)
-            )
-
+            heading_terms = self._terms(" ".join(chunk.heading_path))
             for statement_index, statement in enumerate(
                 self._candidate_statements(chunk.text)
             ):
                 normalized = statement.casefold()
                 if normalized in seen_statements:
                     continue
+                if statement not in self._to_citation(chunk).quote:
+                    continue
 
                 statement_terms = self._terms(statement)
-                matched_terms = query_terms & (
-                    statement_terms | heading_terms
-                )
+                matched_terms = query_terms & (statement_terms | heading_terms)
                 score = len(matched_terms)
 
                 seen_statements.add(normalized)
@@ -225,32 +231,23 @@ class RagAnswerService:
     def _select_evidence(
         self,
         chunks: tuple[RetrievedChunk, ...],
-        query_terms: frozenset[str],
+        query: str,
     ) -> list[tuple[RetrievedChunk, str, int]]:
-        candidates = self._score_candidates(chunks, query_terms)
-        min_matches = self._min_matches_required(query_terms)
-        matching = [
-            candidate
-            for candidate in candidates
-            if -candidate[0] >= min_matches
-        ]
-
-        if not matching:
-            return []
-
-        matching.sort()
-        strongest_match = -matching[0][0]
-        # Keep near-top evidence so multi-fact queries can cite each fact.
-        matching = [
-            candidate
-            for candidate in matching
-            if -candidate[0] >= strongest_match - 1
-        ]
-
         selected: list[tuple[RetrievedChunk, str, int]] = []
         selected_statements: set[str] = set()
 
-        for _, _, _, chunk, statement in matching:
+        for clause_terms in self._query_clauses(query):
+            matching = [
+                candidate
+                for candidate in self._score_candidates(chunks, clause_terms)
+                if -candidate[0] >= self._min_matches_required(clause_terms)
+            ]
+            if not matching:
+                continue
+
+            matching.sort()
+            strongest = matching[0]
+            _, _, _, chunk, statement = strongest
             normalized = statement.casefold()
             if normalized in selected_statements:
                 continue
@@ -284,6 +281,17 @@ class RagAnswerService:
             term
             for term in self._terms(query)
             if term not in _STOPWORDS
+        )
+
+    def _query_clauses(self, query: str) -> tuple[frozenset[str], ...]:
+        separators = r"[,;]|\b(?:and|or|versus|vs\.?)\b"
+        if re.match(r"\s*(?:compare|comparing)\b", query, re.IGNORECASE):
+            separators += r"|\bwith\b"
+
+        return tuple(
+            terms
+            for clause in re.split(separators, query, flags=re.IGNORECASE)
+            if (terms := self._query_terms(clause))
         )
 
     def _terms(self, text: str) -> frozenset[str]:

@@ -238,6 +238,6 @@ def test_rag_answer_observability_records_selected_evidence_count() -> None:
     assert not result.insufficient_evidence
     assert len(recorded) == 1
     event = recorded[0]
-    assert event.selected_evidence_count == 2
+    assert event.selected_evidence_count == 1
     assert event.citation_count == 1
     assert event.abstention_reason is None

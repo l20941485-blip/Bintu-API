@@ -208,7 +208,8 @@ async def evaluate_corpus() -> dict[str, Any]:
     complete_evidence_count = 0
     expected_span_count = 0
     found_span_count = 0
-    precision_scores: list[float] = []
+    selected_precision_scores: list[float] = []
+    retrieval_precision_scores: list[float] = []
     required_citation_cases = 0
     complete_citation_cases = 0
     citation_count = 0
@@ -248,7 +249,7 @@ async def evaluate_corpus() -> dict[str, Any]:
                 and span["text"] in retrieved[span["chunk_id"]].text
                 for span in spans
             )
-            precision_scores.append(
+            retrieval_precision_scores.append(
                 len(expected_ids.intersection(retrieved_ids)) / len(retrieved_ids)
                 if retrieved_ids
                 else 0.0
@@ -283,6 +284,14 @@ async def evaluate_corpus() -> dict[str, Any]:
                     "source_url": citation.source_url,
                     "correct": correct,
                 }
+            )
+
+        if spans:
+            selected_precision_scores.append(
+                sum(result["correct"] for result in citation_results)
+                / len(citation_results)
+                if citation_results
+                else 0.0
             )
 
         if spans and answer.answer and answer.citations:
@@ -323,8 +332,11 @@ async def evaluate_corpus() -> dict[str, Any]:
         "retrieval_hit_rate": _ratio(hit_count, answerable_count),
         "complete_evidence_rate": _ratio(complete_evidence_count, answerable_count),
         "precision_at_5": round(
-            sum(precision_scores) / len(precision_scores), 4
-        ) if precision_scores else 1.0,
+            sum(selected_precision_scores) / len(selected_precision_scores), 4
+        ) if selected_precision_scores else 1.0,
+        "retrieval_precision_at_5": round(
+            sum(retrieval_precision_scores) / len(retrieval_precision_scores), 4
+        ) if retrieval_precision_scores else 1.0,
         "evidence_coverage": _ratio(found_span_count, expected_span_count),
         "citation_accuracy": _ratio(correct_citation_count, citation_count),
         "citation_completeness": _ratio(complete_citation_cases, required_citation_cases),
@@ -391,7 +403,8 @@ async def evaluate_corpus() -> dict[str, Any]:
         "metric_definitions": {
             "retrieval_hit_rate": "Answerable questions retrieving at least one expected evidence chunk.",
             "complete_evidence_rate": "Answerable questions retrieving every expected evidence chunk.",
-            "precision_at_5": "Macro precision over the first five retrieved chunks for answerable questions.",
+            "precision_at_5": "Macro precision of citation-selected evidence among the first five retrieved chunks for answerable questions.",
+            "retrieval_precision_at_5": "Macro precision of expected evidence among the first five retrieved chunks for answerable questions.",
             "evidence_coverage": "Expected annotated evidence spans present in the retrieved chunk text.",
             "citation_accuracy": "Citations pointing to an expected chunk and containing an expected span.",
             "citation_completeness": "Answerable questions citing every expected evidence chunk.",

@@ -19,13 +19,14 @@ returns the annotated evidence; they do not imply that the extractive answerer
 performs generative reasoning. Ambiguous and unsupported cases require
 abstention.
 
-The report includes retrieval hit rate, complete evidence rate, macro
-precision@5, evidence coverage, citation accuracy and completeness, grounding,
-unsupported-answer rate, refusal correctness, local latency, and a
-character-based token cost proxy. The proxy is not a provider-token count or
-monetary cost. Latency is diagnostic and intentionally has no regression
-threshold because it varies with the local test environment. Configured
-quality thresholds fail the command when `--check` is supplied.
+The report includes retrieval hit rate, complete evidence rate,
+citation-selected precision@5, raw retrieval precision@5, evidence coverage,
+citation accuracy and completeness, grounding, unsupported-answer rate,
+refusal correctness, local latency, and a character-based token cost proxy.
+The proxy is not a provider-token count or monetary cost. Latency is diagnostic
+and intentionally has no regression threshold because it varies with the
+local test environment. Configured quality thresholds fail the command when
+`--check` is supplied.
 
 The report compares citation accuracy with `baseline.json`, measured on this
 same corpus before answer selection was narrowed to stronger evidence matches.

@@ -130,6 +130,44 @@ class RagAnswerServiceTests(unittest.IsolatedAsyncioTestCase):
             ["chunk-auth"],
         )
 
+    async def test_selects_only_strongest_statement_support_for_a_clause(self) -> None:
+        repository = FakeAnswerRepository(
+            [
+                make_chunk(
+                    "chunk-key-rotation",
+                    "Project API keys rotate every 90 days.",
+                    1.0,
+                ),
+                make_chunk(
+                    "chunk-project-isolation",
+                    "Projects isolate data and API keys.",
+                    0.9,
+                ),
+            ]
+        )
+        service = RagAnswerService(RagRetrievalService(repository))
+
+        result = await service.answer(
+            query="When should project API keys rotate?"
+        )
+
+        self.assertEqual(
+            result.answer,
+            "Project API keys rotate every 90 days.",
+        )
+        self.assertEqual(
+            [citation.chunk_id for citation in result.citations],
+            ["chunk-key-rotation"],
+        )
+        self.assertTrue(
+            all(
+                statement in citation.quote
+                for statement in result.answer.splitlines()
+                for citation in result.citations
+                if citation.chunk_id == "chunk-key-rotation"
+            )
+        )
+
     async def test_does_not_duplicate_identical_evidence(self) -> None:
         repository = FakeAnswerRepository(
             [
