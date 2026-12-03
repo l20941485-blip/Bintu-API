@@ -40,7 +40,7 @@ jobs:
             --publish 127.0.0.1:18000:10000 \
             --env PORT=10000 \
             --env REQUIRE_AUTH=true \
-            --env API_KEY=ci_container_placeholder_key_32_chars_long \
+            --env BINTU_API_KEY=ci_container_placeholder_key_32_chars_long \
             --env RENDER_JS_ENABLED=false \
             bintu-ci:${{ github.sha }}
 
