@@ -191,9 +191,9 @@ jobs:
 
               tools = document.get("result", {}).get("tools")
               expected_tool_names = (
-                  "bintu_scrape_text",
-                  "bintu_assistant",
-                  "bintu_chat",
+                  "ingest",
+                  "knowledge",
+                  "assist",
               )
               require(
                   isinstance(tools, list) and len(tools) == 3,
