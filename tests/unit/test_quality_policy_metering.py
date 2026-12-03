@@ -3,15 +3,8 @@ import pytest
 """Quality-policy billing classification contract tests."""
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock, patch
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
-from bintu.api.routes.extract import router
-from bintu.extraction.models import ContentQuality
 from bintu.observability import get_or_create_trace_id, get_stage_traces, record_stage_trace
-from bintu.settings import Settings
 
 
 def test_stage_traces_correlation_and_duration():
@@ -125,7 +118,6 @@ def test_slice3_stage_trace_records_cache_lookup_policy_pass_and_cache_write() -
 
 @pytest.mark.asyncio
 async def test_slice4_adapter_dispatch_records_success_and_error_traces(monkeypatch) -> None:
-    from types import SimpleNamespace
 
     from bintu.api import scrape_adapter
     from bintu.observability import get_stage_traces
@@ -196,7 +188,6 @@ async def test_slice4_adapter_dispatch_records_success_and_error_traces(monkeypa
 async def test_slice5_chunk_route_records_chunking_and_response_delivery_traces(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from types import SimpleNamespace
 
     from bintu.api import scrape_adapter
     from bintu.api.routes import chunk as chunk_route
@@ -293,7 +284,6 @@ async def test_slice5_chunk_route_records_chunking_and_response_delivery_traces(
 async def test_slice5_extract_route_records_response_delivery_trace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from types import SimpleNamespace
 
     from bintu.api import scrape_adapter
     from bintu.api.routes import extract as extract_route
@@ -372,7 +362,6 @@ async def test_slice5_extract_route_records_response_delivery_trace(
 async def test_slice6_extract_context_records_section_selection_and_context_assembly_traces(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from types import SimpleNamespace
 
     from bintu.extraction import context as context_mod
     from bintu.extraction.cache_store import CachedMarkdown

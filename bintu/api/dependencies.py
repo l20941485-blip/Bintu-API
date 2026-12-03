@@ -85,6 +85,7 @@ async def authorize_access(
     request: Request,
     principal: Principal,
     *,
+    action: str = "access",
     organization_id: str | None = None,
     collection_id: str | None = None,
 ) -> AccessDecision:
@@ -99,6 +100,7 @@ async def authorize_access(
         )
     return await AccessService(SupabaseAccessRepository(client)).authorize(
         principal,
+        action=action,
         organization_id=organization_id,
         collection_id=collection_id,
     )

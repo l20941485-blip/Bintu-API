@@ -33,9 +33,12 @@ class AccessService:
         self,
         principal: Principal,
         *,
+        action: str = "access",
         organization_id: str | None = None,
         collection_id: str | None = None,
     ) -> AccessDecision:
+        if not action.strip():
+            raise ValueError("action must not be blank")
         if organization_id is None:
             role = "personal"
         else:
