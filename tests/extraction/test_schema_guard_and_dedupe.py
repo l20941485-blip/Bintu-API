@@ -3,12 +3,12 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import (
+from bintu.extraction.cache_store import (
     REQUIRED_SCRAPE_CACHE_COLUMNS,
     verify_scrape_cache_schema,
 )
-from bintu_api.extraction.dedupe import dedupe_lines, dedupe_paragraphs
-from bintu_api.settings import Settings
+from bintu.extraction.dedupe import dedupe_lines, dedupe_paragraphs
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -78,7 +78,7 @@ def test_healthz_deep_reflects_schema_state(monkeypatch: pytest.MonkeyPatch) -> 
         return None
 
     monkeypatch.setattr("main.create_supabase_client", _no_client)
-    app = create_app(Settings(api_key="test-api-key", rapidapi_proxy_secret="test-proxy-secret"))
+    app = create_app(Settings(api_key="test-api-key"))
     with TestClient(app) as client:
         res = client.get("/healthz/deep")
         assert res.status_code == 503

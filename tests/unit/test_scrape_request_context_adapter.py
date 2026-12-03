@@ -1,11 +1,11 @@
-﻿"""Tests for HTTP request adaptation to scrape context."""
+"""Tests for HTTP request adaptation to scrape context."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from bintu_api.api.scrape_context import build_scrape_request_context
+from bintu.api.scrape_context import build_scrape_request_context
 
 
 def test_adapter_preserves_request_scoped_values():

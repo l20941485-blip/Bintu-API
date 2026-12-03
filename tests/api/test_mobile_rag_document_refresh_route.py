@@ -2,15 +2,60 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from typing import ClassVar
 from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from bintu_api.api.routes.rag import router
-from bintu_api.security.rate_limit import BurstRateLimiter
-from bintu_api.settings import Settings
+from bintu.access.models import AccessContext, AccessDecision
+from bintu.api.routes.rag import router
+from bintu.identity.models import Principal
+from bintu.security.rate_limit import BurstRateLimiter
+from bintu.settings import Settings
+
+
+def _access_context() -> AccessContext:
+    return AccessContext(
+        user_id="user-1",
+        organization_id=None,
+        role="personal",
+        permitted_collection_ids=(),
+        permitted_access_labels=(),
+    )
+
+
+def _auth_patches() -> ExitStack:
+    stack = ExitStack()
+    stack.enter_context(
+        patch(
+            "bintu.api.routes.rag.authenticate_principal",
+            new=AsyncMock(
+                return_value=Principal(
+                    user_id="user-1",
+                    identity_type="user",
+                    scopes=(),
+                )
+            ),
+        )
+    )
+    stack.enter_context(
+        patch(
+            "bintu.api.routes.rag.authorize_access",
+            new=AsyncMock(
+                return_value=AccessDecision(
+                    allowed=True,
+                    access_context=_access_context(),
+                    organization_id=None,
+                    collection_id=None,
+                    role="personal",
+                    reason=None,
+                )
+            ),
+        )
+    )
+    return stack
 
 
 class FakeDetailRepository:
@@ -21,12 +66,12 @@ class FakeDetailRepository:
     async def get_document_details(
         self,
         *,
-        owner_identity: str,
+        access_context: AccessContext,
         document_id: str,
     ):
         self.calls.append(
             {
-                "owner_identity": owner_identity,
+                "access_context": access_context,
                 "document_id": document_id,
             }
         )
@@ -92,7 +137,6 @@ def make_details():
 def make_client(detail_repository: FakeDetailRepository, ingestion: FakeIngestion):
     settings = Settings(
         api_key="rag-route-test-key",
-        rapidapi_proxy_secret="rag-route-test-proxy",
         supabase_url="https://supabase.example",
         supabase_anon_key="anon-key",
         require_auth=True,
@@ -106,15 +150,15 @@ def make_client(detail_repository: FakeDetailRepository, ingestion: FakeIngestio
 
     with (
         patch(
-            "bintu_api.api.routes.rag.SupabaseDocumentDetailRepository",
+            "bintu.api.routes.rag.SupabaseDocumentDetailRepository",
             return_value=detail_repository,
         ),
         patch(
-            "bintu_api.api.routes.rag.SupabaseChunkRepository",
+            "bintu.api.routes.rag.SupabaseChunkRepository",
             return_value=Mock(),
         ),
         patch(
-            "bintu_api.api.routes.rag.RagIngestionService",
+            "bintu.api.routes.rag.RagIngestionService",
             return_value=ingestion,
         ),
     ):
@@ -127,32 +171,25 @@ def test_refreshes_owned_document():
     ingestion = FakeIngestion()
 
     for client in make_client(detail_repository, ingestion):
-        with (
-            patch(
-                "bintu_api.api.routes.rag.verify_supabase_user",
-                return_value="user-1",
+        with _auth_patches(), patch(
+            "bintu.api.routes.rag.fetch_and_extract",
+            new=AsyncMock(
+                return_value=(
+                    FakeDocument(),
+                    FakeExtractionResult(),
+                    None,
+                    False,
+                )
             ),
-            patch(
-                "bintu_api.api.routes.rag.fetch_and_extract",
-                new=AsyncMock(
-                    return_value=(
-                        FakeDocument(),
-                        FakeExtractionResult(),
-                        None,
-                        False,
-                    )
-                ),
-            ),
-            patch(
-                "bintu_api.api.routes.rag.split_semantic_chunks",
-                return_value=[
-                    Mock(
-                        chunk_id="chunk-refreshed",
-                        chunk_index=0,
-                        chunk_sha256="a" * 64,
-                    )
-                ],
-            ),
+        ), patch(
+            "bintu.api.routes.rag.split_semantic_chunks",
+            return_value=[
+                Mock(
+                    chunk_id="chunk-refreshed",
+                    chunk_index=0,
+                    chunk_sha256="a" * 64,
+                )
+            ],
         ):
             response = client.post(
                 "/api/v1/mobile/rag/documents/document-1/refresh",
@@ -172,17 +209,14 @@ def test_refreshes_owned_document():
     assert body["chunk_count"] == 1
     assert body["chunks"][0]["chunk_id"] == "chunk-refreshed"
 
-    assert detail_repository.calls == [
-        {
-            "owner_identity": "user-1",
-            "document_id": "document-1",
-        }
-    ]
+    assert len(detail_repository.calls) == 1
+    assert detail_repository.calls[0]["access_context"].user_id == "user-1"
+    assert detail_repository.calls[0]["document_id"] == "document-1"
 
     assert len(ingestion.requests) == 1
     request = ingestion.requests[0]
 
-    assert request.owner_identity == "user-1"
+    assert request.access_context.user_id == "user-1"
     assert request.canonical_url == "https://example.com/article"
     assert request.access_labels == ()
 
@@ -192,10 +226,7 @@ def test_returns_404_for_document_not_owned_by_user():
     ingestion = FakeIngestion()
 
     for client in make_client(detail_repository, ingestion):
-        with patch(
-            "bintu_api.api.routes.rag.verify_supabase_user",
-            return_value="user-1",
-        ):
+        with _auth_patches():
             response = client.post(
                 "/api/v1/mobile/rag/documents/document-other/refresh",
                 json={},

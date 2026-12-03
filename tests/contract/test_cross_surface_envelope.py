@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_NAME
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.settings import Settings
 from main import create_app
 
 MCP_CORE_ENVELOPE_FIELDS = {
@@ -31,7 +31,7 @@ class CrossSurfaceEnvelopeTests(unittest.TestCase):
     def setUp(self) -> None:
         # These contract tests isolate robots retrieval from page fetching.
         robots_patcher = patch(
-            "bintu_api.api.scrape_adapter._enforce_robots",
+            "bintu.api.scrape_adapter._enforce_robots",
             new=AsyncMock(return_value=None),
         )
         self.addCleanup(robots_patcher.stop)
@@ -49,7 +49,6 @@ class CrossSurfaceEnvelopeTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="",
-                rapidapi_proxy_secret="",
                 render_js_enabled=False,
             )
         )
@@ -57,7 +56,7 @@ class CrossSurfaceEnvelopeTests(unittest.TestCase):
 
     def _patch_fetch(self):
         return patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=self.document,
         )
 

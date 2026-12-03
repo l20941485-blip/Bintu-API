@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from bintu_api.api.scrape_adapter import _fetch_and_extract
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.settings import Settings
+from bintu.api.scrape_adapter import _fetch_and_extract
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.settings import Settings
 
 
 class PersistentCacheCredentialExclusionTests(unittest.IsolatedAsyncioTestCase):
@@ -11,7 +11,6 @@ class PersistentCacheCredentialExclusionTests(unittest.IsolatedAsyncioTestCase):
         request = MagicMock()
         request.app.state.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=False,
         )
         request.app.state.supabase_client = MagicMock()
@@ -30,19 +29,19 @@ class PersistentCacheCredentialExclusionTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(return_value=None),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 return_value=document,
             ),
             patch(
-                "bintu_api.api.scrape_adapter.get_cached_markdown",
+                "bintu.api.scrape_adapter.get_cached_markdown",
                 new=persistent_reader,
             ),
             patch(
-                "bintu_api.api.scrape_adapter.upsert_cached_markdown",
+                "bintu.api.scrape_adapter.upsert_cached_markdown",
                 new=persistent_writer,
             ),
         ):

@@ -10,7 +10,7 @@ import logging
 
 import pytest
 
-from bintu_api.observability import log_extraction_completed
+from bintu.observability import log_extraction_completed
 
 
 class _CaptureHandler(logging.Handler):
@@ -25,7 +25,7 @@ class _CaptureHandler(logging.Handler):
 @pytest.fixture()
 def extraction_log_capture(monkeypatch: pytest.MonkeyPatch) -> _CaptureHandler:
     handler = _CaptureHandler()
-    logger = logging.getLogger("bintu_api.extraction")
+    logger = logging.getLogger("bintu.extraction")
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
     try:

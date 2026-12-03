@@ -1,5 +1,5 @@
-from bintu_api.errors.http_errors import translate_upstream_error
-from bintu_api.scraper.fetcher import (
+from bintu.errors.http_errors import translate_upstream_error
+from bintu.scraper.fetcher import (
     TargetURLRejected,
     TooManyRedirects,
     UnsupportedContentEncoding,

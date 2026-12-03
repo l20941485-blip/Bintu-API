@@ -1,4 +1,4 @@
-from bintu_api.extraction.html_extract import (
+from bintu.extraction.html_extract import (
     _truncate_extracted_text_with_footnotes,
 )
 

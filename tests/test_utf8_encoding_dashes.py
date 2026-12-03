@@ -1,5 +1,5 @@
-from bintu_api.extraction.context import FetchedHTML, _decode_source_text
-from bintu_api.extraction.html_extract import extract_main_content, extract_text_result
+from bintu.extraction.context import FetchedHTML, _decode_source_text
+from bintu.extraction.html_extract import extract_main_content, extract_text_result
 
 
 def test_utf8_dashes_survive_legacy_charset_hints() -> None:

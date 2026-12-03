@@ -7,20 +7,21 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from bintu_api.api.discovery import router as discovery_router
-from bintu_api.api.routes import router
-from bintu_api.extraction.cache_store import verify_scrape_cache_schema
-from bintu_api.integrations.supabase import DATABASE_TIMEOUT_SECONDS, close_supabase_client, create_supabase_client
-from bintu_api.mcp import router as mcp_router
-from bintu_api.mcp.streamable import router as mcp_streamable_router
-from bintu_api.middleware.usage import UsageMeteringMiddleware
-from bintu_api.observability import RequestObservabilityMiddleware, metrics_response
-from bintu_api.reader.routes import router as reader_router
-from bintu_api.reader.store import SnapshotStore
-from bintu_api.scraper.cache import TTLCache
-from bintu_api.security.auth import verify_api_access
-from bintu_api.security.rate_limit import create_rate_limiter
-from bintu_api.settings import Settings
+from bintu.api.discovery import router as discovery_router
+from bintu.api.routes import router
+from bintu.control.health import router as control_health_router
+from bintu.extraction.cache_store import verify_scrape_cache_schema
+from bintu.integrations.supabase import DATABASE_TIMEOUT_SECONDS, close_supabase_client, create_supabase_client
+from bintu.mcp import router as mcp_router
+from bintu.mcp.streamable import router as mcp_streamable_router
+from bintu.middleware.usage import UsageMeteringMiddleware
+from bintu.observability import RequestObservabilityMiddleware, metrics_response
+from bintu.reader.routes import router as reader_router
+from bintu.reader.store import SnapshotStore
+from bintu.scraper.cache import TTLCache
+from bintu.security.auth import verify_api_access
+from bintu.security.rate_limit import create_rate_limiter
+from bintu.settings import Settings
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -49,7 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 timeout=DATABASE_TIMEOUT_SECONDS,
             )
         except Exception as error:
-            logging.getLogger("bintu_api.database").warning(
+            logging.getLogger("bintu.database").warning(
                 "supabase_client_initialization_failed error_type=%s",
                 type(error).__name__,
             )
@@ -62,7 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     timeout=DATABASE_TIMEOUT_SECONDS,
                 )
             except Exception as error:
-                logging.getLogger("bintu_api.database").warning(
+                logging.getLogger("bintu.database").warning(
                     "scrape_cache_schema_verification_failed error_type=%s",
                     type(error).__name__,
                 )
@@ -83,7 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         timeout=DATABASE_TIMEOUT_SECONDS,
                     )
                 except Exception as error:
-                    logging.getLogger("bintu_api.database").warning(
+                    logging.getLogger("bintu.database").warning(
                         "supabase_client_close_failed error_type=%s",
                         type(error).__name__,
                     )
@@ -96,7 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     # /docs Authorize button: Security(api_key_scheme) / Security(bearer_scheme)
-    # dependencies on the scrape routes (bintu_api.api.routes / bintu_api.mcp) make
+    # dependencies on the scrape routes (bintu.api.routes / bintu.mcp) make
     # FastAPI emit components.securitySchemes (named ApiKeyAuth / BearerAuth)
     # plus the per-operation security arrays, so Swagger UI offers "Authorize".
     # Runtime auth is unchanged - verify_api_access / verify_supabase_user
@@ -137,6 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(discovery_router)
     application.include_router(router)
     application.include_router(reader_router)
+    application.include_router(control_health_router)
     application.include_router(mcp_router)
     # Standard MCP Streamable HTTP endpoint (JSON-RPC 2.0 at POST /mcp) for
     # Claude connectors and Claude Code; hidden from /docs since it is not

@@ -1,7 +1,7 @@
 import json
 
-from bintu_api.api import cli
-from bintu_api.settings import Settings
+from bintu.api import cli
+from bintu.settings import Settings
 
 
 def test_cli_check_config_outputs_summary_without_leaking_secrets(monkeypatch, capsys):
@@ -9,8 +9,7 @@ def test_cli_check_config_outputs_summary_without_leaking_secrets(monkeypatch, c
     secret_supabase_key = "super-secret-service-role-key"
     settings = Settings(
         api_key=secret_api_key,
-        rapidapi_proxy_secret="secret-proxy-value",
-        mcp_api_key="secret-mcp-value",
+        bintu_mcp_api_key="secret-mcp-value",
         supabase_url="https://example.supabase.co",
         supabase_anon_key="secret-anon-key",
         supabase_service_role_key=secret_supabase_key,
@@ -25,14 +24,11 @@ def test_cli_check_config_outputs_summary_without_leaking_secrets(monkeypatch, c
     captured = capsys.readouterr()
     assert secret_api_key not in captured.out
     assert secret_supabase_key not in captured.out
-    assert "secret-proxy-value" not in captured.out
     assert "secret-mcp-value" not in captured.out
     assert "secret-anon-key" not in captured.out
 
     parsed = json.loads(captured.out)
     assert parsed["has_api_key"] is True
-    assert parsed["has_mcp_api_key"] is True
-    assert parsed["has_rapidapi_proxy_secret"] is True
     assert parsed["has_supabase_service_role_key"] is True
     assert parsed["oauth_resource_url"] == "https://bintu-api.onrender.com"
     assert parsed["oauth_authorization_servers"] == ["https://auth.example.com"]

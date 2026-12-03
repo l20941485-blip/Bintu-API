@@ -6,13 +6,12 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from bintu_api.rag.ingestion_workflow import ingest_url_to_knowledge_core
-from bintu_api.rag.refresh_workflow import refresh_user_knowledge
+from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
+from bintu.rag.refresh_workflow import refresh_user_knowledge
 
 
 def _make_settings():
     return SimpleNamespace(
-        rapidapi_proxy_secret=None,
         trust_proxy_headers=False,
     )
 
@@ -97,7 +96,7 @@ def test_ingest_url_rejects_invalid_token_budgets() -> None:
 
 
 def test_refresh_user_knowledge_rejects_missing_canonical_url(monkeypatch) -> None:
-    from bintu_api.rag import refresh_workflow as refresh_mod
+    from bintu.rag import refresh_workflow as refresh_mod
 
     class _FakeDetailRepo:
         def __init__(self, _client):

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from bintu_api.extraction.context import extract_context
+from bintu.extraction.context import extract_context
 
 
 async def extract(
@@ -14,7 +14,7 @@ async def extract(
     chunk_selection_policy="all",
 ):
     with patch(
-        "bintu_api.extraction.context.rate_limit_identity",
+        "bintu.extraction.context.rate_limit_identity",
         return_value="test-identity",
     ):
         return await extract_context(

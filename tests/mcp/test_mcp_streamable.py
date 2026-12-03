@@ -7,20 +7,20 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.mcp import (
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.mcp import (
     TOOL_ANNOTATIONS,
     TOOL_INPUT_SCHEMA,
     TOOL_NAME,
     TOOL_OUTPUT_SCHEMA,
 )
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.scraper.robots import RobotsDecision
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.scraper.robots import RobotsDecision
+from bintu.settings import Settings
 from main import create_app
 
 _robots_patch = mock.patch(
-    "bintu_api.api.scrape_adapter.robots_decision",
+    "bintu.api.scrape_adapter.robots_decision",
     return_value=RobotsDecision(allowed=True, reason="disabled in tests", checked=False),
 )
 
@@ -35,7 +35,7 @@ def tearDownModule():
 
 class McpStreamableTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.app = create_app(Settings(api_key="", rapidapi_proxy_secret=""))
+        self.app = create_app(Settings(api_key=""))
         self.client = TestClient(self.app)
 
     def rpc(self, method: str, params: dict | None = None, request_id: int = 1):
@@ -120,7 +120,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(len(tools), 3)
         self.assertEqual(
             {tool["name"] for tool in tools},
-            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
+            {TOOL_NAME, "knowledge", "assist"},
         )
         scrape_tool = next(
             tool for tool in tools if tool["name"] == TOOL_NAME
@@ -143,7 +143,7 @@ class McpStreamableTests(unittest.TestCase):
         )
 
         with patch(
-            "bintu_api.api.scrape_adapter._fetch_and_extract",
+            "bintu.api.scrape_adapter._fetch_and_extract",
             new=mock.AsyncMock(return_value=(None, cached, "none", False)),
         ):
             response = self.rpc(
@@ -222,7 +222,7 @@ class McpStreamableTests(unittest.TestCase):
 
     def test_tools_call_returns_text_content(self) -> None:
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=b"<main>MCP stream</main>", charset=None),
         ):
             response = self.rpc(
@@ -241,7 +241,7 @@ class McpStreamableTests(unittest.TestCase):
     def test_tools_call_chunk_mode_returns_structured_json(self) -> None:
         long_text = "Sentence one. " * 200
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=f"<main>{long_text}</main>".encode(), charset=None),
         ):
             response = self.rpc(
@@ -268,7 +268,7 @@ class McpStreamableTests(unittest.TestCase):
     def test_tools_call_summarize_mode_truncates_to_budget(self) -> None:
         long_text = "Sentence one. " * 100
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=f"<main>{long_text}</main>".encode(), charset=None),
         ):
             response = self.rpc(
@@ -336,7 +336,7 @@ class McpStreamableTests(unittest.TestCase):
         for mode in (" Scrape ", "CHUNK", "Summarize"):
             with self.subTest(mode=mode):
                 with patch(
-                    "bintu_api.api.scrape_adapter.fetch_html_document",
+                    "bintu.api.scrape_adapter.fetch_html_document",
                     return_value=FetchedHTML(body=b"<main>ok</main>", charset=None),
                 ):
                     response = self.rpc(
@@ -355,7 +355,7 @@ class McpStreamableTests(unittest.TestCase):
         for mode in ("scrape", "chunk", "summarize"):
             with self.subTest(mode=mode):
                 with patch(
-                    "bintu_api.api.scrape_adapter.fetch_html_document",
+                    "bintu.api.scrape_adapter.fetch_html_document",
                     return_value=FetchedHTML(body=b"<main>ok</main>", charset=None),
                 ):
                     response = self.rpc(
@@ -374,6 +374,17 @@ class McpStreamableTests(unittest.TestCase):
 
         error = response.json()["error"]
         self.assertEqual(error["code"], -32602)
+
+    def test_legacy_public_tool_names_are_unknown(self) -> None:
+        for name in ("bintu_scrape_text", "bintu_assistant", "bintu_chat"):
+            with self.subTest(name=name):
+                response = self.rpc(
+                    "tools/call",
+                    {"name": name, "arguments": {}},
+                )
+                error = response.json()["error"]
+                self.assertEqual(error["code"], -32602)
+                self.assertEqual(error["message"], f"Unknown tool: {name}")
 
     def test_tools_call_missing_url_is_invalid_params(self) -> None:
         response = self.rpc("tools/call", {"name": TOOL_NAME, "arguments": {}})
@@ -445,7 +456,7 @@ class McpStreamableTests(unittest.TestCase):
     def test_discovery_methods_pass_without_key_when_configured(self) -> None:
         # initialize/tools/list/ping are the tokenless onboarding surface:
         # health checkers and Claude Web cannot send headers during setup.
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret=""))
+        app = create_app(Settings(api_key="owner-key"))
         client = TestClient(app)
         for method, params in (
             ("initialize", {"protocolVersion": "2025-11-25"}),
@@ -466,7 +477,7 @@ class McpStreamableTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
 
     def test_tools_call_requires_api_key_when_configured(self) -> None:
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret=""))
+        app = create_app(Settings(api_key="owner-key"))
         client = TestClient(app)
         call_payload = {
             "jsonrpc": "2.0",
@@ -481,11 +492,10 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(payload["jsonrpc"], "2.0")
         self.assertEqual(payload["id"], 1)
         self.assertEqual(payload["error"]["code"], -32001)
-        self.assertIn("premium subscription", payload["error"]["message"])
-        self.assertEqual(payload["error"]["data"]["code"], "premium_required")
-        self.assertEqual(payload["error"]["data"]["upgrade_url"], "https://mcpize.com")
+        self.assertIn("A valid API key is required.", payload["error"]["message"])
+        self.assertEqual(payload["error"]["data"]["code"], "invalid_api_key")
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=b"<main>gated</main>", charset=None),
         ):
             authorized = client.post("/mcp", json=call_payload, headers={"X-API-Key": "owner-key"})
@@ -495,7 +505,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertIn("tokens", envelope)
 
     def test_initialize_is_public_so_gateway_probes_pass_without_key(self) -> None:
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret=""))
+        app = create_app(Settings(api_key="owner-key"))
         client = TestClient(app)
         response = client.post(
             "/mcp",
@@ -511,7 +521,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(response.json()["result"]["serverInfo"]["name"], "bintu")
 
     def test_execution_accepts_authorization_bearer_with_either_key(self) -> None:
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret="", mcp_api_key="claude-key"))
+        app = create_app(Settings(api_key="owner-key", bintu_mcp_api_key="claude-key"))
         client = TestClient(app)
         call_payload = {
             "jsonrpc": "2.0",
@@ -520,7 +530,7 @@ class McpStreamableTests(unittest.TestCase):
             "params": {"name": TOOL_NAME, "arguments": {"url": "https://example.com"}},
         }
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=b"<main>bearer ok</main>", charset=None),
         ):
             for token in ("owner-key", "claude-key"):
@@ -536,7 +546,7 @@ class McpStreamableTests(unittest.TestCase):
                     self.assertIn("tokens", envelope)
 
     def test_execution_rejects_invalid_bearer_with_premium_detail(self) -> None:
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret="", mcp_api_key="claude-key"))
+        app = create_app(Settings(api_key="owner-key", bintu_mcp_api_key="claude-key"))
         client = TestClient(app)
         response = client.post(
             "/mcp",
@@ -556,10 +566,9 @@ class McpStreamableTests(unittest.TestCase):
         payload = response.json()
         self.assertEqual(payload["jsonrpc"], "2.0")
         self.assertEqual(payload["error"]["code"], -32001)
-        self.assertEqual(payload["error"]["data"]["code"], "premium_required")
-        self.assertEqual(payload["error"]["data"]["upgrade_url"], "https://mcpize.com")
+        self.assertEqual(payload["error"]["data"]["code"], "invalid_api_key")
         self.assertIn(
-            "premium subscription",
+            "A valid API key is required.",
             payload["error"]["message"],
         )
 
@@ -568,14 +577,6 @@ class McpStreamableTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("text/event-stream", response.headers["content-type"])
-
-    def test_sse_alias_paths_return_same_empty_stream(self) -> None:
-        for path in ("/sse", "/mcp/sse"):
-            with self.subTest(path=path):
-                response = self.client.get(path)
-
-                self.assertEqual(response.status_code, 200)
-                self.assertIn("text/event-stream", response.headers["content-type"])
 
     def test_delete_and_unknown_methods_are_method_not_allowed(self) -> None:
         for method in ("DELETE", "PUT", "PATCH"):
@@ -628,7 +629,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             {tool["name"] for tool in response.json()["tools"]},
-            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
+            {TOOL_NAME, "knowledge", "assist"},
         )
 
 
@@ -657,7 +658,7 @@ class McpStreamableTests(unittest.TestCase):
             return doc, cached, "none", False
 
         with patch(
-            "bintu_api.mcp.streamable.routes_common_fetch_and_extract",
+            "bintu.mcp.streamable.routes_common_fetch_and_extract",
             new=AsyncMock(side_effect=_fake_fetch),
         ):
             alias_only = self.rpc(
@@ -714,14 +715,14 @@ class McpStreamableTests(unittest.TestCase):
 
         from fastapi import HTTPException
 
-        from bintu_api.mcp import streamable as streamable_module
+        from bintu.mcp import streamable as streamable_module
 
         for exc in (
             streamable_module.mcp_adapter.PayloadTooLarge("too large"),
             TimeoutError("timed out"),
         ):
             with patch(
-                "bintu_api.mcp.streamable.routes_common_fetch_and_extract",
+                "bintu.mcp.streamable.routes_common_fetch_and_extract",
                 new=AsyncMock(side_effect=exc),
             ):
                 resp = self.rpc(
@@ -752,7 +753,7 @@ class McpStreamableTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.mcp.streamable.routes_common_fetch_and_extract",
+                "bintu.mcp.streamable.routes_common_fetch_and_extract",
                 new=AsyncMock(side_effect=_fake_fetch),
             ),
             patch.object(
@@ -786,7 +787,7 @@ class McpScopedApiKeyTests(unittest.TestCase):
     """MCP_API_KEY unlocks the MCP surfaces only, never REST or /metrics."""
 
     def setUp(self) -> None:
-        self.app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret="", mcp_api_key="claude-key"))
+        self.app = create_app(Settings(api_key="owner-key", bintu_mcp_api_key="claude-key"))
         self.client = TestClient(self.app)
 
     def rpc(self, method: str, params: dict | None = None, headers: dict | None = None):
@@ -802,7 +803,7 @@ class McpScopedApiKeyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             {tool["name"] for tool in response.json()["result"]["tools"]},
-            {TOOL_NAME, "bintu_assistant", "bintu_chat"},
+            {TOOL_NAME, "knowledge", "assist"},
         )
 
     def test_scoped_key_is_accepted_on_legacy_helpers(self) -> None:
@@ -841,12 +842,11 @@ class McpScopedApiKeyTests(unittest.TestCase):
         payload = response.json()
         self.assertEqual(payload["jsonrpc"], "2.0")
         self.assertEqual(payload["error"]["code"], -32001)
-        self.assertEqual(payload["error"]["data"]["code"], "premium_required")
-        self.assertEqual(payload["error"]["data"]["upgrade_url"], "https://mcpize.com")
-        self.assertIn("premium subscription", payload["error"]["message"])
+        self.assertEqual(payload["error"]["data"]["code"], "invalid_api_key")
+        self.assertIn("A valid API key is required.", payload["error"]["message"])
 
     def test_scoped_key_can_be_the_only_configured_secret(self) -> None:
-        app = create_app(Settings(api_key="", rapidapi_proxy_secret="", mcp_api_key="claude-key"))
+        app = create_app(Settings(api_key="", bintu_mcp_api_key="claude-key"))
         client = TestClient(app)
 
         response = client.post(

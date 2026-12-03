@@ -6,16 +6,15 @@ import hashlib
 import unittest
 from unittest.mock import MagicMock
 
-from bintu_api.security.auth import mcp_rate_limit_identity
-from bintu_api.settings import Settings
+from bintu.security.auth import mcp_rate_limit_identity
+from bintu.settings import Settings
 
 
 class McpIdentityIsolationTests(unittest.TestCase):
     def setUp(self) -> None:
         self.settings = Settings(
             api_key="mcp-key-two",
-            rapidapi_proxy_secret="",
-            mcp_api_key="mcp-key-one",
+            bintu_mcp_api_key="mcp-key-one",
         )
         self.request = MagicMock()
         self.request.headers.get.side_effect = lambda name, default=None: default if default is not None else ""
@@ -47,8 +46,7 @@ class McpIdentityIsolationTests(unittest.TestCase):
         credential = "super-secret-mcp-key"
         self.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
-            mcp_api_key=credential,
+            bintu_mcp_api_key=credential,
         )
 
         identity = self._identity_for_credential(credential)

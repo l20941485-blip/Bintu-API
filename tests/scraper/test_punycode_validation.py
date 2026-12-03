@@ -1,9 +1,9 @@
 import pytest
 
-from bintu_api.scraper.fetcher import TargetURLRejected, _parse_target
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import TargetURLRejected, _parse_target
+from bintu.settings import Settings
 
-SETTINGS = Settings(api_key="", rapidapi_proxy_secret="")
+SETTINGS = Settings(api_key="")
 
 
 @pytest.mark.parametrize(
@@ -12,13 +12,13 @@ SETTINGS = Settings(api_key="", rapidapi_proxy_secret="")
         "https://example.com/",
         "https://xn--mnchen-3ya.de/",
         "https://xn--e1afmkfd.xn--p1ai/",
-        "https://münchen.de/",
+        "https://m\u00fcnchen.de/",
         "https://XN--MNCHEN-3YA.DE/",
-        "https://🐴.example/",
-        "https://✪df.ws/",
+        "https://\U0001f600.example/",
+        "https://\u270adf.ws/",
     ],
 )
-def test_valid_punycode_urls_parse(url):
+def test_valid_urls_parse(url):
     parsed, host, port, path = _parse_target(url, SETTINGS)
 
     assert parsed.scheme in {"http", "https"}
@@ -48,7 +48,6 @@ def client(bypass_robots_enforcement):
 
     settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
         require_auth=False,
         render_js_enabled=False,
     )
@@ -65,13 +64,14 @@ def test_invalid_punycode_maps_to_invalid_or_unsafe_url(client):
     assert response.status_code == 400
     assert response.json()["detail"]["code"] == "invalid_or_unsafe_url"
 
+
 def test_normalize_idn_host_boundaries_and_rejections():
     import idna
 
-    from bintu_api.scraper.host_norm import normalize_idn_host
+    from bintu.scraper.host_norm import normalize_idn_host
 
     assert normalize_idn_host("  Example.COM.  ") == "example.com"
-    assert normalize_idn_host("🐴.example") == "xn--8o8h.example"
+    assert normalize_idn_host("\U0001f600.example") == "xn--e28h.example"
 
     max_label = "a" * 63
     assert normalize_idn_host(f"{max_label}.example.com") == f"{max_label}.example.com"
@@ -87,3 +87,6 @@ def test_normalize_idn_host_boundaries_and_rejections():
 
     with pytest.raises(idna.IDNAError):
         normalize_idn_host("xn--invalid-ace.example.com")
+
+    with pytest.raises(idna.IDNAError):
+        normalize_idn_host("\U0001f600\u202e.example")

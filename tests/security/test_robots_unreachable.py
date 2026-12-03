@@ -5,27 +5,27 @@ from __future__ import annotations
 import unittest
 from unittest.mock import patch
 
-from bintu_api.scraper.robots import (
+from bintu.scraper.robots import (
     RobotsUnreachable,
     clear_robots_cache,
     robots_decision,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 
 class RobotsUnreachableTests(unittest.TestCase):
     def setUp(self) -> None:
         clear_robots_cache()
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def test_connection_failure_is_robots_unreachable(self) -> None:
         with (
             patch(
-                "bintu_api.scraper.robots.robots_mode",
+                "bintu.scraper.robots.robots_mode",
                 return_value="enforce",
             ),
             patch(
-                "bintu_api.scraper.robots._fetch_robots_text",
+                "bintu.scraper.robots._fetch_robots_text",
                 side_effect=RobotsUnreachable("connection problem (TimeoutError)"),
             ),
         ):
@@ -38,11 +38,11 @@ class RobotsUnreachableTests(unittest.TestCase):
     def test_explicit_disallow_is_blocked_by_robots(self) -> None:
         with (
             patch(
-                "bintu_api.scraper.robots.robots_mode",
+                "bintu.scraper.robots.robots_mode",
                 return_value="enforce",
             ),
             patch(
-                "bintu_api.scraper.robots._fetch_robots_text",
+                "bintu.scraper.robots._fetch_robots_text",
                 return_value="User-agent: *\nDisallow: /private\n",
             ),
         ):
@@ -55,11 +55,11 @@ class RobotsUnreachableTests(unittest.TestCase):
     def test_allowed_page_is_allowed(self) -> None:
         with (
             patch(
-                "bintu_api.scraper.robots.robots_mode",
+                "bintu.scraper.robots.robots_mode",
                 return_value="enforce",
             ),
             patch(
-                "bintu_api.scraper.robots._fetch_robots_text",
+                "bintu.scraper.robots._fetch_robots_text",
                 return_value="User-agent: *\nAllow: /\n",
             ),
         ):

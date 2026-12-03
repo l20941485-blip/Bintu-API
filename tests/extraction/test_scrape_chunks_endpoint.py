@@ -7,15 +7,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException
 
-from bintu_api.api.routes.chunk import scrape_chunks
-from bintu_api.settings import Settings
+from bintu.api.routes.chunk import scrape_chunks
+from bintu.settings import Settings
 
 
 class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
     def _request(self, render_js_enabled: bool = False):
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=render_js_enabled,
         )
 
@@ -41,9 +40,9 @@ class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
         payload = self._payload()
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             self.assertRaises(HTTPException) as caught,
@@ -67,9 +66,9 @@ class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
         payload = self._payload()
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             self.assertRaises(HTTPException) as caught,
@@ -93,9 +92,9 @@ class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
         payload = self._payload(render_js=True)
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             self.assertRaises(HTTPException) as caught,
@@ -125,13 +124,13 @@ class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
         result.extracted_at = "2026-10-29T00:00:00+00:00"
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             patch(
-                "bintu_api.api.routes.chunk._scrape_chunks",
+                "bintu.api.routes.chunk._scrape_chunks",
                 new=AsyncMock(return_value=(None, result, "none", False)),
             ),
         ):
@@ -166,13 +165,13 @@ class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
         result.extracted_at = "2026-10-29T00:00:00+00:00"
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             patch(
-                "bintu_api.api.routes.chunk._scrape_chunks",
+                "bintu.api.routes.chunk._scrape_chunks",
                 new=AsyncMock(return_value=(None, result, "none", False)),
             ) as mock_scrape,
         ):
@@ -188,13 +187,13 @@ class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
 
         payload.max_tokens = None
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             patch(
-                "bintu_api.api.routes.chunk._scrape_chunks",
+                "bintu.api.routes.chunk._scrape_chunks",
                 new=AsyncMock(return_value=(None, result, "none", False)),
             ) as mock_alias_scrape,
         ):
@@ -220,7 +219,7 @@ class TestResolveChunkLimitingFactor:
     def test_non_truncated_always_returns_none(self) -> None:
         from unittest.mock import MagicMock
 
-        from bintu_api.api.routes.chunk import _resolve_chunk_limiting_factor
+        from bintu.api.routes.chunk import _resolve_chunk_limiting_factor
 
         assert _resolve_chunk_limiting_factor(False, "char_cap") == "none"
         assert _resolve_chunk_limiting_factor(False, "token_budget") == "none"
@@ -228,7 +227,7 @@ class TestResolveChunkLimitingFactor:
         assert _resolve_chunk_limiting_factor(False, MagicMock()) == "none"
 
     def test_truncated_preserves_char_cap_and_token_budget(self) -> None:
-        from bintu_api.api.routes.chunk import _resolve_chunk_limiting_factor
+        from bintu.api.routes.chunk import _resolve_chunk_limiting_factor
 
         assert _resolve_chunk_limiting_factor(True, "char_cap") == "char_cap"
         assert _resolve_chunk_limiting_factor(True, "token_budget") == "token_budget"
@@ -236,7 +235,7 @@ class TestResolveChunkLimitingFactor:
     def test_truncated_falls_back_to_token_budget_for_missing_or_mock(self) -> None:
         from unittest.mock import MagicMock
 
-        from bintu_api.api.routes.chunk import _resolve_chunk_limiting_factor
+        from bintu.api.routes.chunk import _resolve_chunk_limiting_factor
 
         assert _resolve_chunk_limiting_factor(True, None) == "token_budget"
         assert _resolve_chunk_limiting_factor(True, "") == "token_budget"

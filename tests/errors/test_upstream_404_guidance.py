@@ -1,5 +1,5 @@
-from bintu_api.errors.http_errors import translate_upstream_error
-from bintu_api.scraper.fetcher import UpstreamHTTPError
+from bintu.errors.http_errors import translate_upstream_error
+from bintu.scraper.fetcher import UpstreamHTTPError
 
 
 def test_upstream_404_is_not_retryable():

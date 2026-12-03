@@ -7,7 +7,7 @@ from collections.abc import Generator
 
 import pytest
 
-from bintu_api.observability import log_cache_lookup_completed
+from bintu.observability import log_cache_lookup_completed
 
 
 class _CaptureHandler(logging.Handler):
@@ -22,7 +22,7 @@ class _CaptureHandler(logging.Handler):
 @pytest.fixture()
 def cache_log_capture() -> Generator[_CaptureHandler, None, None]:
     handler = _CaptureHandler()
-    logger = logging.getLogger("bintu_api.extraction")
+    logger = logging.getLogger("bintu.extraction")
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
     try:

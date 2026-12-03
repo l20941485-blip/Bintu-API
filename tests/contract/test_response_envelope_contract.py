@@ -3,8 +3,8 @@
 import json
 from dataclasses import replace
 
-from bintu_api.extraction.context import ContextResult
-from bintu_api.extraction.response import (
+from bintu.extraction.context import ContextResult
+from bintu.extraction.response import (
     build_mcp_envelope,
     build_mcp_text_payload,
     build_rest_response,

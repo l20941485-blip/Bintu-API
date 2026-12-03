@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.scraper.fetcher import UpstreamHTTPError
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import UpstreamHTTPError
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -18,7 +18,6 @@ class UpstreamErrorContractTests(unittest.TestCase):
         self.app = create_app(
             Settings(
                 api_key="",
-                rapidapi_proxy_secret="",
                 render_js_enabled=False,
             )
         )
@@ -38,11 +37,11 @@ class UpstreamErrorContractTests(unittest.TestCase):
     def test_target_401_maps_to_upstream_access_denied(self) -> None:
         with (
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=UpstreamHTTPError(401, "Unauthorized"),
             ),
         ):
@@ -60,11 +59,11 @@ class UpstreamErrorContractTests(unittest.TestCase):
     def test_target_403_maps_to_upstream_access_denied(self) -> None:
         with (
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=UpstreamHTTPError(403, "Forbidden"),
             ),
         ):
@@ -82,11 +81,11 @@ class UpstreamErrorContractTests(unittest.TestCase):
     def test_target_429_maps_to_upstream_rate_limited(self) -> None:
         with (
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=UpstreamHTTPError(429, "Too Many Requests"),
             ),
         ):
@@ -104,11 +103,11 @@ class UpstreamErrorContractTests(unittest.TestCase):
     def test_target_500_maps_to_upstream_http_error(self) -> None:
         with (
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=UpstreamHTTPError(500, "Internal Server Error"),
             ),
         ):
@@ -126,11 +125,11 @@ class UpstreamErrorContractTests(unittest.TestCase):
     def test_target_503_maps_to_upstream_service_unavailable(self) -> None:
         with (
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=UpstreamHTTPError(503, "Service Unavailable"),
             ),
         ):
@@ -148,11 +147,11 @@ class UpstreamErrorContractTests(unittest.TestCase):
     def test_target_404_maps_to_upstream_not_found(self) -> None:
         with (
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(),
             ),
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 side_effect=UpstreamHTTPError(404, "Not Found"),
             ),
         ):

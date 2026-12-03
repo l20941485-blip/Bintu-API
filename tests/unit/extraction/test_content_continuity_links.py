@@ -1,4 +1,4 @@
-from bintu_api.extraction.chunker import _keep_lead_ins
+from bintu.extraction.chunker import _keep_lead_ins
 
 
 def test_heading_continuity_in_chunks():
@@ -14,8 +14,8 @@ def test_heading_continuity_in_chunks():
     assert result[1] == "# Next Heading\nNext chunk body."
 
 
-from bintu_api.extraction.context import ContextResult
-from bintu_api.extraction.response import build_mcp_envelope
+from bintu.extraction.context import ContextResult
+from bintu.extraction.response import build_mcp_envelope
 
 
 def test_mcp_envelope_preserves_source_url_with_sections():

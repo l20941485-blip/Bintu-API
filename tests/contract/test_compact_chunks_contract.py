@@ -5,7 +5,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from bintu_api.extraction.context import extract_context
+from bintu.extraction.context import extract_context
 
 
 def _settings() -> SimpleNamespace:

@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from bintu_api.api import scrape_adapter as common
-from bintu_api.extraction.request_context import ScrapeRequestContext
-from bintu_api.extraction.scrape_options import ScrapeOptions
-from bintu_api.extraction.service import (
+from bintu.api import scrape_adapter as common
+from bintu.extraction.request_context import ScrapeRequestContext
+from bintu.extraction.scrape_options import ScrapeOptions
+from bintu.extraction.service import (
     ScrapeDependencies,
     build_scrape_service,
     fetch_and_extract_from_context,
@@ -98,7 +98,7 @@ async def test_fetch_and_extract_from_context_builds_service():
             return_value=(None, Mock(), "none")
         )
         patcher.setattr(
-            "bintu_api.extraction.service.build_scrape_service",
+            "bintu.extraction.service.build_scrape_service",
             lambda received: built_service if received is dependencies else None,
         )
 
@@ -127,7 +127,7 @@ def test_service_boundary_has_no_route_fallback():
 
     path = (
         Path(__file__).resolve().parents[2]
-        / "bintu_api"
+        / "bintu"
         / "extraction"
         / "service.py"
     )
@@ -138,9 +138,9 @@ def test_service_boundary_has_no_route_fallback():
             assert node.name != "__getattr__"
         elif isinstance(node, ast.ImportFrom):
             module = node.module or ""
-            assert module != "bintu_api.api"
-            assert not module.startswith("bintu_api.api.")
+            assert module != "bintu.api"
+            assert not module.startswith("bintu.api.")
         elif isinstance(node, ast.Import):
             for alias in node.names:
-                assert alias.name != "bintu_api.api"
-                assert not alias.name.startswith("bintu_api.api.")
+                assert alias.name != "bintu.api"
+                assert not alias.name.startswith("bintu.api.")

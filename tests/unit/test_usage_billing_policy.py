@@ -1,7 +1,7 @@
 """Billing-policy classification for usage events."""
 
 
-from bintu_api.metering.billing import classify_usage
+from bintu.metering.billing import classify_usage
 
 
 def test_fresh_context_uses_context_tokens_without_cache_credit():

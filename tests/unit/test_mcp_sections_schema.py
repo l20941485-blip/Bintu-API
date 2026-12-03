@@ -1,6 +1,6 @@
 """Tests for the MCP section-selector schema documentation."""
 
-from bintu_api.mcp.schemas import TOOL_INPUT_SCHEMA
+from bintu.mcp.schemas import TOOL_INPUT_SCHEMA
 
 
 def test_sections_schema_accepts_string_or_array():

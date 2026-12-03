@@ -1,4 +1,4 @@
-﻿"""Renderer preflight checks.
+"""Renderer preflight checks.
 
 These tests do not establish browser connection pinning or close S9.
 """
@@ -8,24 +8,23 @@ from __future__ import annotations
 import unittest
 from unittest.mock import patch
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     TargetURLRejected,
     fetch_rendered_html_document,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 
 class RenderPreflightSecurityTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         self.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=True,
         )
 
     async def test_invalid_scheme_is_rejected_before_browser_start(self) -> None:
         with (
-            patch("bintu_api.scraper.fetcher.resolve_public_addresses") as resolve,
+            patch("bintu.scraper.fetcher.resolve_public_addresses") as resolve,
             patch("playwright.async_api.async_playwright") as start_playwright,
             self.assertRaises(TargetURLRejected),
         ):
@@ -40,7 +39,7 @@ class RenderPreflightSecurityTests(unittest.IsolatedAsyncioTestCase):
     async def test_rejected_dns_stops_before_browser_start(self) -> None:
         with (
             patch(
-                "bintu_api.scraper.fetcher.resolve_public_addresses",
+                "bintu.scraper.fetcher.resolve_public_addresses",
                 side_effect=TargetURLRejected("The target hostname resolves to a non-public address"),
             ) as resolve,
             patch("playwright.async_api.async_playwright") as start_playwright,

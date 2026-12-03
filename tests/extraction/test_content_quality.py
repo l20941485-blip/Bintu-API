@@ -1,4 +1,4 @@
-from bintu_api.extraction.quality import (
+from bintu.extraction.quality import (
     assess_content_quality,
     detect_boilerplate_characters,
 )
@@ -71,7 +71,7 @@ def test_metrics_are_clamped():
 
 def test_quality_policy_observe_allows_low_score():
 
-    from bintu_api.extraction.quality import evaluate_content_quality_policy
+    from bintu.extraction.quality import evaluate_content_quality_policy
 
     low = assess_content_quality(
         extracted_characters=0,
@@ -89,7 +89,7 @@ def test_quality_policy_observe_allows_low_score():
 def test_quality_policy_warn_logs_below_threshold(caplog):
     import logging
 
-    from bintu_api.extraction.quality import evaluate_content_quality_policy
+    from bintu.extraction.quality import evaluate_content_quality_policy
 
     low = assess_content_quality(
         extracted_characters=0,
@@ -98,7 +98,7 @@ def test_quality_policy_warn_logs_below_threshold(caplog):
         total_sections=0,
         complete_sections=0,
     )
-    with caplog.at_level(logging.WARNING, logger="bintu_api.extraction.quality"):
+    with caplog.at_level(logging.WARNING, logger="bintu.extraction.quality"):
         result = evaluate_content_quality_policy(
             low,
             policy="warn",
@@ -114,7 +114,7 @@ def test_quality_policy_warn_logs_below_threshold(caplog):
 def test_quality_policy_enforce_raises():
     import pytest
 
-    from bintu_api.extraction.quality import (
+    from bintu.extraction.quality import (
         ContentQualityPolicyError,
         evaluate_content_quality_policy,
     )

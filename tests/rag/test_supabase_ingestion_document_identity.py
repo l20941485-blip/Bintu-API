@@ -6,16 +6,16 @@ import unittest
 import uuid
 from typing import Any
 
-from bintu_api.extraction.rag_chunking import split_semantic_chunks
-from bintu_api.rag.ingestion import (
+from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.rag.ingestion import (
     ExtractionIngestionRequest,
     RagIngestionService,
 )
-from bintu_api.rag.supabase import (
+from bintu.rag.supabase import (
     SupabaseChunkRepository,
     SupabaseDocumentDetailRepository,
 )
-from bintu_api.rag.supabase_retrieval import SupabaseRetrievalRepository
+from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 
 
 class _FakeRpc:
@@ -27,7 +27,7 @@ class _FakeRpc:
     async def execute(self) -> Any:
         self._client.calls.append((self._name, self._params))
 
-        if self._name == "ingest_rag_revision":
+        if self._name == "ingest_bintu_rag_revision":
             document_id = str(uuid.uuid4())
             revision_id = str(uuid.uuid4())
             chunks = self._params["p_chunks"]

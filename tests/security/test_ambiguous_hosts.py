@@ -1,17 +1,17 @@
-﻿"""Tests for pre-DNS rejection of ambiguous numeric URL hosts."""
+"""Tests for pre-DNS rejection of ambiguous numeric URL hosts."""
 
 from __future__ import annotations
 
 import unittest
 from unittest.mock import patch
 
-from bintu_api.scraper.fetcher import TargetURLRejected, _parse_target
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import TargetURLRejected, _parse_target
+from bintu.settings import Settings
 
 
 class AmbiguousHostTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def test_ambiguous_numeric_hosts_are_rejected_before_dns(self) -> None:
         urls = (
@@ -29,7 +29,7 @@ class AmbiguousHostTests(unittest.TestCase):
 
         for url in urls:
             with self.subTest(url=url):
-                with patch("bintu_api.scraper.fetcher.socket.getaddrinfo") as getaddrinfo:
+                with patch("bintu.scraper.fetcher.socket.getaddrinfo") as getaddrinfo:
                     with self.assertRaises(TargetURLRejected):
                         _parse_target(url, self.settings)
 

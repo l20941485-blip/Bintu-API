@@ -1,4 +1,4 @@
-from bintu_api.extraction.cleaner import remove_terminal_sections
+from bintu.extraction.cleaner import remove_terminal_sections
 
 
 def test_removes_terminal_sections_from_first_match():

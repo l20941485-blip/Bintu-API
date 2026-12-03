@@ -1,4 +1,4 @@
-from bintu_api.extraction.chunker import apply_link_policy
+from bintu.extraction.chunker import apply_link_policy
 
 """Test Links Option for Bintu.
 
@@ -9,8 +9,8 @@ Important boundaries, invariants, and compatibility notes are documented here so
 
 import pytest
 
-from bintu_api.extraction.html_extract import extract_text_result
-from bintu_api.scraper.fetcher import _compute_approx_tokens
+from bintu.extraction.html_extract import extract_text_result
+from bintu.scraper.fetcher import _compute_approx_tokens
 
 
 def test_links_false_separates_link_and_span():
@@ -314,7 +314,7 @@ def test_links_inline_preserves_urls():
 
 
 def test_links_footnotes_uses_real_newlines_in_link_list():
-    from bintu_api.extraction.chunker import apply_link_policy
+    from bintu.extraction.chunker import apply_link_policy
 
     result = apply_link_policy(
         "See [Example](https://example.com).",

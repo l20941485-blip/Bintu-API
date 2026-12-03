@@ -5,11 +5,11 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
-from bintu_api.common.fetch import FetchedHTML
-from bintu_api.extraction import scrape_service
-from bintu_api.extraction.html_extract import ExtractedText
-from bintu_api.extraction.scrape_service import ScrapeService
-from bintu_api.extraction.summary_cache import validate_cached_extractive_summary
+from bintu.common.fetch import FetchedHTML
+from bintu.extraction import scrape_service
+from bintu.extraction.html_extract import ExtractedText
+from bintu.extraction.scrape_service import ScrapeService
+from bintu.extraction.summary_cache import validate_cached_extractive_summary
 
 MARKDOWN = (
     "Bintu caches extractive summaries together with cleaned markdown.\n\n"

@@ -8,15 +8,15 @@ Important boundaries, invariants, and compatibility notes are documented here so
 import unittest
 from unittest import mock
 
-from bintu_api.scraper import robots
-from bintu_api.scraper.fetcher import TargetURLRejected
-from bintu_api.settings import Settings
+from bintu.scraper import robots
+from bintu.scraper.fetcher import TargetURLRejected
+from bintu.settings import Settings
 
 
 class RobotsDecisionTests(unittest.TestCase):
     def setUp(self):
         robots.clear_robots_cache()
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def decide(self, url, **patch_kwargs):
         with mock.patch.object(robots, "_fetch_robots_text", **patch_kwargs):

@@ -1,4 +1,4 @@
-﻿"""Regression tests for summarize mode applied to cached extractions."""
+"""Regression tests for summarize mode applied to cached extractions."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import asyncio
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from bintu_api.extraction.context import (
+from bintu.extraction.context import (
     CacheEconomics,
     extract_context,
 )

@@ -24,7 +24,7 @@ def bypass_robots_enforcement(request):
         return
 
     with patch(
-        "bintu_api.api.scrape_adapter._enforce_robots",
+        "bintu.api.scrape_adapter._enforce_robots",
         new=AsyncMock(return_value=None),
     ):
         yield

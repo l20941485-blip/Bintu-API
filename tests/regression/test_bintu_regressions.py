@@ -170,7 +170,7 @@ class McpClient:
         message = self._rpc(
             "tools/call",
             {
-                "name": "bintu_scrape_text",
+                "name": "ingest",
                 "arguments": {"url": url, **arguments},
             },
         )

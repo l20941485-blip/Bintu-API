@@ -11,10 +11,10 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.scraper.robots import RobotsDecision
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_NAME
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.scraper.robots import RobotsDecision
+from bintu.settings import Settings
 from main import create_app
 
 LONG_URL = "https://example.com/" + ("very/long/path/" * 44) + ("x" * 13)
@@ -27,7 +27,7 @@ LONG_URL_HTML = (
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(
-        "bintu_api.api.scrape_adapter.robots_decision",
+        "bintu.api.scrape_adapter.robots_decision",
         lambda *args, **kwargs: RobotsDecision(
             allowed=True,
             reason="disabled in tests",
@@ -35,7 +35,7 @@ def client(monkeypatch):
         ),
     )
     return TestClient(
-        create_app(Settings(api_key="", rapidapi_proxy_secret=""))
+        create_app(Settings(api_key=""))
     )
 
 
@@ -89,7 +89,7 @@ def test_rest_openapi_exposes_footnote_policy_options(client):
 
 def test_rest_default_policy_truncates_and_reduces_tokens(client):
     with patch(
-        "bintu_api.api.scrape_adapter.fetch_html_document",
+        "bintu.api.scrape_adapter.fetch_html_document",
         return_value=FetchedHTML(body=LONG_URL_HTML, charset="utf-8"),
     ):
         full_response = client.get(
@@ -154,7 +154,7 @@ def test_rest_rejects_non_positive_footnote_url_length(client, length):
 
 def test_rest_footnote_options_do_not_change_inline_links(client):
     with patch(
-        "bintu_api.api.scrape_adapter.fetch_html_document",
+        "bintu.api.scrape_adapter.fetch_html_document",
         return_value=FetchedHTML(body=LONG_URL_HTML, charset="utf-8"),
     ):
         response = client.get(
@@ -198,7 +198,7 @@ def test_mcp_defaults_to_truncated_policy_for_footnote_extractor(
     transport,
 ):
     with patch(
-        "bintu_api.api.scrape_adapter.fetch_html_document",
+        "bintu.api.scrape_adapter.fetch_html_document",
         return_value=FetchedHTML(body=LONG_URL_HTML, charset="utf-8"),
     ):
         response = _mcp_call(

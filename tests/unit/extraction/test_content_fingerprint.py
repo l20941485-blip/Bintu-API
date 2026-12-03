@@ -1,6 +1,6 @@
 """Tests for the cosmetic-independent content fingerprint."""
 
-from bintu_api.extraction.fingerprint import compute_content_fingerprint
+from bintu.extraction.fingerprint import compute_content_fingerprint
 
 
 def test_fingerprint_ignores_whitespace_and_case():

@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from bintu_api.extraction.output import build_provenance
+from bintu.extraction.output import build_provenance
 
 
 def _settings():

@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.settings import Settings
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.settings import Settings
 from main import create_app
 
 TEST_API_KEY = "test-extractive-summary-key"
@@ -47,8 +47,7 @@ def _cached_markdown(summary_mode: str) -> CachedMarkdown:
 def client() -> TestClient:
     settings = Settings(
         api_key=TEST_API_KEY,
-        mcp_api_key="",
-        rapidapi_proxy_secret="",
+        bintu_mcp_api_key="",
         require_auth=True,
     )
     return TestClient(create_app(settings=settings))
@@ -66,7 +65,7 @@ def patch_fetch(summary_mode: str):
     )()
 
     return patch(
-        "bintu_api.api.scrape_adapter._fetch_and_extract",
+        "bintu.api.scrape_adapter._fetch_and_extract",
         new=AsyncMock(
             return_value=(
                 document,
@@ -99,7 +98,7 @@ def test_rest_scrape_text_forwards_summary_options(client: TestClient):
 
 
 def test_mobile_scrape_text_request_accepts_summary_options():
-    from bintu_api.api.schemas import MobileScrapeTextRequest
+    from bintu.api.schemas import MobileScrapeTextRequest
 
     payload = MobileScrapeTextRequest(
         url="https://example.com/page",
@@ -113,7 +112,7 @@ def test_mobile_scrape_text_request_accepts_summary_options():
 
 
 def test_mcp_tool_arguments_accept_summary_options():
-    from bintu_api.mcp.tools import ToolArguments
+    from bintu.mcp.tools import ToolArguments
 
     arguments = ToolArguments(
         url="https://example.com/page",
@@ -127,7 +126,7 @@ def test_mcp_tool_arguments_accept_summary_options():
 
 
 def test_mcp_tool_input_schema_declares_summary_options():
-    from bintu_api.mcp.schemas import TOOL_INPUT_SCHEMA
+    from bintu.mcp.schemas import TOOL_INPUT_SCHEMA
 
     properties: dict[str, Any] = TOOL_INPUT_SCHEMA["properties"]
 
@@ -176,7 +175,7 @@ def test_mcp_tool_call_returns_summary_metadata(client: TestClient):
         response = client.post(
             "/mcp/tools/call",
             json={
-                "name": "bintu_scrape_text",
+                "name": "ingest",
                 "arguments": {
                     "url": "https://example.com/page",
                     "main_content_only": True,

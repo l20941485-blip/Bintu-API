@@ -14,8 +14,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.settings import Settings
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.settings import Settings
 from main import create_app
 
 TEST_API_KEY = "test-mcp-key"
@@ -33,8 +33,7 @@ HTML = """
 def client() -> TestClient:
     settings = Settings(
         api_key=TEST_API_KEY,
-        mcp_api_key="",
-        rapidapi_proxy_secret="",
+        bintu_mcp_api_key="",
         require_auth=True,
     )
     return TestClient(create_app(settings=settings))
@@ -49,7 +48,7 @@ def call_tool(client: TestClient, arguments: dict[str, Any]) -> dict[str, Any]:
             "id": 1,
             "method": "tools/call",
             "params": {
-                "name": "bintu_scrape_text",
+                "name": "ingest",
                 "arguments": arguments,
             },
         },
@@ -87,7 +86,7 @@ def patch_fetch():
     )
 
     return patch(
-        "bintu_api.api.scrape_adapter._fetch_and_extract",
+        "bintu.api.scrape_adapter._fetch_and_extract",
         new=AsyncMock(return_value=(document, cached, "persistent", False)),
     )
 
@@ -140,7 +139,7 @@ def test_canonical_max_tokens_wins_over_alias(client: TestClient):
 
 
 def test_input_schema_advertises_chunked_alias():
-    from bintu_api.mcp import TOOL_INPUT_SCHEMA
+    from bintu.mcp import TOOL_INPUT_SCHEMA
 
     mode = TOOL_INPUT_SCHEMA["properties"]["mode"]
 

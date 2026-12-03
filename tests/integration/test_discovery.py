@@ -6,7 +6,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -16,7 +16,6 @@ class DiscoveryTests(unittest.TestCase):
             create_app(
                 Settings(
                     api_key="test-only-key",
-                    rapidapi_proxy_secret="",
                     require_auth=True,
                 )
             )
@@ -38,11 +37,21 @@ class DiscoveryTests(unittest.TestCase):
             "1 MiB",
             "6,000",
             "HTML/XHTML",
-            "bintu_scrape_text",
+            "ingest",
+            "knowledge",
+            "assist",
+            "mobile/rag/answers",
+            "only callable public tool names",
             "cache=false",
             "skip_cache=true",
         ):
             self.assertIn(expected, response.text)
+        for legacy_name in (
+            "bintu_scrape_text",
+            "bintu_assistant",
+            "bintu_chat",
+        ):
+            self.assertNotIn(legacy_name, response.text)
         self.assertNotIn("test-only-key", response.text)
 
     def test_discovery_does_not_unlock_rest_extraction(self):

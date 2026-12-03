@@ -3,7 +3,7 @@
 import unittest
 from datetime import UTC, datetime
 
-from bintu_api.api.schemas import CacheInfo, Provenance
+from bintu.api.schemas import CacheInfo, Provenance
 
 
 class ProvenanceTests(unittest.TestCase):
@@ -62,8 +62,8 @@ class ProvenanceTests(unittest.TestCase):
 def test_build_provenance_includes_language_when_available():
     from unittest.mock import MagicMock
 
-    from bintu_api.common.fetch import FetchedHTML
-    from bintu_api.extraction.output import build_provenance
+    from bintu.common.fetch import FetchedHTML
+    from bintu.extraction.output import build_provenance
 
     document = FetchedHTML(
         body=b"<html lang=\"en\"><body>Example</body></html>",
@@ -90,8 +90,8 @@ def test_build_provenance_includes_language_when_available():
 def test_build_provenance_omits_language_when_unavailable():
     from unittest.mock import MagicMock
 
-    from bintu_api.common.fetch import FetchedHTML
-    from bintu_api.extraction.output import build_provenance
+    from bintu.common.fetch import FetchedHTML
+    from bintu.extraction.output import build_provenance
 
     document = FetchedHTML(
         body=b"<html><body>Example</body></html>",

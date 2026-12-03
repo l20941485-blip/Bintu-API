@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -15,7 +15,6 @@ class HealthBuildMetadataTests(unittest.TestCase):
     def setUp(self) -> None:
         self.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=False,
         )
         self.app = create_app(self.settings)

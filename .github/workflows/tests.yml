@@ -31,11 +31,10 @@ jobs:
 
       - name: Run offline test suite
         env:
-          API_KEY: ci_test_placeholder_key_string_32_chars_long
+          BINTU_API_KEY: ci_test_placeholder_key_string_32_chars_long
           BINTU_API_KEY: ci_test_placeholder_key_string_32_chars_long
           BINTU_BASE_URL: http://127.0.0.1:8000
           BINTU_SMOKE_TARGET_URL: http://127.0.0.1:8000
-          RAPIDAPI_PROXY_SECRET: ci_test_placeholder_proxy_secret_string
         run: |
           python -m pytest tests -q --ignore=tests/regression/test_bintu_full_suite.py --ignore=tests/regression/test_bintu_regressions.py
 

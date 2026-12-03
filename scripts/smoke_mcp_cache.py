@@ -33,7 +33,7 @@ def _call(base_url, api_key, target_url, *, cache, request_id):
         "id": request_id,
         "method": "tools/call",
         "params": {
-            "name": "bintu_scrape_text",
+            "name": "ingest",
             "arguments": {
                 "url": target_url,
                 "mode": "scrape",

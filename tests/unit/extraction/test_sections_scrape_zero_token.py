@@ -2,13 +2,13 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from bintu_api.extraction.context import extract_context
+from bintu.extraction.context import extract_context
 
 
 @pytest.mark.asyncio
 async def test_scrape_sections_matches_bold_list_item_label():
     with patch(
-        "bintu_api.extraction.context.rate_limit_identity",
+        "bintu.extraction.context.rate_limit_identity",
         return_value="test-identity",
     ):
         result = await extract_context(

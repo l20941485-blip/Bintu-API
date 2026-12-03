@@ -50,8 +50,8 @@ $mcp = Invoke-RestMethod `
   -ContentType "application/json" `
   -Body $body
 
-if (-not ($mcp.result.tools | Where-Object { $_.name -eq "bintu_scrape_text" })) {
-  Write-Error "MCP tools/list did not expose bintu_scrape_text."
+if (-not ($mcp.result.tools | Where-Object { $_.name -eq "ingest" })) {
+  Write-Error "MCP tools/list did not expose ingest."
 }
 
 Write-Host "MCP discovery passed."

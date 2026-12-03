@@ -11,7 +11,7 @@ import hashlib
 import itertools
 from dataclasses import dataclass
 
-from bintu_api.extraction.rag_chunking import (
+from bintu.extraction.rag_chunking import (
     CHUNKER_VERSION,
     make_chunk_id,
     split_semantic_chunks,

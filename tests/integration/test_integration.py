@@ -13,16 +13,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from bintu_api.extraction.html_extract import extract_text, extract_text_result
-from bintu_api.scraper.fetcher import fetch_html
-from bintu_api.settings import Settings
+from bintu.extraction.html_extract import extract_text, extract_text_result
+from bintu.scraper.fetcher import fetch_html
+from bintu.settings import Settings
 
 
 def _dns_result(address: str, family: int = socket.AF_INET, port: int = 80):
     return (family, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (address, port))
 
 
-# Captured before any patching happens. `bintu_api.scraper.socket` is the same
+# Captured before any patching happens. `bintu.scraper.socket` is the same
 # module object as `socket`, so patching create_connection replaces the real
 # function; a side_effect that called socket.create_connection(...) would then
 # recurse into the mock instead of opening a socket.
@@ -86,7 +86,7 @@ class IntegrationTests(unittest.TestCase):
         cls.server.server_close()
 
     def setUp(self) -> None:
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     # Skip this network server test when executing inside GitHub Actions CI environment
     @unittest.skipIf(
@@ -97,11 +97,11 @@ class IntegrationTests(unittest.TestCase):
         """Verify the complete flow: HTTP fetch -> HTML parse -> text extraction."""
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 side_effect=_resolve_test_dns,
             ),
             patch(
-                "bintu_api.scraper.fetcher.socket.create_connection",
+                "bintu.scraper.fetcher.socket.create_connection",
                 side_effect=lambda *args, **kwargs: _REAL_CREATE_CONNECTION(
                     ("127.0.0.1", self.port), *args[1:], **kwargs
                 ),
@@ -122,11 +122,11 @@ class IntegrationTests(unittest.TestCase):
         """Verify redirects are followed and final content is extracted."""
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 side_effect=_resolve_test_dns,
             ),
             patch(
-                "bintu_api.scraper.fetcher.socket.create_connection",
+                "bintu.scraper.fetcher.socket.create_connection",
                 side_effect=lambda *args, **kwargs: _REAL_CREATE_CONNECTION(
                     ("127.0.0.1", self.port), *args[1:], **kwargs
                 ),
@@ -270,11 +270,11 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(extracted.truncated)
 
     def test_extract_text_uses_declared_charset_for_unicode(self) -> None:
-        html = '<meta charset="utf-8"><p>إختبار — café</p>'.encode()
+        html = '<meta charset="utf-8"><p>Ø¥Ø®ØªØ¨Ø§Ø± â€” cafÃ©</p>'.encode()
 
         text = extract_text(html, 6000)
 
-        self.assertEqual(text, "إختبار — café")
+        self.assertEqual(text, "Ø¥Ø®ØªØ¨Ø§Ø± â€” cafÃ©")
 
     def test_extract_text_cleans_invisible_word_separators(self) -> None:
         html = ("<meta charset='utf-8'><main><p>kept \u200bin the cockpit</p></main>").encode("utf-8")

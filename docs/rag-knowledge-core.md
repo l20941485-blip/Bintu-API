@@ -20,7 +20,10 @@ The RAG knowledge core stores canonical extracted web content as retrieval-ready
 
 ## Access model
 
-The initial system is service-owned. `owner_identity` is optional and supports future per-user or workspace knowledge bases. `access_labels` provide retrieval-time authorization metadata.
+The system supports public knowledge and user-owned documents. User-owned
+documents are scoped by the authenticated owner identity in the repository
+query; callers cannot select a different owner. `access_labels` provide
+retrieval-time authorization metadata.
 
 ### Retrieval authorization
 
@@ -35,16 +38,17 @@ The initial system is service-owned. `owner_identity` is optional and supports f
 
 Postgres is the canonical store for documents, revisions, chunks, metadata, and retrieval indexes. Chunk text remains in Postgres for the initial implementation.
 
-## Retrieval roadmap
+## Retrieval and evaluation
 
-1. Keyword retrieval baseline.
-2. Golden evaluation set.
-3. pgvector embeddings.
-4. Hybrid retrieval with reciprocal rank fusion.
-5. Reranking.
-6. Grounded answer generation with chunk-level citations.
-7. Adaptive multi-hop agent behavior.
+Keyword retrieval is the current baseline. The offline evaluation in
+`tests/rag/evaluations/` uses an annotated synthetic corpus, measures retrieval
+and citation quality, and gates regressions without network access or model
+calls. Answers are extractive, cite retrieved evidence, and abstain when the
+evidence threshold is not met.
 
 ## Non-goals
 
-Do not introduce tenant RLS, pgvector, GraphRAG, or autonomous multi-agent orchestration before the retrieval baseline and evaluation harness exist.
+This milestone does not add embeddings, vector databases, rerankers,
+LLM-generated answers, or autonomous agent orchestration. Consider future
+retrieval strategies only after measured evaluation demonstrates the baseline
+weakness and a candidate improves it.

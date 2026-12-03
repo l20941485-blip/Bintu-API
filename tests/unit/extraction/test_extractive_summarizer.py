@@ -1,4 +1,4 @@
-from bintu_api.extraction.summarizer import build_extractive_summary
+from bintu.extraction.summarizer import build_extractive_summary
 
 
 def test_leading_mode_returns_first_eligible_sentences_in_order():
@@ -151,10 +151,10 @@ def test_key_sentences_prefers_informative_sentences():
 
 def test_key_sentences_supports_cjk_sentence_boundaries():
     markdown = (
-        "# 指南\n\n"
-        "这是第一个完整的句子，说明提取服务如何工作。\n"
-        "这是第二个完整的句子，解释来源偏移量。\n\n"
-        "第三个句子介绍确定性缓存。"
+        "# æŒ‡å—\n\n"
+        "è¿™æ˜¯ç¬¬ä¸€ä¸ªå®Œæ•´çš„å¥å­ï¼Œè¯´æ˜Žæå–æœåŠ¡å¦‚ä½•å·¥ä½œã€‚\n"
+        "è¿™æ˜¯ç¬¬äºŒä¸ªå®Œæ•´çš„å¥å­ï¼Œè§£é‡Šæ¥æºåç§»é‡ã€‚\n\n"
+        "ç¬¬ä¸‰ä¸ªå¥å­ä»‹ç»ç¡®å®šæ€§ç¼“å­˜ã€‚"
     )
 
     summary = build_extractive_summary(
@@ -166,9 +166,9 @@ def test_key_sentences_supports_cjk_sentence_boundaries():
     texts = [sentence.text for sentence in summary.sentences]
 
     assert texts == [
-        "这是第一个完整的句子，说明提取服务如何工作。",
-        "这是第二个完整的句子，解释来源偏移量。",
-        "第三个句子介绍确定性缓存。",
+        "è¿™æ˜¯ç¬¬ä¸€ä¸ªå®Œæ•´çš„å¥å­ï¼Œè¯´æ˜Žæå–æœåŠ¡å¦‚ä½•å·¥ä½œã€‚",
+        "è¿™æ˜¯ç¬¬äºŒä¸ªå®Œæ•´çš„å¥å­ï¼Œè§£é‡Šæ¥æºåç§»é‡ã€‚",
+        "ç¬¬ä¸‰ä¸ªå¥å­ä»‹ç»ç¡®å®šæ€§ç¼“å­˜ã€‚",
     ]
     assert summary.sentences[0].char_start < summary.sentences[1].char_start
     assert summary.sentences[1].char_start < summary.sentences[2].char_start
@@ -177,9 +177,9 @@ def test_key_sentences_supports_cjk_sentence_boundaries():
 def test_key_sentences_supports_unicode_uppercase_boundaries():
     markdown = (
         "# Guide\n\n"
-        "Ceci est la première phrase de l’exemple.\n"
-        "Également, cette phrase doit être séparée correctement.\n\n"
-        "Cette dernière phrase explique les décalages source."
+        "Ceci est la premiÃ¨re phrase de lâ€™exemple.\n"
+        "Ã‰galement, cette phrase doit Ãªtre sÃ©parÃ©e correctement.\n\n"
+        "Cette derniÃ¨re phrase explique les dÃ©calages source."
     )
 
     summary = build_extractive_summary(
@@ -191,9 +191,9 @@ def test_key_sentences_supports_unicode_uppercase_boundaries():
     texts = [sentence.text for sentence in summary.sentences]
 
     assert texts == [
-        "Ceci est la première phrase de l’exemple.",
-        "Également, cette phrase doit être séparée correctement.",
-        "Cette dernière phrase explique les décalages source.",
+        "Ceci est la premiÃ¨re phrase de lâ€™exemple.",
+        "Ã‰galement, cette phrase doit Ãªtre sÃ©parÃ©e correctement.",
+        "Cette derniÃ¨re phrase explique les dÃ©calages source.",
     ]
 
 
@@ -201,7 +201,7 @@ def test_key_sentences_supports_unicode_uppercase_boundaries():
 
 
 def test_key_sentences_deduplicates_redundant_statements_in_order() -> None:
-    from bintu_api.extraction.summarizer import build_extractive_summary
+    from bintu.extraction.summarizer import build_extractive_summary
 
     markdown = (
         "## Overview\n\n"
@@ -246,7 +246,7 @@ def test_extractive_summary_preserves_version_numbers_and_abbreviations() -> Non
     assert texts[2].strip() == "2026 benchmarks confirm steady throughput across retrieval runs."
 
 def test_active_heading_ignores_fenced_and_comment_lines():
-    from bintu_api.extraction.summarizer import _active_heading
+    from bintu.extraction.summarizer import _active_heading
 
     lines = [
         "# 8. Errors and Exceptions",
@@ -265,7 +265,7 @@ def test_active_heading_ignores_fenced_and_comment_lines():
         assert _active_heading(lines, idx) == expected
 
 def test_active_heading_handles_skipped_levels_and_multiple_fences():
-    from bintu_api.extraction.summarizer import _active_heading
+    from bintu.extraction.summarizer import _active_heading
 
     lines = [
         "# Chapter 1",
@@ -329,7 +329,7 @@ Python provides several kinds of errors. Exceptions are raised when errors occur
 
 
 def test_build_extractive_summary_excludes_comment_headings():
-    from bintu_api.extraction.summarizer import build_extractive_summary
+    from bintu.extraction.summarizer import build_extractive_summary
 
     markdown = """# 4. More Control Flow Tools
 

@@ -16,41 +16,13 @@ import {
 import * as Linking from "expo-linking";
 import type { Session } from "@supabase/supabase-js";
 
-import { authRedirectUrl, bintuApiUrl, supabase } from "./supabase";
+import { KnowledgeScreen } from "./KnowledgeScreen";
+import { authRedirectUrl, supabase } from "./supabase";
 
 type AuthMode = "signIn" | "signUp" | "resetPassword";
 
-type ScrapeResult = {
-  url: string;
-  text: string;
-  truncated: boolean;
-};
-
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "An unexpected error occurred.";
-}
-
-function isScrapeResult(value: unknown): value is ScrapeResult {
-  if (typeof value !== "object" || value === null) return false;
-  return (
-    "url" in value &&
-    typeof value.url === "string" &&
-    "text" in value &&
-    typeof value.text === "string" &&
-    "truncated" in value &&
-    typeof value.truncated === "boolean"
-  );
-}
-
-function getApiErrorMessage(value: unknown): string | undefined {
-  if (typeof value !== "object" || value === null || !("detail" in value)) {
-    return undefined;
-  }
-  const detail = value.detail;
-  if (typeof detail !== "object" || detail === null || !("message" in detail)) {
-    return undefined;
-  }
-  return typeof detail.message === "string" ? detail.message : undefined;
 }
 
 export default function App() {
@@ -60,9 +32,6 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMessage, setAuthMessage] = useState("");
-  const [url, setUrl] = useState("");
-  const [result, setResult] = useState<ScrapeResult | null>(null);
-  const [errorMessage, setErrorMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -218,63 +187,12 @@ export default function App() {
     }
   }
 
-  async function extractText(): Promise<void> {
-    setErrorMessage("");
-    setResult(null);
-    let parsedUrl: URL;
-    try {
-      parsedUrl = new URL(url.trim());
-    } catch {
-      setErrorMessage("Enter a complete webpage address, such as https://example.com.");
-      return;
-    }
-    if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-      setErrorMessage("Only public HTTP and HTTPS webpages are supported.");
-      return;
-    }
-    if (!session) {
-      setErrorMessage("Sign in again to continue.");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const response = await fetch(`${bintuApiUrl}/api/v1/mobile/scrape/text`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ url: parsedUrl.toString() }),
-      });
-      const body: unknown = await response.json();
-      if (!response.ok) {
-        const detail = getApiErrorMessage(body);
-        throw new Error(
-          typeof detail === "string"
-            ? detail
-            : `The request failed (HTTP ${response.status}).`,
-        );
-      }
-      if (!isScrapeResult(body)) {
-        throw new Error("The API returned an unexpected response.");
-      }
-      setResult(body);
-    } catch (error) {
-      setErrorMessage(getErrorMessage(error));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function signOut(): Promise<void> {
     setBusy(true);
     setAuthMessage("");
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-      setResult(null);
-      setUrl("");
     } catch (error) {
       setAuthMessage(getErrorMessage(error));
     } finally {
@@ -414,76 +332,10 @@ export default function App() {
               </Pressable>
             </View>
           ) : (
-            <>
-              <View style={styles.card}>
-                <View style={styles.signedInRow}>
-                  <View style={styles.flex}>
-                    <Text style={styles.eyebrow}>SIGNED IN</Text>
-                    <Text style={styles.email}>{session.user.email}</Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={busy}
-                    onPress={() => void signOut()}
-                  >
-                    <Text style={styles.signOut}>Sign out</Text>
-                  </Pressable>
-                </View>
-                <Text style={styles.title}>What would you like to read?</Text>
-                <Text style={styles.muted}>
-                  Paste a link to a public webpage. Bintu extracts its readable text.
-                </Text>
-                <TextInput
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="url"
-                  onChangeText={setUrl}
-                  onSubmitEditing={() => void extractText()}
-                  placeholder="https://example.com/article"
-                  placeholderTextColor="#8e8b9a"
-                  returnKeyType="go"
-                  style={styles.input}
-                  value={url}
-                />
-                {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={busy}
-                  onPress={() => void extractText()}
-                  style={({ pressed }) => [
-                    styles.primaryButton,
-                    (pressed || busy) && styles.buttonPressed,
-                  ]}
-                >
-                  {busy ? (
-                    <ActivityIndicator color="#ffffff" />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>Extract text</Text>
-                  )}
-                </Pressable>
-              </View>
-
-              {result ? (
-                <View style={styles.resultCard}>
-                  <Text style={styles.eyebrow}>EXTRACTED TEXT</Text>
-                  <Text numberOfLines={2} style={styles.resultUrl}>
-                    {result.url}
-                  </Text>
-                  {result.truncated ? (
-                    <Text style={styles.notice}>
-                      This page was shortened to fit the service text limit.
-                    </Text>
-                  ) : null}
-                  <Text selectable style={styles.resultText}>
-                    {result.text || "No readable text was found on this page."}
-                  </Text>
-                </View>
-              ) : null}
-
-              <Text style={styles.footnote}>
-                Only process pages you are authorized to access.
-              </Text>
-            </>
+            <KnowledgeScreen
+              session={session}
+              onSignOut={() => void signOut()}
+            />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -548,18 +400,4 @@ const styles = StyleSheet.create({
   switchText: { color: "#c4b5fd", fontSize: 13, marginTop: 20, textAlign: "center" },
   notice: { color: "#f4d28a", fontSize: 13, lineHeight: 19, marginTop: 12 },
   error: { color: "#ff9f9f", fontSize: 13, lineHeight: 19, marginTop: 12 },
-  signedInRow: { alignItems: "center", flexDirection: "row", marginBottom: 8 },
-  email: { color: "#faf9ff", fontSize: 14, marginTop: 5 },
-  signOut: { color: "#c4b5fd", fontSize: 13, padding: 8 },
-  resultCard: {
-    backgroundColor: "#1b1924",
-    borderColor: "#302c3a",
-    borderRadius: 22,
-    borderWidth: 1,
-    marginTop: 18,
-    padding: 21,
-  },
-  resultUrl: { color: "#9c96aa", fontSize: 12, marginTop: 8 },
-  resultText: { color: "#eceaf2", fontSize: 15, lineHeight: 25, marginTop: 16 },
-  footnote: { color: "#8e8b9a", fontSize: 12, lineHeight: 18, marginTop: 20, textAlign: "center" },
 });

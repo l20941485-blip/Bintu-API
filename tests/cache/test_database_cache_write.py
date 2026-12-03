@@ -6,7 +6,7 @@ import hashlib
 import unittest
 from unittest.mock import AsyncMock, MagicMock
 
-from bintu_api.extraction.cache_store import CacheWriteFailed, upsert_cached_markdown
+from bintu.extraction.cache_store import CacheWriteFailed, upsert_cached_markdown
 
 
 class CacheWriteTests(unittest.IsolatedAsyncioTestCase):

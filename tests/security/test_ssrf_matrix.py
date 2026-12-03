@@ -15,7 +15,7 @@ import socket
 import unittest
 from unittest.mock import patch
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     PayloadTooLarge,
     TargetURLRejected,
     TooManyRedirects,
@@ -26,7 +26,7 @@ from bintu_api.scraper.fetcher import (
     fetch_html,
     resolve_public_addresses,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 
 def dns_result(address: str, family: int = socket.AF_INET):
@@ -216,7 +216,7 @@ class SSRFMatrixTests(unittest.TestCase):
     """Regression matrix for the scraper's SSRF defences."""
 
     def setUp(self):
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     # ------------------------------------------------------------------
     # Guard rails for the matrix itself
@@ -284,7 +284,7 @@ class SSRFMatrixTests(unittest.TestCase):
             with (
                 self.subTest(address=address),
                 patch(
-                    "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                    "bintu.scraper.fetcher.socket.getaddrinfo",
                     return_value=[dns_result(address, family)],
                 ),
                 self.assertRaises(TargetURLRejected),
@@ -297,7 +297,7 @@ class SSRFMatrixTests(unittest.TestCase):
             with (
                 self.subTest(address=address),
                 patch(
-                    "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                    "bintu.scraper.fetcher.socket.getaddrinfo",
                     return_value=[dns_result(address, family)],
                 ),
             ):
@@ -307,7 +307,7 @@ class SSRFMatrixTests(unittest.TestCase):
         """A mixed public/private answer set is rejected as a whole."""
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 return_value=[
                     dns_result("93.184.216.34"),
                     dns_result("192.168.1.20"),
@@ -327,7 +327,7 @@ class SSRFMatrixTests(unittest.TestCase):
         """A resolver/network failure other than gaierror must not be treated as an invalid URL."""
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 side_effect=OSError("resolver unavailable"),
             ),
             self.assertRaises(OSError),
@@ -338,7 +338,7 @@ class SSRFMatrixTests(unittest.TestCase):
         """A resolver failure is retried, then reported as a temporary upstream error."""
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 side_effect=socket.gaierror("name does not resolve"),
             ) as getaddrinfo,
             self.assertRaises(OSError),
@@ -359,7 +359,7 @@ class SSRFMatrixTests(unittest.TestCase):
 
     def test_operator_can_opt_in_to_extra_ports(self):
         """ALLOWED_PORTS widens the allow-list but nothing else."""
-        settings = Settings(api_key="", rapidapi_proxy_secret="", allowed_ports="80,443,8080")
+        settings = Settings(api_key="", allowed_ports="80,443,8080")
         _, host, port, _ = _parse_target("http://example.com:8080/", settings=settings)
         self.assertEqual((host, port), ("example.com", 8080))
         with self.assertRaises(TargetURLRejected):
@@ -367,7 +367,7 @@ class SSRFMatrixTests(unittest.TestCase):
 
     def test_invalid_allowed_ports_entries_are_ignored(self):
         """Garbage in ALLOWED_PORTS never widens the allow-list."""
-        settings = Settings(api_key="", rapidapi_proxy_secret="", allowed_ports="abc,0,70000,,8080")
+        settings = Settings(api_key="", allowed_ports="abc,0,70000,,8080")
         self.assertEqual(settings.allowed_port_set(), frozenset({80, 443, 8080}))
 
     def test_explicit_port_zero_is_rejected_not_defaulted(self):
@@ -392,10 +392,10 @@ class SSRFMatrixTests(unittest.TestCase):
         first = FakeConnection(FakeResponse(status=302, headers={"Location": "http://example.com/"}))
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 return_value=[dns_result("93.184.216.34")],
             ),
-            patch("bintu_api.scraper.fetcher._make_connection", return_value=first),
+            patch("bintu.scraper.fetcher._make_connection", return_value=first),
             self.assertRaises(TargetURLRejected),
         ):
             fetch_html("https://example.com/", self.settings)
@@ -406,13 +406,13 @@ class SSRFMatrixTests(unittest.TestCase):
         connection = FakeConnection(redirect)
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 side_effect=[
                     [dns_result("93.184.216.34")],
                     [dns_result("192.168.1.20")],
                 ],
             ),
-            patch("bintu_api.scraper.fetcher._make_connection", return_value=connection) as make_connection,
+            patch("bintu.scraper.fetcher._make_connection", return_value=connection) as make_connection,
             self.assertRaises(TargetURLRejected),
         ):
             fetch_html("http://public.example/", self.settings)
@@ -426,13 +426,13 @@ class SSRFMatrixTests(unittest.TestCase):
         connection = FakeConnection(redirect)
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 side_effect=[
                     [dns_result("93.184.216.34")],
                     [dns_result("127.0.0.1")],
                 ],
             ),
-            patch("bintu_api.scraper.fetcher._make_connection", return_value=connection) as make_connection,
+            patch("bintu.scraper.fetcher._make_connection", return_value=connection) as make_connection,
             self.assertRaises(TargetURLRejected),
         ):
             fetch_html("http://public.example/", self.settings)
@@ -450,10 +450,10 @@ class SSRFMatrixTests(unittest.TestCase):
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 return_value=[dns_result("93.184.216.34")],
             ),
-            patch("bintu_api.scraper.fetcher._make_connection", side_effect=capture),
+            patch("bintu.scraper.fetcher._make_connection", side_effect=capture),
             self.assertRaises(RuntimeError),
         ):
             fetch_html("http://public.example/", self.settings)
@@ -463,15 +463,15 @@ class SSRFMatrixTests(unittest.TestCase):
 
     def test_redirect_limit_is_enforced(self):
         """A redirect loop is stopped rather than followed forever."""
-        settings = Settings(api_key="", rapidapi_proxy_secret="", max_redirects=2)
+        settings = Settings(api_key="", max_redirects=2)
         redirect = FakeResponse(status=302, headers={"Location": "http://loop.example/"})
         connection = FakeConnection(redirect)
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 return_value=[dns_result("93.184.216.34")],
             ),
-            patch("bintu_api.scraper.fetcher._make_connection", return_value=connection) as make_connection,
+            patch("bintu.scraper.fetcher._make_connection", return_value=connection) as make_connection,
             self.assertRaises(TooManyRedirects),
         ):
             fetch_html("http://loop.example/", settings)

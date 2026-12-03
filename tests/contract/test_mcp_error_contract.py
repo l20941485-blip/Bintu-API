@@ -8,8 +8,8 @@ Important boundaries, invariants, and compatibility notes are documented here so
 import pytest
 from fastapi.testclient import TestClient
 
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_NAME
+from bintu.settings import Settings
 from main import create_app
 
 
@@ -18,8 +18,7 @@ def client():
     application = create_app(
         Settings(
             api_key="test-rest-key",
-            rapidapi_proxy_secret="",
-            mcp_api_key="test-mcp-key",
+            bintu_mcp_api_key="test-mcp-key",
         )
     )
     return TestClient(application)
@@ -46,7 +45,7 @@ def test_unknown_tool_uses_error_contract(client):
     detail = response.json()["detail"]
     assert detail["code"] == "unknown_tool"
     assert detail["message"] == "Unknown MCP tool: not_a_real_tool."
-    assert detail["hint"] == "Use a supported tool: bintu_scrape_text, bintu_assistant, or bintu_chat."
+    assert detail["hint"] == "Use a supported tool: ingest, knowledge, or assist."
 
 
 def test_invalid_arguments_uses_error_contract(client):
@@ -70,8 +69,8 @@ def test_invalid_arguments_uses_error_contract(client):
 
 
 def test_gateway_502_and_504_map_to_retryable_tool_errors():
-    from bintu_api.api import mcp_adapter
-    from bintu_api.mcp.protocol import _tool_error_for_extraction_exception
+    from bintu.api import mcp_adapter
+    from bintu.mcp.protocol import _tool_error_for_extraction_exception
 
     err_502 = _tool_error_for_extraction_exception(mcp_adapter.UpstreamHTTPError(502, "Bad Gateway"))
     assert err_502.code == "upstream_service_unavailable"
@@ -85,9 +84,9 @@ def test_gateway_502_and_504_map_to_retryable_tool_errors():
 
 
 def test_tool_errors_match_canonical_retry_policy():
-    from bintu_api.api import mcp_adapter
-    from bintu_api.errors.tool_errors import retry_policy_for_code
-    from bintu_api.mcp.protocol import _tool_error_for_extraction_exception
+    from bintu.api import mcp_adapter
+    from bintu.errors.tool_errors import retry_policy_for_code
+    from bintu.mcp.protocol import _tool_error_for_extraction_exception
 
     samples = [
         mcp_adapter.UpstreamHTTPError(429, "Too Many Requests"),

@@ -210,7 +210,7 @@ class SmokeMcpTransportTests(unittest.TestCase):
         self.assertEqual(
             payload["params"],
             {
-                "name": "bintu_scrape_text",
+                "name": "ingest",
                 "arguments": {
                     "url": "https://example.com/",
                     "mode": "scrape",

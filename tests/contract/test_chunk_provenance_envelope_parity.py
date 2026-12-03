@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from bintu_api.mcp import TOOL_NAME
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.settings import Settings
+from bintu.mcp import TOOL_NAME
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.settings import Settings
 from main import create_app
 
 REQUESTED_URL = "https://example.com/envelope-parity"
@@ -32,7 +32,7 @@ ENVELOPE_FIELDS = (
 class ChunkProvenanceEnvelopeParityTests(unittest.TestCase):
     def setUp(self) -> None:
         robots_patcher = patch(
-            "bintu_api.api.scrape_adapter._enforce_robots",
+            "bintu.api.scrape_adapter._enforce_robots",
             new=unittest.mock.AsyncMock(return_value=None),
         )
         robots_patcher.start()
@@ -44,7 +44,7 @@ class ChunkProvenanceEnvelopeParityTests(unittest.TestCase):
             charset="utf-8",
         )
         self._patch_fetch = patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=self.document,
         )
 
@@ -52,7 +52,6 @@ class ChunkProvenanceEnvelopeParityTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="",
-                rapidapi_proxy_secret="",
                 render_js_enabled=False,
             )
         )

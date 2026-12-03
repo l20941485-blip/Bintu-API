@@ -3,12 +3,12 @@
 import unittest
 from unittest.mock import AsyncMock, MagicMock
 
-from bintu_api.extraction.cache_store import (
+from bintu.extraction.cache_store import (
     CachedMarkdown,
     get_cached_markdown,
     upsert_cached_markdown,
 )
-from bintu_api.extraction.persistent_cache import write_persistent_cache
+from bintu.extraction.persistent_cache import write_persistent_cache
 
 URL = "https://example.com/article"
 TITLE = "Example Page"

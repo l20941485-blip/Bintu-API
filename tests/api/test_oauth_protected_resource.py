@@ -1,9 +1,9 @@
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from bintu_api.api.discovery import router as discovery_router
-from bintu_api.security.auth import verify_supabase_user
-from bintu_api.settings import Settings
+from bintu.api.discovery import router as discovery_router
+from bintu.security.auth import verify_supabase_user
+from bintu.settings import Settings
 
 
 def _build_test_app(settings: Settings) -> FastAPI:
@@ -21,7 +21,6 @@ def _build_test_app(settings: Settings) -> FastAPI:
 def test_oauth_protected_resource_defaults_and_supabase_fallback():
     settings = Settings(
         api_key="test-api-key",
-        rapidapi_proxy_secret="",
         supabase_url="https://example.supabase.co",
         supabase_anon_key="anon-key",
     )
@@ -40,7 +39,6 @@ def test_oauth_protected_resource_defaults_and_supabase_fallback():
 def test_oauth_protected_resource_explicit_config():
     settings = Settings(
         api_key="test-api-key",
-        rapidapi_proxy_secret="",
         oauth_resource_url="https://bintu-api.onrender.com",
         oauth_authorization_servers="https://auth.example.com, https://issuer2.example.com",
     )
@@ -61,7 +59,6 @@ def test_oauth_protected_resource_explicit_config():
 def test_bearer_401_challenge_includes_resource_metadata():
     settings = Settings(
         api_key="test-api-key",
-        rapidapi_proxy_secret="",
         oauth_resource_url="https://bintu-api.onrender.com",
     )
     app = _build_test_app(settings)

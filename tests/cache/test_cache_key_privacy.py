@@ -5,17 +5,17 @@ from __future__ import annotations
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from bintu_api.api.scrape_adapter import _fetch_and_extract
-from bintu_api.extraction.cache_policy import compute_cache_key
-from bintu_api.scraper.fetcher import FetchedHTML
-from bintu_api.settings import Settings
+from bintu.api.scrape_adapter import _fetch_and_extract
+from bintu.extraction.cache_policy import compute_cache_key
+from bintu.scraper.fetcher import FetchedHTML
+from bintu.settings import Settings
 
 
 class CacheKeyPrivacyTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         # These contract tests isolate robots retrieval from page fetching.
         robots_patcher = patch(
-            "bintu_api.api.scrape_adapter._enforce_robots",
+            "bintu.api.scrape_adapter._enforce_robots",
             new=AsyncMock(return_value=None),
         )
         self.addCleanup(robots_patcher.stop)
@@ -25,7 +25,6 @@ class CacheKeyPrivacyTests(unittest.IsolatedAsyncioTestCase):
         request = MagicMock()
         request.app.state.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=False,
         )
         request.app.state.supabase_client = None
@@ -47,7 +46,7 @@ class CacheKeyPrivacyTests(unittest.IsolatedAsyncioTestCase):
         document = self._document()
 
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=document,
         ):
             await _fetch_and_extract(
@@ -81,7 +80,7 @@ class CacheKeyPrivacyTests(unittest.IsolatedAsyncioTestCase):
         request.app.state.cache.set.side_effect = capture_key
 
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=document,
         ):
             await _fetch_and_extract(
@@ -95,7 +94,7 @@ class CacheKeyPrivacyTests(unittest.IsolatedAsyncioTestCase):
             )
 
             with patch(
-                "bintu_api.api.scrape_adapter.fetch_rendered_html_document",
+                "bintu.api.scrape_adapter.fetch_rendered_html_document",
                 new=AsyncMock(return_value=document),
             ):
                 await _fetch_and_extract(
@@ -138,7 +137,7 @@ class CacheKeyPrivacyTests(unittest.IsolatedAsyncioTestCase):
         document = self._document()
 
         with patch(
-            "bintu_api.api.scrape_adapter.fetch_html_document",
+            "bintu.api.scrape_adapter.fetch_html_document",
             return_value=document,
         ) as fetch:
             await _fetch_and_extract(
@@ -161,11 +160,11 @@ class CacheKeyPrivacyTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "bintu_api.api.scrape_adapter.fetch_html_document",
+                "bintu.api.scrape_adapter.fetch_html_document",
                 return_value=document,
             ),
             patch(
-                "bintu_api.api.scrape_adapter._enforce_robots",
+                "bintu.api.scrape_adapter._enforce_robots",
                 new=AsyncMock(),
             ) as robots,
         ):

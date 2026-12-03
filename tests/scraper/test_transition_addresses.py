@@ -1,4 +1,4 @@
-﻿"""Regression tests for IPv6 transition addresses embedding IPv4 targets.
+"""Regression tests for IPv6 transition addresses embedding IPv4 targets.
 
 The scraper conservatively rejects NAT64 and 6to4 addresses because their
 embedded IPv4 destination can conceal loopback, private, link-local, or
@@ -10,12 +10,12 @@ import socket
 import unittest
 from unittest.mock import patch
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     TargetURLRejected,
     _parse_target,
     fetch_html,
 )
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 
 def dns_result(address: str, family: int = socket.AF_INET6):
@@ -53,18 +53,18 @@ class FakeConnection:
 
 class TransitionAddressTests(unittest.TestCase):
     def setUp(self):
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def assert_rejects_wrapped_address(self, ipv6_address):
         connection = FakeConnection()
 
         with (
             patch(
-                "bintu_api.scraper.fetcher.socket.getaddrinfo",
+                "bintu.scraper.fetcher.socket.getaddrinfo",
                 return_value=[dns_result(ipv6_address)],
             ),
             patch(
-                "bintu_api.scraper.fetcher._make_connection",
+                "bintu.scraper.fetcher._make_connection",
                 return_value=connection,
             ) as make_connection,
             self.assertRaises(TargetURLRejected),

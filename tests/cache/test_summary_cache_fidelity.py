@@ -1,6 +1,6 @@
 import pytest
 
-from bintu_api.extraction.cache_store import (
+from bintu.extraction.cache_store import (
     CachedMarkdown,
     get_cached_markdown,
     upsert_cached_markdown,
@@ -102,7 +102,7 @@ async def test_cached_markdown_defaults_content_cleaning_to_none():
 
 @pytest.mark.asyncio
 async def test_write_persistent_cache_passes_content_cleaning():
-    from bintu_api.extraction.persistent_cache import write_persistent_cache
+    from bintu.extraction.persistent_cache import write_persistent_cache
 
     captured = {}
 
@@ -136,7 +136,7 @@ async def test_write_persistent_cache_passes_content_cleaning():
 def test_validate_cached_summary_rejects_changed_source():
     import hashlib
 
-    from bintu_api.extraction.summary_cache import (
+    from bintu.extraction.summary_cache import (
         validate_cached_extractive_summary,
     )
 
@@ -203,7 +203,7 @@ def build_valid_cached_result():
 
 
 def test_validate_valid_cached_summary_returns_valid():
-    from bintu_api.extraction.summary_cache import (
+    from bintu.extraction.summary_cache import (
         validate_cached_extractive_summary,
     )
 
@@ -220,7 +220,7 @@ def test_validate_valid_cached_summary_returns_valid():
 
 
 def test_validate_missing_cached_summary_returns_missing_metadata():
-    from bintu_api.extraction.summary_cache import (
+    from bintu.extraction.summary_cache import (
         validate_cached_extractive_summary,
     )
 
@@ -242,7 +242,7 @@ def test_validate_missing_cached_summary_returns_missing_metadata():
 def test_invalid_cached_summary_metadata_is_removed():
     import hashlib
 
-    from bintu_api.extraction.summary_cache import (
+    from bintu.extraction.summary_cache import (
         validate_cached_extractive_summary,
     )
 

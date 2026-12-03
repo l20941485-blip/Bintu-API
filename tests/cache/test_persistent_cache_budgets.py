@@ -4,9 +4,9 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from bintu_api.api import scrape_adapter as routes
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.settings import Settings
+from bintu.api import scrape_adapter as routes
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.settings import Settings
 
 URL = "https://example.com/cache-budget-test"
 HTML = (
@@ -30,7 +30,6 @@ def make_request(cap=6000):
     request.state.request_id = "cache-budget-test"
     request.app.state.settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
         max_text_characters=cap,
     )
     request.app.state.supabase_client = object()

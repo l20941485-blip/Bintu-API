@@ -1,14 +1,13 @@
 from unittest.mock import patch
 
-from bintu_api.scraper.fetcher import fetch_html_document
-from bintu_api.settings import Settings
+from bintu.scraper.fetcher import fetch_html_document
+from bintu.settings import Settings
 
 
 class _StubSettings(Settings):
     def __init__(self, allowed_domains):
         super().__init__(
             api_key="test",
-            rapidapi_proxy_secret="",
             request_timeout_seconds=0.01,
             max_redirects=1,
             https_to_http_redirect_allowed_domains=allowed_domains,
@@ -61,10 +60,10 @@ def _fake_fetch(url):
         return FakeConnection(FakeResponse(200))
 
     with patch(
-        "bintu_api.scraper.fetcher._make_connection",
+        "bintu.scraper.fetcher._make_connection",
         side_effect=fake_make_connection,
     ), patch(
-        "bintu_api.scraper.fetcher.resolve_public_addresses",
+        "bintu.scraper.fetcher.resolve_public_addresses",
         return_value=("203.0.113.10",),
     ):
         return fetch_html_document(url, _StubSettings(("example.com",)))

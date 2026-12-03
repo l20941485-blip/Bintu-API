@@ -1,4 +1,4 @@
-from bintu_api.extraction.summarizer import build_extractive_summary
+from bintu.extraction.summarizer import build_extractive_summary
 
 MARKDOWN = (
     "# Guide\n\n"

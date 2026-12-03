@@ -5,13 +5,13 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
-from bintu_api.extraction.rag_chunking import SemanticChunk
-from bintu_api.rag.answer import RagAnswerService
-from bintu_api.rag.ingestion import (
+from bintu.extraction.rag_chunking import SemanticChunk
+from bintu.rag.answer import RagAnswerService
+from bintu.rag.ingestion import (
     ExtractionIngestionRequest,
     RagIngestionService,
 )
-from bintu_api.rag.retrieval import RagRetrievalService, RetrievedChunk
+from bintu.rag.retrieval import RagRetrievalService, RetrievedChunk
 
 
 class _FakeIngestionRepository:

@@ -1,4 +1,4 @@
-﻿"""Test Reader Extraction for Bintu.
+"""Test Reader Extraction for Bintu.
 
 This module owns a focused responsibility within the service and must remain isolated from unrelated transport or persistence concerns.
 
@@ -7,17 +7,17 @@ Important boundaries, invariants, and compatibility notes are documented here so
 
 import pytest
 
-from bintu_api.extraction.html_extract import extract_text_result
-from bintu_api.reader.extraction import (
+from bintu.extraction.html_extract import extract_text_result
+from bintu.reader.extraction import (
     ReaderDocumentEmpty,
     ReaderDocumentTooLarge,
     snapshot_from_document,
 )
-from bintu_api.reader.service import (
+from bintu.reader.service import (
     DEFAULT_MAX_DOCUMENT_CHARACTERS,
     read_page,
 )
-from bintu_api.scraper.fetcher import FetchedHTML
+from bintu.scraper.fetcher import FetchedHTML
 
 URL = "https://example.com/start"
 

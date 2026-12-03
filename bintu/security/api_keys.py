@@ -1,0 +1,45 @@
+"""Verification of Bintu API key credentials."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+from dataclasses import dataclass
+from typing import Protocol
+
+
+class APIKeyLookup(Protocol):
+    async def find_api_key(self, *, key_hash: str) -> dict[str, object] | None: ...
+
+
+@dataclass(frozen=True)
+class VerifiedAPIKey:
+    user_id: str
+    scopes: tuple[str, ...]
+
+
+async def verify_bintu_api_key(
+    secret: str,
+    repository: APIKeyLookup,
+) -> VerifiedAPIKey | None:
+    if not secret:
+        return None
+    key_hash = hashlib.sha256(secret.encode("utf-8")).hexdigest()
+    row = await repository.find_api_key(key_hash=key_hash)
+    if not isinstance(row, dict):
+        return None
+    stored_hash = row.get("key_hash")
+    user_id = row.get("user_id")
+    scopes = row.get("scopes")
+    if not isinstance(stored_hash, str) or not hmac.compare_digest(
+        stored_hash,
+        key_hash,
+    ):
+        return None
+    if not isinstance(user_id, str) or not user_id:
+        return None
+    if not isinstance(scopes, list) or not all(
+        isinstance(scope, str) for scope in scopes
+    ):
+        scopes = []
+    return VerifiedAPIKey(user_id=user_id, scopes=tuple(scopes))

@@ -1,4 +1,4 @@
-﻿"""HTML media-type, encoding, and payload-limit handling must fail safely."""
+"""HTML media-type, encoding, and payload-limit handling must fail safely."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import gzip
 import unittest
 from unittest.mock import MagicMock
 
-from bintu_api.scraper.fetcher import (
+from bintu.scraper.fetcher import (
     PayloadTooLarge,
     UnsupportedContentEncoding,
     UnsupportedMediaType,

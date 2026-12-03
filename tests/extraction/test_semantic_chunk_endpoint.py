@@ -7,15 +7,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import HTTPException
 
-from bintu_api.api.routes.chunk import scrape_chunks
-from bintu_api.settings import Settings
+from bintu.api.routes.chunk import scrape_chunks
+from bintu.settings import Settings
 
 
 class SemanticChunkEndpointTests(unittest.IsolatedAsyncioTestCase):
     def _request(self) -> MagicMock:
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=False,
         )
 
@@ -60,13 +59,13 @@ class SemanticChunkEndpointTests(unittest.IsolatedAsyncioTestCase):
         result = self._result()
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             patch(
-                "bintu_api.api.routes.chunk._scrape_chunks",
+                "bintu.api.routes.chunk._scrape_chunks",
                 new=AsyncMock(return_value=(None, result, "none", False)),
             ),
         ):
@@ -92,13 +91,13 @@ class SemanticChunkEndpointTests(unittest.IsolatedAsyncioTestCase):
         result = self._result()
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             patch(
-                "bintu_api.api.routes.chunk._scrape_chunks",
+                "bintu.api.routes.chunk._scrape_chunks",
                 new=AsyncMock(return_value=(None, result, "none", False)),
             ),
         ):
@@ -131,13 +130,13 @@ class SemanticChunkEndpointTests(unittest.IsolatedAsyncioTestCase):
         result = self._result()
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             patch(
-                "bintu_api.api.routes.chunk._scrape_chunks",
+                "bintu.api.routes.chunk._scrape_chunks",
                 new=AsyncMock(return_value=(None, result, "none", False)),
             ),
         ):
@@ -161,9 +160,9 @@ class SemanticChunkEndpointTests(unittest.IsolatedAsyncioTestCase):
         payload = self._payload()
 
         with (
-            patch("bintu_api.api.scrape_adapter.verify_api_access"),
+            patch("bintu.api.scrape_adapter.verify_api_access"),
             patch(
-                "bintu_api.api.scrape_adapter.rate_limit_identity",
+                "bintu.api.scrape_adapter.rate_limit_identity",
                 return_value="test-client",
             ),
             self.assertRaises(HTTPException) as caught,

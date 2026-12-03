@@ -1,4 +1,4 @@
-﻿"""Test Chunk Budget for Bintu.
+"""Test Chunk Budget for Bintu.
 
 This module owns a focused responsibility within the service and must remain isolated from unrelated transport or persistence concerns.
 
@@ -7,8 +7,8 @@ Important boundaries, invariants, and compatibility notes are documented here so
 
 from __future__ import annotations
 
-from bintu_api.extraction.context import split_into_chunks
-from bintu_api.extraction.html_extract import extract_text_result
+from bintu.extraction.context import split_into_chunks
+from bintu.extraction.html_extract import extract_text_result
 
 
 def _tokens(text: str) -> int:

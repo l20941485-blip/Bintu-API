@@ -1,5 +1,5 @@
-from bintu_api.common.fetch import RedirectHop
-from bintu_api.scraper.fetcher import _rendered_redirect_hops
+from bintu.common.fetch import RedirectHop
+from bintu.scraper.fetcher import _rendered_redirect_hops
 
 
 class FakeRequest:

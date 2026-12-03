@@ -86,7 +86,7 @@ def test_mcp_discovery():
     )
     assert response.status_code == 200, response.text
     tools = response.json().get("result", {}).get("tools", [])
-    assert any(tool.get("name") == "bintu_scrape_text" for tool in tools)
+    assert any(tool.get("name") == "ingest" for tool in tools)
 
 
 def test_mcp_execution():
@@ -97,7 +97,7 @@ def test_mcp_execution():
             "id": 2,
             "method": "tools/call",
             "params": {
-                "name": "bintu_scrape_text",
+                "name": "ingest",
                 "arguments": {
                     "url": "https://example.com",
                     "max_tokens": 500,

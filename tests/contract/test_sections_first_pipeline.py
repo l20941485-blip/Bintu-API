@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from bintu_api.extraction.context import extract_context
+from bintu.extraction.context import extract_context
 
 MARKDOWN = """# Background
 
@@ -22,7 +22,7 @@ Pricing body.
 
 async def call(mode: str, sections):
     with patch(
-        "bintu_api.extraction.context.rate_limit_identity",
+        "bintu.extraction.context.rate_limit_identity",
         return_value="test-identity",
     ):
         return await extract_context(

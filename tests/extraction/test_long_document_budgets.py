@@ -8,8 +8,8 @@ Important boundaries, invariants, and compatibility notes are documented here so
 import inspect
 import unittest
 
-from bintu_api.extraction.context import resolve_effective_char_cap, split_into_chunks
-from bintu_api.mcp import http_api
+from bintu.extraction.context import resolve_effective_char_cap, split_into_chunks
+from bintu.mcp import http_api
 
 
 class EffectiveCharCapTests(unittest.TestCase):
@@ -58,7 +58,7 @@ class McpTokenBudgetExtractionTests(unittest.TestCase):
 
 def test_truncation_respects_word_boundaries():
     """Verify that truncation cuts at spaces or newlines, not mid-word."""
-    from bintu_api.extraction.html_extract import _truncate_extracted_text
+    from bintu.extraction.html_extract import _truncate_extracted_text
     
     # Case 1: Cut at space
     text = "This is a long sentence that should be cut at a word boundary."
@@ -81,7 +81,7 @@ def test_truncation_respects_word_boundaries():
 
 def test_truncation_handles_giant_words():
     """Verify fallback behavior when no boundary exists (giant word)."""
-    from bintu_api.extraction.html_extract import _truncate_extracted_text
+    from bintu.extraction.html_extract import _truncate_extracted_text
     
     giant_word = "A" * 1000
     result = _truncate_extracted_text(giant_word, max_characters=50)

@@ -1,0 +1,53 @@
+{
+  "chunking": {
+    "enabled": true,
+    "default_chunk_size": 1000,
+    "default_chunk_overlap": 150,
+    "allowed_strategies": [
+      "semantic",
+      "fixed"
+    ]
+  },
+  "ingestion": {
+    "url": {
+      "enabled": true,
+      "allowed_schemes": [
+        "http",
+        "https"
+      ]
+    },
+    "document": {
+      "enabled": false,
+      "status": "planned"
+    },
+    "batch": {
+      "enabled": false,
+      "status": "planned"
+    }
+  },
+  "mobile_access": {
+    "enabled": true
+  },
+  "citations": {
+    "enabled": true,
+    "exact_source_spans_required": true
+  },
+  "feature_flags": {
+    "tool.assist": {
+      "state": "enabled",
+      "default": "enabled"
+    },
+    "tool.ingest": {
+      "state": "enabled",
+      "default": "enabled"
+    },
+    "tool.knowledge": {
+      "state": "enabled",
+      "default": "enabled"
+    },
+    "mobile_access": {
+      "state": "enabled",
+      "default": "enabled"
+    }
+  }
+}

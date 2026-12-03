@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2] / "bintu_api"
+ROOT = Path(__file__).resolve().parents[2] / "bintu"
 
 
 def _iter_python_files(package: Path) -> list[Path]:
@@ -58,19 +58,19 @@ def _assert_no_imports(source_package: str, forbidden_packages: set[str]) -> Non
 
 
 def test_extraction_does_not_import_scraper() -> None:
-    _assert_no_imports("extraction", {"bintu_api.scraper"})
+    _assert_no_imports("extraction", {"bintu.scraper"})
 
 
 def test_mcp_does_not_directly_import_scraper_or_extraction() -> None:
     _assert_no_imports(
         "mcp",
-        {"bintu_api.scraper", "bintu_api.extraction"},
+        {"bintu.scraper", "bintu.extraction"},
     )
 
 
 def test_extraction_does_not_import_api() -> None:
-    _assert_no_imports("extraction", {"bintu_api.api"})
+    _assert_no_imports("extraction", {"bintu.api"})
 
 
 def test_security_does_not_import_scraper() -> None:
-    _assert_no_imports("security", {"bintu_api.scraper"})
+    _assert_no_imports("security", {"bintu.scraper"})

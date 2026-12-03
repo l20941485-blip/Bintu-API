@@ -2,7 +2,7 @@
 
 from bs4 import BeautifulSoup
 
-from bintu_api.extraction.html_extract import (
+from bintu.extraction.html_extract import (
     extract_html_metadata,
     extract_page_title,
 )

@@ -3,14 +3,14 @@
 import hashlib
 from dataclasses import asdict
 
-from bintu_api.extraction.chunk_location import (
+from bintu.extraction.chunk_location import (
     annotate_chunk_locations,
 )
-from bintu_api.extraction.context import (
+from bintu.extraction.context import (
     attach_chunk_provenance,
     split_into_chunks,
 )
-from bintu_api.extraction.rag_chunking import split_semantic_chunks
+from bintu.extraction.rag_chunking import split_semantic_chunks
 
 PROVENANCE = {
     "source_url": "https://example.com/source",
@@ -153,7 +153,7 @@ def test_chunk_ids_are_stable_for_unchanged_content():
 
 
 def test_chunk_provenance_includes_content_fingerprint():
-    from bintu_api.extraction.fingerprint import compute_content_fingerprint
+    from bintu.extraction.fingerprint import compute_content_fingerprint
 
     markdown = "# Heading\n\nFirst paragraph.\n\n## Subheading\n\nSecond paragraph."
     fingerprint = compute_content_fingerprint(markdown)
@@ -166,8 +166,8 @@ def test_summarize_chunks_include_provenance():
     import hashlib
     from types import SimpleNamespace
 
-    from bintu_api.extraction.context import extract_context
-    from bintu_api.extraction.fingerprint import compute_content_fingerprint
+    from bintu.extraction.context import extract_context
+    from bintu.extraction.fingerprint import compute_content_fingerprint
 
     raw_text = (
         "First sentence of the article for summary provenance.\n"

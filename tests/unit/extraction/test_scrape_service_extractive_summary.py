@@ -3,10 +3,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from bintu_api.extraction.cache_policy import DEFAULT_MAX_TEXT_CHARACTERS
-from bintu_api.extraction.request_context import ScrapeRequestContext
-from bintu_api.extraction.scrape_options import ScrapeOptions
-from bintu_api.extraction.scrape_service import ScrapeService
+from bintu.extraction.cache_policy import DEFAULT_MAX_TEXT_CHARACTERS
+from bintu.extraction.request_context import ScrapeRequestContext
+from bintu.extraction.scrape_options import ScrapeOptions
+from bintu.extraction.scrape_service import ScrapeService
 
 
 class FakeCache:
@@ -89,7 +89,7 @@ async def test_summary_is_omitted_by_default():
     service = make_service(cache)
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=(
             (
                 "# Guide\n\n"
@@ -124,7 +124,7 @@ async def test_leading_summary_is_added_to_content_cleaning():
     )
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=(markdown, True),
     ):
         _, result, _, _ = await call_service(
@@ -164,7 +164,7 @@ async def test_key_sentences_are_returned_in_source_order():
     )
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=(markdown, True),
     ):
         _, result, _, _ = await call_service(
@@ -203,7 +203,7 @@ async def test_summary_preserves_nested_heading_path():
     )
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=(markdown, True),
     ):
         _, result, _, _ = await call_service(

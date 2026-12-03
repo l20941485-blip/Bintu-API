@@ -5,13 +5,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from bintu_api.extraction.cache_policy import (
+from bintu.extraction.cache_policy import (
     DEFAULT_MAX_TEXT_CHARACTERS,
     compute_cache_key,
 )
-from bintu_api.extraction.request_context import ScrapeRequestContext
-from bintu_api.extraction.scrape_options import ScrapeOptions
-from bintu_api.extraction.scrape_service import ScrapeService
+from bintu.extraction.request_context import ScrapeRequestContext
+from bintu.extraction.scrape_options import ScrapeOptions
+from bintu.extraction.scrape_service import ScrapeService
 
 
 class FakeCache:
@@ -107,7 +107,7 @@ async def test_main_content_only_skips_persistent_cache():
     service = make_service(cache)
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=("Cleaned article content. " * 1000, True),
     ) as extract_main_content:
         _, result, layer, _revalidated = await call_service(
@@ -157,7 +157,7 @@ async def test_main_content_only_memory_hit_skips_persistent_cache():
     service = make_service(cache)
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=("Cleaned article content. " * 1000, True),
     ):
         returned_document, result, layer, _revalidated = await call_service(
@@ -211,7 +211,7 @@ async def test_main_content_only_applies_with_links_false():
     service = make_service(cache)
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=("Cleaned article content. " * 1000, True),
     ) as extract_main_content:
         _, result, _, _revalidated = await call_service(
@@ -255,7 +255,7 @@ async def test_main_content_only_can_exclude_terminal_sections():
     )
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=(markdown, True),
     ):
         _, result, _, _revalidated = await call_service(
@@ -279,7 +279,7 @@ async def test_terminal_section_exclusion_preserves_explicit_sections():
     markdown = "# Article\n\nMeaningful body content.\n\n## References\n\n[1] Example reference."
 
     with patch(
-        "bintu_api.extraction.scrape_service.extract_main_content",
+        "bintu.extraction.scrape_service.extract_main_content",
         return_value=(markdown, True),
     ):
         _, result, _, _revalidated = await call_service(

@@ -1,8 +1,8 @@
-from bintu_api.common.fetch import (
+from bintu.common.fetch import (
     compute_approx_tokens,
     compute_tokens_saved_estimate,
 )
-from bintu_api.extraction.html_extract import extract_text_result
+from bintu.extraction.html_extract import extract_text_result
 
 LONG_URL = "https://example.com/very/long/documentation/path/with/many/segments"
 

@@ -1,4 +1,4 @@
-﻿"""Response bodies must not appear in smoke-check failure output."""
+"""Response bodies must not appear in smoke-check failure output."""
 
 import io
 import json

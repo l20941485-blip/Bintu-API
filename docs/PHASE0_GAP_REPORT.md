@@ -80,7 +80,7 @@ results in real traffic; **Medium** = degraded behaviour with a workaround;
 
 | # | Expectation | Evidence | Finding | Sev |
 | --- | --- | --- | --- | --- |
-| C1 | Respect `robots.txt` | No robots.txt fetcher exists anywhere in `bintu_api/` | **GAP.** README line 237 tells *callers* to respect robots, but the service itself never checks. Either implement opt-out-by-default under our own `User-Agent`, or state plainly in the listing that robots enforcement is the caller's obligation. | **Medium** |
+| C1 | Respect `robots.txt` | No robots.txt fetcher exists anywhere in `bintu/` | **GAP.** README line 237 tells *callers* to respect robots, but the service itself never checks. Either implement opt-out-by-default under our own `User-Agent`, or state plainly in the listing that robots enforcement is the caller's obligation. | **Medium** |
 | C2 | Honest `User-Agent` | `scraper.py:25` — `"BintuAPI/1.0 (+https://rapidapi.com; public web text extraction)"` | **Revised — mostly OK.** It is identifiable and carries a contact URL. Remaining gaps: no abuse contact address, not configurable. | **Low** |
 | C3 | CORS not `.*` + credentials | `main.py:88-93` — `allow_origin_regex=".*"` with `allow_credentials=True` | **GAP.** The regex reflects *any* origin while allowing credentials, so any web page can make credentialed calls from a victim's browser. The comment at `main.py:83-87` correctly explains why `allow_origins=["*"]` was avoided, but `.*` has the same effect. Fix: allowlist the MCPize gateway origin. | **High** |
 

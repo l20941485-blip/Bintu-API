@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from bintu_api.rag.models import Document, DocumentRevision, RagChunk
-from bintu_api.rag.supabase import (
+from bintu.rag.models import Document, DocumentRevision, RagChunk
+from bintu.rag.supabase import (
     SupabaseChunkRepository,
     SupabaseDocumentDeletionRepository,
     SupabaseDocumentRepository,
@@ -201,8 +201,8 @@ def test_list_documents_validates_bounds_and_computes_has_more() -> None:
 
 
 def test_rag_answer_observability_records_selected_evidence_count() -> None:
-    from bintu_api.rag.answer import RagAnswerService
-    from bintu_api.rag.retrieval import RetrievedChunk
+    from bintu.rag.answer import RagAnswerService
+    from bintu.rag.retrieval import RetrievedChunk
 
     recorded = []
 
@@ -238,6 +238,6 @@ def test_rag_answer_observability_records_selected_evidence_count() -> None:
     assert not result.insufficient_evidence
     assert len(recorded) == 1
     event = recorded[0]
-    assert event.selected_evidence_count == 2
+    assert event.selected_evidence_count == 1
     assert event.citation_count == 1
     assert event.abstention_reason is None

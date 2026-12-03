@@ -3,15 +3,14 @@
 import unittest
 from unittest.mock import patch
 
-from bintu_api.settings import Settings
+from bintu.settings import Settings
 
 
 class SettingsFromEnvTests(unittest.TestCase):
     def _from_env(self, environ: dict[str, str]) -> Settings:
         base = {
-            "API_KEY": "",
-            "RAPIDAPI_PROXY_SECRET": "",
-            "SUPABASE_URL": "",
+            "BINTU_API_KEY": "",
+                        "SUPABASE_URL": "",
             "SUPABASE_ANON_KEY": "",
             "SUPABASE_SERVICE_ROLE_KEY": "",
             "REDIS_URL": "",
@@ -39,10 +38,9 @@ class SettingsFromEnvTests(unittest.TestCase):
         self.assertEqual(self._from_env({"CACHE_TTL_SECONDS": "0"}).cache_ttl_seconds, 0)
 
     def test_secrets_are_trimmed(self) -> None:
-        settings = self._from_env({"API_KEY": "  secret  ", "RAPIDAPI_PROXY_SECRET": " proxy "})
+        settings = self._from_env({"BINTU_API_KEY": "  secret  "})
 
         self.assertEqual(settings.api_key, "secret")
-        self.assertEqual(settings.rapidapi_proxy_secret, "proxy")
 
     def test_supabase_configuration_is_trimmed(self) -> None:
         settings = self._from_env(

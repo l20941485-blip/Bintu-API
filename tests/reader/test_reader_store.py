@@ -1,4 +1,4 @@
-﻿"""Test Reader Store for Bintu.
+"""Test Reader Store for Bintu.
 
 This module owns a focused responsibility within the service and must remain isolated from unrelated transport or persistence concerns.
 
@@ -7,8 +7,8 @@ Important boundaries, invariants, and compatibility notes are documented here so
 
 import pytest
 
-from bintu_api.reader.service import DocumentSnapshot
-from bintu_api.reader.store import SnapshotStore, SnapshotUnavailable
+from bintu.reader.service import DocumentSnapshot
+from bintu.reader.store import SnapshotStore, SnapshotUnavailable
 
 
 class Clock:

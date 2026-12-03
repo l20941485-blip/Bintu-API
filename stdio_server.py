@@ -12,17 +12,17 @@ from types import SimpleNamespace
 
 from starlette.requests import Request
 
-from bintu_api.integrations.supabase import close_supabase_client, create_supabase_client
-from bintu_api.mcp.streamable import (
+from bintu.integrations.supabase import close_supabase_client, create_supabase_client
+from bintu.mcp.streamable import (
     _initialize_result,
     _rpc_error,
     _rpc_result,
     _tools_call_result,
     _tools_list_result,
 )
-from bintu_api.scraper.cache import TTLCache
-from bintu_api.security.rate_limit import create_rate_limiter
-from bintu_api.settings import Settings
+from bintu.scraper.cache import TTLCache
+from bintu.security.rate_limit import create_rate_limiter
+from bintu.settings import Settings
 
 METHOD_NOT_FOUND = -32601
 

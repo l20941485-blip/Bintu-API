@@ -7,9 +7,9 @@ Important boundaries, invariants, and compatibility notes are documented here so
 
 import pytest
 
-from bintu_api.extraction.cleaner import normalize_markdown, split_sentences, strip_noise_lines
-from bintu_api.extraction.dedupe import dedupe_blocks, normalize_url
-from bintu_api.extraction.token_budget import estimate_tokens, truncate_to_token_budget
+from bintu.extraction.cleaner import normalize_markdown, split_sentences, strip_noise_lines
+from bintu.extraction.dedupe import dedupe_blocks, normalize_url
+from bintu.extraction.token_budget import estimate_tokens, truncate_to_token_budget
 
 LONG_TEXT = "\n".join(
     f"## Story {i}\nThis is the blurb for story number {i}, long enough to matter.\n"
@@ -141,14 +141,16 @@ def test_c_sharp_and_issue_numbers_are_untouched():
 
 def test_noise_lines_are_dropped():
     text = (
-        "Headline\nlist 1 of 10\nThis video may contain flashing images\nأخبار\nقد يحتوي هذا الفيديو أنماطا ضوئية\nBody"
+        "Headline\n"
+        "list 1 of 10\n"
+        "This video may contain flashing images\n"
+        "أخبار\n"
+        "قد يحتوي هذا الفيديو\n"
+        "Body"
     )
     out = strip_noise_lines(text)
 
     assert out.split("\n") == ["Headline", "أخبار", "Body"]
-
-
-# ---- sentence splitting ---------------------------------------------------
 
 
 def test_domains_are_not_split():

@@ -40,7 +40,7 @@ jobs:
             --publish 127.0.0.1:18000:10000 \
             --env PORT=10000 \
             --env REQUIRE_AUTH=true \
-            --env API_KEY=ci_container_placeholder_key_32_chars_long \
+            --env BINTU_API_KEY=ci_container_placeholder_key_32_chars_long \
             --env RENDER_JS_ENABLED=false \
             bintu-ci:${{ github.sha }}
 
@@ -190,28 +190,31 @@ jobs:
               require("error" not in document, f"{version}: tools/list error")
 
               tools = document.get("result", {}).get("tools")
+              expected_tool_names = (
+                  "ingest",
+                  "knowledge",
+                  "assist",
+              )
               require(
-                  isinstance(tools, list) and len(tools) == 2,
+                  isinstance(tools, list) and len(tools) == 3,
                   f"{version}: unexpected tool list",
               )
-              tool = tools[0]
+              actual_tool_names = tuple(tool.get("name") for tool in tools)
               require(
-                  tool.get("name") == "bintu_scrape_text",
-                  f"{version}: unexpected tool name",
+                  actual_tool_names == expected_tool_names,
+                  f"{version}: unexpected tool names",
               )
-              assistant_tool = tools[1]
-              require(
-                  assistant_tool.get("name") == "bintu_assistant",
-                  f"{version}: unexpected assistant tool name",
-              )
-              require(
-                  isinstance(tool.get("inputSchema"), dict),
-                  f"{version}: missing input schema",
-              )
-              require(
-                  isinstance(tool.get("outputSchema"), dict),
-                  f"{version}: missing output schema",
-              )
+              tools_with_output_schema = {"ingest"}
+              for tool in tools:
+                  require(
+                      isinstance(tool.get("inputSchema"), dict),
+                      f"{version}: missing input schema",
+                  )
+                  if tool.get("name") in tools_with_output_schema:
+                      require(
+                          isinstance(tool.get("outputSchema"), dict),
+                          f"{version}: missing output schema",
+                      )
 
               if reference_tools is None:
                   reference_tools = tools
@@ -233,7 +236,7 @@ jobs:
           status, document = rpc(
               "tools/call",
               {
-                  "name": "bintu_scrape_text",
+                  "name": "ingest",
                   "arguments": {"url": "https://example.com/"},
               },
               VERSIONS[0],

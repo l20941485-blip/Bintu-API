@@ -1,6 +1,6 @@
 """Unit tests for heading-based section selection."""
 
-from bintu_api.extraction.sections import select_sections
+from bintu.extraction.sections import select_sections
 
 SAMPLE = """# Alpha
 Alpha body

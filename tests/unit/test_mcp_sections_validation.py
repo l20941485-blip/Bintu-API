@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from bintu_api.mcp.tools import ToolArguments
+from bintu.mcp.tools import ToolArguments
 
 
 def make_arguments(sections):

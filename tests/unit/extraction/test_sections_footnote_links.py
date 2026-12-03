@@ -1,4 +1,4 @@
-from bintu_api.extraction.context import _retain_referenced_footnotes
+from bintu.extraction.context import _retain_referenced_footnotes
 
 
 def test_selected_footnote_references_retain_links_section():
@@ -39,10 +39,10 @@ Archaeologists found evidence of flour production. [15]
 ## References
 
 15.
-↑ Reference fifteen.
+â†‘ Reference fifteen.
 
 16.
-↑ Unrelated reference sixteen.
+â†‘ Unrelated reference sixteen.
 """
 
     result = _retain_referenced_footnotes(selected, raw)
@@ -62,7 +62,7 @@ Plain selected content without footnote references.
 ## References
 
 15.
-↑ Reference fifteen.
+â†‘ Reference fifteen.
 """
 
     assert _retain_referenced_footnotes(selected, raw) == selected

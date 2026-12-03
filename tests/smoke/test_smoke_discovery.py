@@ -11,7 +11,7 @@ class SmokeDiscoveryTests(unittest.TestCase):
     def responses(self):
         example = {"params": {"arguments": {"url": "https://" + "example.com/"}}}
         llms = (
-            "bintu_scrape_text 1 MiB 6,000 cache=false skip_cache=true\\n```json\\n" + json.dumps(example) + "\\n```"
+            "ingest 1 MiB 6,000 cache=false skip_cache=true\\n```json\\n" + json.dumps(example) + "\\n```"
         ).replace("\\n", "\n")
         tools = {
             "jsonrpc": "2.0",
@@ -19,7 +19,7 @@ class SmokeDiscoveryTests(unittest.TestCase):
             "result": {
                 "tools": [
                     {
-                        "name": "bintu_scrape_text",
+                        "name": "ingest",
                         "inputSchema": {"properties": {"url": {"type": "string"}}},
                     }
                 ]

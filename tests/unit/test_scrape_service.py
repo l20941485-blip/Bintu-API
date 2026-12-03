@@ -8,12 +8,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from bintu_api.extraction.cache_policy import DEFAULT_MAX_TEXT_CHARACTERS, compute_cache_key
-from bintu_api.extraction.cache_store import CachedMarkdown
-from bintu_api.extraction.memory_cache import MemoryCacheEntry
-from bintu_api.extraction.request_context import ScrapeRequestContext
-from bintu_api.extraction.scrape_options import ScrapeOptions
-from bintu_api.extraction.scrape_service import ScrapeService
+from bintu.extraction.cache_policy import DEFAULT_MAX_TEXT_CHARACTERS, compute_cache_key
+from bintu.extraction.cache_store import CachedMarkdown
+from bintu.extraction.memory_cache import MemoryCacheEntry
+from bintu.extraction.request_context import ScrapeRequestContext
+from bintu.extraction.scrape_options import ScrapeOptions
+from bintu.extraction.scrape_service import ScrapeService
 
 
 def fake_document(body=b"<html>fresh</html>"):
@@ -302,12 +302,12 @@ async def test_persist_false_reads_but_does_not_write():
 async def test_fetch_document_returns_refreshed_target():
     from unittest.mock import AsyncMock, MagicMock
 
-    from bintu_api.common.fetch import FetchedHTML
-    from bintu_api.common.resolution import (
+    from bintu.common.fetch import FetchedHTML
+    from bintu.common.resolution import (
         prepare_fetch_target,
         refresh_resolved_target,
     )
-    from bintu_api.extraction.scrape_service import ScrapeService
+    from bintu.extraction.scrape_service import ScrapeService
 
     document = FetchedHTML(
         body=b"<html><body>content</body></html>",

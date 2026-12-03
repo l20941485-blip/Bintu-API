@@ -1,7 +1,7 @@
 import pytest
 
-from bintu_api.extraction.summarizer import build_extractive_summary
-from bintu_api.extraction.summary_quality import evaluate_extractive_summary
+from bintu.extraction.summarizer import build_extractive_summary
+from bintu.extraction.summary_quality import evaluate_extractive_summary
 
 LONG_DOCUMENT = """# Product guide
 
@@ -45,9 +45,9 @@ MIXED_SCRIPT_DOCUMENT = """# Guide
 
 Bintu extracts clean Markdown and preserves source context.
 
-Ceci est la première phrase de l’exemple.
+Ceci est la premiÃ¨re phrase de lâ€™exemple.
 
-这是第二个完整的句子，解释来源偏移量。
+è¿™æ˜¯ç¬¬äºŒä¸ªå®Œæ•´çš„å¥å­ï¼Œè§£é‡Šæ¥æºåç§»é‡ã€‚
 
 The extraction service supports deterministic caching.
 """
