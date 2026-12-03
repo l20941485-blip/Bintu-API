@@ -49,7 +49,11 @@ from bintu.rag.supabase import (
     SupabaseDocumentRepository,
 )
 from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
-from bintu.security.auth import api_key_scheme, bearer_scheme, verify_api_access
+from bintu.security.auth import (
+    api_key_scheme,
+    bearer_scheme,
+    verify_docs_api_access,
+)
 
 router = APIRouter(tags=["RAG"])
 
@@ -316,7 +320,7 @@ async def answer_documentation_question(
     payload: RagDocsAnswerRequest,
 ) -> RagAnswerResponse:
     settings = request.app.state.settings
-    verify_api_access(request, settings)
+    verify_docs_api_access(request, settings)
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
     if supabase_client is None:
@@ -393,7 +397,7 @@ async def ingest_documentation(
     payload: RagDocsIngestRequest,
 ) -> MobileRagIngestResponse:
     settings = request.app.state.settings
-    verify_api_access(request, settings)
+    verify_docs_api_access(request, settings)
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
     if supabase_client is None:

@@ -84,6 +84,20 @@ def verify_api_access(request: Request, settings: Settings) -> None:
         )
 
 
+def verify_docs_api_access(request: Request, settings: Settings) -> None:
+    """Require an explicitly configured service key for public docs endpoints."""
+    if not settings.api_key:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "auth_misconfiguration",
+                "message": "BINTU_API_KEY is not configured on this service.",
+            },
+        )
+
+    verify_api_access(request, settings)
+
+
 def verify_mcp_api_access(request: Request, settings: Settings) -> None:
     """Authenticate MCP clients with the Bintu MCP key or Bintu API key."""
     if _secret_matches(
