@@ -55,6 +55,9 @@ class SupabaseAPIKeyRepository:
             .maybe_single()
             .execute()
         )
+        if response is None:
+            return None
+
         key = response.data
         if isinstance(key, dict):
             await (
