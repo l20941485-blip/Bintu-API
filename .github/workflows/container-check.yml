@@ -190,28 +190,29 @@ jobs:
               require("error" not in document, f"{version}: tools/list error")
 
               tools = document.get("result", {}).get("tools")
+              expected_tool_names = (
+                  "bintu_scrape_text",
+                  "bintu_assistant",
+                  "bintu_chat",
+              )
               require(
-                  isinstance(tools, list) and len(tools) == 2,
+                  isinstance(tools, list) and len(tools) == 3,
                   f"{version}: unexpected tool list",
               )
-              tool = tools[0]
+              actual_tool_names = tuple(tool.get("name") for tool in tools)
               require(
-                  tool.get("name") == "ingest",
-                  f"{version}: unexpected tool name",
+                  actual_tool_names == expected_tool_names,
+                  f"{version}: unexpected tool names",
               )
-              assistant_tool = tools[1]
-              require(
-                  assistant_tool.get("name") == "knowledge",
-                  f"{version}: unexpected assistant tool name",
-              )
-              require(
-                  isinstance(tool.get("inputSchema"), dict),
-                  f"{version}: missing input schema",
-              )
-              require(
-                  isinstance(tool.get("outputSchema"), dict),
-                  f"{version}: missing output schema",
-              )
+              for tool in tools:
+                  require(
+                      isinstance(tool.get("inputSchema"), dict),
+                      f"{version}: missing input schema",
+                  )
+                  require(
+                      isinstance(tool.get("outputSchema"), dict),
+                      f"{version}: missing output schema",
+                  )
 
               if reference_tools is None:
                   reference_tools = tools
