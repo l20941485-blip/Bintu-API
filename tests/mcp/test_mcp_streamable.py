@@ -35,7 +35,7 @@ def tearDownModule():
 
 class McpStreamableTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.app = create_app(Settings(api_key="", rapidapi_proxy_secret=""))
+        self.app = create_app(Settings(api_key=""))
         self.client = TestClient(self.app)
 
     def rpc(self, method: str, params: dict | None = None, request_id: int = 1):
@@ -456,7 +456,7 @@ class McpStreamableTests(unittest.TestCase):
     def test_discovery_methods_pass_without_key_when_configured(self) -> None:
         # initialize/tools/list/ping are the tokenless onboarding surface:
         # health checkers and Claude Web cannot send headers during setup.
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret=""))
+        app = create_app(Settings(api_key="owner-key"))
         client = TestClient(app)
         for method, params in (
             ("initialize", {"protocolVersion": "2025-11-25"}),
@@ -477,7 +477,7 @@ class McpStreamableTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
 
     def test_tools_call_requires_api_key_when_configured(self) -> None:
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret=""))
+        app = create_app(Settings(api_key="owner-key"))
         client = TestClient(app)
         call_payload = {
             "jsonrpc": "2.0",
@@ -492,9 +492,8 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(payload["jsonrpc"], "2.0")
         self.assertEqual(payload["id"], 1)
         self.assertEqual(payload["error"]["code"], -32001)
-        self.assertIn("premium subscription", payload["error"]["message"])
-        self.assertEqual(payload["error"]["data"]["code"], "premium_required")
-        self.assertEqual(payload["error"]["data"]["upgrade_url"], "https://mcpize.com")
+        self.assertIn("A valid API key is required.", payload["error"]["message"])
+        self.assertEqual(payload["error"]["data"]["code"], "invalid_api_key")
         with patch(
             "bintu.api.scrape_adapter.fetch_html_document",
             return_value=FetchedHTML(body=b"<main>gated</main>", charset=None),
@@ -506,7 +505,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertIn("tokens", envelope)
 
     def test_initialize_is_public_so_gateway_probes_pass_without_key(self) -> None:
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret=""))
+        app = create_app(Settings(api_key="owner-key"))
         client = TestClient(app)
         response = client.post(
             "/mcp",
@@ -522,7 +521,7 @@ class McpStreamableTests(unittest.TestCase):
         self.assertEqual(response.json()["result"]["serverInfo"]["name"], "bintu")
 
     def test_execution_accepts_authorization_bearer_with_either_key(self) -> None:
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret="", mcp_api_key="claude-key"))
+        app = create_app(Settings(api_key="owner-key", bintu_mcp_api_key="claude-key"))
         client = TestClient(app)
         call_payload = {
             "jsonrpc": "2.0",
@@ -547,7 +546,7 @@ class McpStreamableTests(unittest.TestCase):
                     self.assertIn("tokens", envelope)
 
     def test_execution_rejects_invalid_bearer_with_premium_detail(self) -> None:
-        app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret="", mcp_api_key="claude-key"))
+        app = create_app(Settings(api_key="owner-key", bintu_mcp_api_key="claude-key"))
         client = TestClient(app)
         response = client.post(
             "/mcp",
@@ -567,10 +566,9 @@ class McpStreamableTests(unittest.TestCase):
         payload = response.json()
         self.assertEqual(payload["jsonrpc"], "2.0")
         self.assertEqual(payload["error"]["code"], -32001)
-        self.assertEqual(payload["error"]["data"]["code"], "premium_required")
-        self.assertEqual(payload["error"]["data"]["upgrade_url"], "https://mcpize.com")
+        self.assertEqual(payload["error"]["data"]["code"], "invalid_api_key")
         self.assertIn(
-            "premium subscription",
+            "A valid API key is required.",
             payload["error"]["message"],
         )
 
@@ -579,14 +577,6 @@ class McpStreamableTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("text/event-stream", response.headers["content-type"])
-
-    def test_sse_alias_paths_return_same_empty_stream(self) -> None:
-        for path in ("/sse", "/mcp/sse"):
-            with self.subTest(path=path):
-                response = self.client.get(path)
-
-                self.assertEqual(response.status_code, 200)
-                self.assertIn("text/event-stream", response.headers["content-type"])
 
     def test_delete_and_unknown_methods_are_method_not_allowed(self) -> None:
         for method in ("DELETE", "PUT", "PATCH"):
@@ -797,7 +787,7 @@ class McpScopedApiKeyTests(unittest.TestCase):
     """MCP_API_KEY unlocks the MCP surfaces only, never REST or /metrics."""
 
     def setUp(self) -> None:
-        self.app = create_app(Settings(api_key="owner-key", rapidapi_proxy_secret="", mcp_api_key="claude-key"))
+        self.app = create_app(Settings(api_key="owner-key", bintu_mcp_api_key="claude-key"))
         self.client = TestClient(self.app)
 
     def rpc(self, method: str, params: dict | None = None, headers: dict | None = None):
@@ -852,12 +842,11 @@ class McpScopedApiKeyTests(unittest.TestCase):
         payload = response.json()
         self.assertEqual(payload["jsonrpc"], "2.0")
         self.assertEqual(payload["error"]["code"], -32001)
-        self.assertEqual(payload["error"]["data"]["code"], "premium_required")
-        self.assertEqual(payload["error"]["data"]["upgrade_url"], "https://mcpize.com")
-        self.assertIn("premium subscription", payload["error"]["message"])
+        self.assertEqual(payload["error"]["data"]["code"], "invalid_api_key")
+        self.assertIn("A valid API key is required.", payload["error"]["message"])
 
     def test_scoped_key_can_be_the_only_configured_secret(self) -> None:
-        app = create_app(Settings(api_key="", rapidapi_proxy_secret="", mcp_api_key="claude-key"))
+        app = create_app(Settings(api_key="", bintu_mcp_api_key="claude-key"))
         client = TestClient(app)
 
         response = client.post(

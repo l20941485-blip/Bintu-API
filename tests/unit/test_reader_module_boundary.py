@@ -1,4 +1,4 @@
-﻿"""Guard reader routes against dependencies on REST scrape routes."""
+"""Guard reader routes against dependencies on REST scrape routes."""
 
 import ast
 from pathlib import Path

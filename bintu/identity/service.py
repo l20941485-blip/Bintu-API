@@ -1,0 +1,80 @@
+"""Identity services for constructing principals and managing API keys."""
+
+from __future__ import annotations
+
+import hashlib
+import secrets
+from dataclasses import dataclass
+from typing import Protocol
+
+from bintu.identity.models import Principal
+
+
+class APIKeyRepository(Protocol):
+    async def insert_api_key(
+        self,
+        *,
+        user_id: str,
+        key_hash: str,
+        name: str,
+        scopes: tuple[str, ...],
+    ) -> str: ...
+
+    async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool: ...
+
+
+
+@dataclass(frozen=True)
+class IssuedAPIKey:
+    api_key_id: str
+    secret: str
+
+
+class IdentityService:
+    def __init__(self, repository: APIKeyRepository) -> None:
+        self._repository = repository
+
+    @staticmethod
+    def principal_for_user(
+        user_id: str,
+        *,
+        scopes: tuple[str, ...] = (),
+    ) -> Principal:
+        if not user_id.strip():
+            raise ValueError("user_id must not be blank")
+        return Principal(user_id=user_id, identity_type="user", scopes=scopes)
+
+    @staticmethod
+    def principal_for_api_key(
+        user_id: str,
+        scopes: tuple[str, ...] = (),
+    ) -> Principal:
+        if not user_id.strip():
+            raise ValueError("user_id must not be blank")
+        return Principal(
+            user_id=user_id,
+            identity_type="api_key",
+            scopes=scopes,
+        )
+
+    async def create_api_key(
+        self,
+        *,
+        user_id: str,
+        name: str,
+        scopes: tuple[str, ...] = (),
+    ) -> IssuedAPIKey:
+        secret = f"bintu_{secrets.token_urlsafe(32)}"
+        api_key_id = await self._repository.insert_api_key(
+            user_id=user_id,
+            key_hash=hashlib.sha256(secret.encode("utf-8")).hexdigest(),
+            name=name,
+            scopes=scopes,
+        )
+        return IssuedAPIKey(api_key_id=api_key_id, secret=secret)
+
+    async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool:
+        return await self._repository.revoke_api_key(
+            user_id=user_id,
+            api_key_id=api_key_id,
+        )

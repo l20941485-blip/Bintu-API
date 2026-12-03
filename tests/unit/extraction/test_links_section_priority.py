@@ -13,7 +13,7 @@ Archaeologists found evidence of flour production. [15]
 
 ## References
 
-↑ Unrelated reference text.
+â†‘ Unrelated reference text.
 
 ## Links
 

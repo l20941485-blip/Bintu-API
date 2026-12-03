@@ -1,72 +1,26 @@
-"""Supabase persistence for metering events in Bintu.
+"""Persistence for Bintu usage events."""
 
-This module performs the exact RPC calls required by the metering contract and keeps persistence logic separate from request identity and policy code.
-
-Important boundaries, invariants, and compatibility notes are documented here so the module stays focused on its owned behavior without drifting into unrelated routing or storage concerns.
-"""
-
-import logging
 from typing import Any
 
-logger = logging.getLogger("bintu.usage")
+from bintu.metering.models import UsageEvent
 
 
-async def increment_usage(
-    supabase: Any,
-    *,
-    identity: str,
-    gateway: str,
-    scrapes: int = 1,
-    tokens: int = 0,
-    mode: str | None = None,
-) -> None:
-    try:
-        response = await supabase.rpc(
-            "increment_developer_usage",
-            {
-                "p_rapidapi_user": identity,
-                "p_gateway": gateway,
-                "p_scrapes": scrapes,
-                "p_tokens": tokens,
-                "p_mode": mode,
-            },
-        ).execute()
+class SupabaseUsageEventRepository:
+    def __init__(self, client: Any) -> None:
+        self._client = client
 
-        logger.info(
-            "supabase_usage_increment_completed response=%s",
-            response,
+    async def persist(self, event: UsageEvent) -> None:
+        await (
+            self._client.table("usage_events")
+            .insert(
+                {
+                    "identity": event.identity,
+                    "organization_id": event.organization_id,
+                    "source": event.source,
+                    "feature": event.feature,
+                    "quantity": event.quantity,
+                    "occurred_at": event.occurred_at.isoformat(),
+                }
+            )
+            .execute()
         )
-    except Exception:
-        logger.exception(
-            "supabase_usage_increment_failed",
-            extra={
-                "rapidapi_user": identity,
-                "gateway": gateway,
-                "scrapes": scrapes,
-                "tokens": tokens,
-                "mode": mode,
-            },
-        )
-
-
-async def increment_developer_usage(supabase: Any, rapidapi_user: str) -> None:
-    await supabase.rpc(
-        "increment_developer_usage",
-        {"p_rapidapi_user": rapidapi_user},
-    ).execute()
-
-
-async def increment_token_usage(
-    supabase: Any,
-    rapidapi_user: str,
-    tokens: int = 1,
-    mode: str = "scrape",
-) -> None:
-    await supabase.rpc(
-        "increment_developer_usage",
-        {
-            "p_rapidapi_user": rapidapi_user,
-            "p_tokens": max(0, int(tokens)),
-            "p_mode": mode,
-        },
-    ).execute()

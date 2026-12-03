@@ -6,6 +6,7 @@ import asyncio
 
 from fastapi import HTTPException, Request
 
+from bintu.access.models import AccessContext
 from bintu.api import scrape_adapter as routes_common
 from bintu.api.scrape_adapter import fetch_and_extract
 from bintu.extraction.output import sanitize_url
@@ -24,8 +25,10 @@ async def ingest_url_to_knowledge_core(
     settings: Settings,
     url: str,
     *,
-    owner_identity: str | None,
+    access_context: AccessContext | None = None,
+    owner_identity: str | None = None,
     access_labels: tuple[str, ...] = (),
+    collection_id: str | None = None,
     max_tokens: int = DEFAULT_INGEST_MAX_TOKENS,
     overlap_tokens: int = DEFAULT_INGEST_OVERLAP_TOKENS,
     skip_cache: bool = False,
@@ -35,6 +38,14 @@ async def ingest_url_to_knowledge_core(
     ingestion_service_cls=RagIngestionService,
 ) -> IngestedRevision:
     """Fetch, extract, chunk, and persist a public URL into the RAG store."""
+    if access_context is None:
+        access_context = AccessContext(
+            user_id=owner_identity or "",
+            organization_id=None,
+            role="personal" if owner_identity else "public",
+            permitted_collection_ids=(),
+            permitted_access_labels=tuple(access_labels),
+        )
     supabase_client = getattr(request.app.state, "supabase_client", None)
     if supabase_client is None:
         raise HTTPException(
@@ -123,7 +134,8 @@ async def ingest_url_to_knowledge_core(
             canonical_url=source_url,
             title=result.page_title,
             source_type="web",
-            owner_identity=owner_identity,
+            access_context=access_context,
+            collection_id=collection_id,
             source_url=source_url,
             final_url=final_url,
             content_sha256=result.content_hash,
@@ -133,7 +145,7 @@ async def ingest_url_to_knowledge_core(
             status="active",
             chunks=chunks,
             source_text=markdown_text,
-            access_labels=access_labels,
+            access_labels=access_context.permitted_access_labels,
             chunk_strategy="semantic",
             chunk_max_tokens=max_tokens,
             chunk_overlap_tokens=overlap_tokens,
@@ -144,12 +156,11 @@ async def ingest_url_to_knowledge_core(
 async def ingest_public_knowledge(
     request: Request,
     settings: Settings,
-    user_id: str,
     url: str,
     *,
+    access_context: AccessContext,
     max_tokens: int = DEFAULT_INGEST_MAX_TOKENS,
     overlap_tokens: int = DEFAULT_INGEST_OVERLAP_TOKENS,
-    access_labels: tuple[str, ...] = (),
     skip_cache: bool = False,
 ) -> IngestedRevision:
     """Fetch, extract, chunk, and persist a public page for one user."""
@@ -157,8 +168,7 @@ async def ingest_public_knowledge(
         request,
         settings,
         url,
-        owner_identity=user_id,
-        access_labels=access_labels,
+        access_context=access_context,
         max_tokens=max_tokens,
         overlap_tokens=overlap_tokens,
         skip_cache=skip_cache,

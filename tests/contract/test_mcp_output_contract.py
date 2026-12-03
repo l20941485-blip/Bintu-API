@@ -28,7 +28,6 @@ class MCPOutputContractTests(unittest.TestCase):
     def setUp(self) -> None:
         settings = Settings(
             api_key="mcp-output-contract-test-key",
-            rapidapi_proxy_secret="",
             robots_mode="off",
         )
 

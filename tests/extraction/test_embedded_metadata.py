@@ -1,4 +1,4 @@
-﻿"""Regression coverage for metadata IPv4 embedded in IPv6 addresses."""
+"""Regression coverage for metadata IPv4 embedded in IPv6 addresses."""
 
 import ipaddress
 import socket
@@ -28,7 +28,7 @@ def test_embedded_metadata_ipv4_is_extracted_correctly(address):
 
 @pytest.mark.parametrize("address", CASES)
 def test_embedded_metadata_literal_is_rejected_without_dns(address):
-    settings = Settings(api_key="", rapidapi_proxy_secret="")
+    settings = Settings(api_key="")
 
     with patch("bintu.scraper.fetcher.socket.getaddrinfo") as lookup, pytest.raises(TargetURLRejected):
         _parse_target(f"http://[{address}]/", settings)

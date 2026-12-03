@@ -15,7 +15,6 @@ class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
     def _request(self, render_js_enabled: bool = False):
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=render_js_enabled,
         )
 

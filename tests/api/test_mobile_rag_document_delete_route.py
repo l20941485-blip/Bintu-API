@@ -2,14 +2,59 @@
 
 from __future__ import annotations
 
-from unittest.mock import Mock, patch
+from contextlib import ExitStack
+from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from bintu.access.models import AccessContext, AccessDecision
 from bintu.api.routes.rag import router
+from bintu.identity.models import Principal
 from bintu.security.rate_limit import BurstRateLimiter
 from bintu.settings import Settings
+
+
+def _access_context() -> AccessContext:
+    return AccessContext(
+        user_id="user-1",
+        organization_id=None,
+        role="personal",
+        permitted_collection_ids=(),
+        permitted_access_labels=(),
+    )
+
+
+def _auth_patches() -> ExitStack:
+    stack = ExitStack()
+    stack.enter_context(
+        patch(
+            "bintu.api.routes.rag.authenticate_principal",
+            new=AsyncMock(
+                return_value=Principal(
+                    user_id="user-1",
+                    identity_type="user",
+                    scopes=(),
+                )
+            ),
+        )
+    )
+    stack.enter_context(
+        patch(
+            "bintu.api.routes.rag.authorize_access",
+            new=AsyncMock(
+                return_value=AccessDecision(
+                    allowed=True,
+                    access_context=_access_context(),
+                    organization_id=None,
+                    collection_id=None,
+                    role="personal",
+                    reason=None,
+                )
+            ),
+        )
+    )
+    return stack
 
 
 class FakeDeletionRepository:
@@ -20,12 +65,12 @@ class FakeDeletionRepository:
     async def delete_document(
         self,
         *,
-        owner_identity: str,
+        access_context: AccessContext,
         document_id: str,
     ) -> bool:
         self.calls.append(
             {
-                "owner_identity": owner_identity,
+                "access_context": access_context,
                 "document_id": document_id,
             }
         )
@@ -35,7 +80,6 @@ class FakeDeletionRepository:
 def make_client(repository: FakeDeletionRepository):
     settings = Settings(
         api_key="rag-route-test-key",
-        rapidapi_proxy_secret="rag-route-test-proxy",
         supabase_url="https://supabase.example",
         supabase_anon_key="anon-key",
         require_auth=True,
@@ -58,10 +102,7 @@ def test_deletes_authenticated_user_document():
     repository = FakeDeletionRepository(deleted=True)
 
     for client in make_client(repository):
-        with patch(
-            "bintu.api.routes.rag.verify_supabase_user",
-            return_value="user-1",
-        ):
+        with _auth_patches():
             response = client.delete(
                 "/api/v1/mobile/rag/documents/document-1",
                 headers={"Authorization": "Bearer valid-session"},
@@ -74,22 +115,16 @@ def test_deletes_authenticated_user_document():
         "document_id": "document-1",
         "deleted": True,
     }
-    assert repository.calls == [
-        {
-            "owner_identity": "user-1",
-            "document_id": "document-1",
-        }
-    ]
+    assert len(repository.calls) == 1
+    assert repository.calls[0]["access_context"].user_id == "user-1"
+    assert repository.calls[0]["document_id"] == "document-1"
 
 
 def test_returns_404_for_document_not_owned_by_user():
     repository = FakeDeletionRepository(deleted=False)
 
     for client in make_client(repository):
-        with patch(
-            "bintu.api.routes.rag.verify_supabase_user",
-            return_value="user-1",
-        ):
+        with _auth_patches():
             response = client.delete(
                 "/api/v1/mobile/rag/documents/document-other",
                 headers={"Authorization": "Bearer valid-session"},
@@ -97,9 +132,6 @@ def test_returns_404_for_document_not_owned_by_user():
 
     assert response.status_code == 404
     assert response.json()["detail"]["code"] == "document_not_found"
-    assert repository.calls == [
-        {
-            "owner_identity": "user-1",
-            "document_id": "document-other",
-        }
-    ]
+    assert len(repository.calls) == 1
+    assert repository.calls[0]["access_context"].user_id == "user-1"
+    assert repository.calls[0]["document_id"] == "document-other"

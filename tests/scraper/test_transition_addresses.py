@@ -1,4 +1,4 @@
-﻿"""Regression tests for IPv6 transition addresses embedding IPv4 targets.
+"""Regression tests for IPv6 transition addresses embedding IPv4 targets.
 
 The scraper conservatively rejects NAT64 and 6to4 addresses because their
 embedded IPv4 destination can conceal loopback, private, link-local, or
@@ -53,7 +53,7 @@ class FakeConnection:
 
 class TransitionAddressTests(unittest.TestCase):
     def setUp(self):
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def assert_rejects_wrapped_address(self, ipv6_address):
         connection = FakeConnection()

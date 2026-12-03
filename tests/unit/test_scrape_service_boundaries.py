@@ -1,4 +1,4 @@
-﻿"""Guardrails for the scrape service module boundary."""
+"""Guardrails for the scrape service module boundary."""
 
 from __future__ import annotations
 

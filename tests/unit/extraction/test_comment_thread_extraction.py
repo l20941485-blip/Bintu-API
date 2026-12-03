@@ -1,4 +1,4 @@
-﻿"""Comment-thread pages must preserve discussion and omit site furniture."""
+"""Comment-thread pages must preserve discussion and omit site furniture."""
 
 from bintu.extraction.html_extract import extract_text
 

@@ -1,4 +1,4 @@
-﻿"""CONNECT authority syntax tests; no network access."""
+"""CONNECT authority syntax tests; no network access."""
 
 from __future__ import annotations
 

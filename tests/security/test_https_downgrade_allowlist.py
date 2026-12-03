@@ -8,7 +8,6 @@ class _StubSettings(Settings):
     def __init__(self, allowed_domains):
         super().__init__(
             api_key="test",
-            rapidapi_proxy_secret="",
             request_timeout_seconds=0.01,
             max_redirects=1,
             https_to_http_redirect_allowed_domains=allowed_domains,

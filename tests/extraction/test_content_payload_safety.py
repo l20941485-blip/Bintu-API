@@ -1,4 +1,4 @@
-﻿"""HTML media-type, encoding, and payload-limit handling must fail safely."""
+"""HTML media-type, encoding, and payload-limit handling must fail safely."""
 
 from __future__ import annotations
 

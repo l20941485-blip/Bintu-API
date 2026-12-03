@@ -68,7 +68,7 @@ MCP_ENVELOPE_FIELDS = {
 
 class CrossSurfaceContractTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.app = create_app(Settings(api_key="", rapidapi_proxy_secret=""))
+        self.app = create_app(Settings(api_key=""))
         self.client = TestClient(self.app)
 
     def _reset_caches(self) -> None:

@@ -27,7 +27,7 @@ class _Cache:
 
 
 def _request():
-    settings = Settings(api_key="", rapidapi_proxy_secret="", robots_mode="off")
+    settings = Settings(api_key="", robots_mode="off")
     state = SimpleNamespace(
         settings=settings,
         rate_limiter=SimpleNamespace(check=lambda identity: None),

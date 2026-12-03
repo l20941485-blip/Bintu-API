@@ -1,4 +1,4 @@
-﻿"""Contract tests for selected_sections response-envelope behavior."""
+"""Contract tests for selected_sections response-envelope behavior."""
 
 from bintu.extraction.context import ContextResult
 from bintu.extraction.response import build_mcp_envelope, build_rest_response

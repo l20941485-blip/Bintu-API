@@ -65,7 +65,7 @@ class FakeConnection:
 
 class ScraperNetworkTests(unittest.TestCase):
     def setUp(self):
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def test_resolver_rejects_private_ipv4_and_ipv6(self):
         for result in (dns_result("127.0.0.1"), dns_result("::1", socket.AF_INET6)):
@@ -148,7 +148,7 @@ class ScraperNetworkTests(unittest.TestCase):
         self.assertEqual((host, port), ("example.com", 80))
 
     def test_configured_extra_ports_are_allowed(self):
-        settings = Settings(api_key="", rapidapi_proxy_secret="", allowed_ports="80,443,8080")
+        settings = Settings(api_key="", allowed_ports="80,443,8080")
         _parsed, _host, port, _ = _parse_target("http://example.com:8080/", settings=settings)
         self.assertEqual(port, 8080)
 
@@ -297,8 +297,8 @@ class ScraperNetworkTests(unittest.TestCase):
             _read_html_response(response, 4096)
 
     def test_redirect_limit_is_enforced(self):
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
-        self.settings = self.settings.__class__(api_key="", rapidapi_proxy_secret="", max_redirects=1)
+        self.settings = Settings(api_key="")
+        self.settings = self.settings.__class__(api_key="", max_redirects=1)
         redirect = FakeConnection(FakeResponse(status=302, headers={"Location": "/again"}, body=b""))
         with (
             patch(
@@ -558,7 +558,7 @@ def test_transient_429_retries_then_succeeds() -> None:
     from bintu.scraper.fetcher import fetch_html_document
     from bintu.settings import Settings
 
-    settings = Settings(api_key="test-key", rapidapi_proxy_secret="test-secret")
+    settings = Settings(api_key="test-key")
     responses = [
         FakeConnection(FakeResponse(status=429, headers={"Content-Type": "text/html", "Retry-After": "0.05"}, body=b"")),
         FakeConnection(FakeResponse(status=200, headers={"Content-Type": "text/html"}, body=b"<p>ok</p>")),

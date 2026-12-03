@@ -47,8 +47,7 @@ def _cached_markdown(summary_mode: str) -> CachedMarkdown:
 def client() -> TestClient:
     settings = Settings(
         api_key=TEST_API_KEY,
-        mcp_api_key="",
-        rapidapi_proxy_secret="",
+        bintu_mcp_api_key="",
         require_auth=True,
     )
     return TestClient(create_app(settings=settings))

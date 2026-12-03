@@ -1,4 +1,4 @@
-﻿"""Bounded CONNECT head-reader tests; no network access."""
+"""Bounded CONNECT head-reader tests; no network access."""
 
 from __future__ import annotations
 

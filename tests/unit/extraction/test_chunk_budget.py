@@ -1,4 +1,4 @@
-﻿"""Test Chunk Budget for Bintu.
+"""Test Chunk Budget for Bintu.
 
 This module owns a focused responsibility within the service and must remain isolated from unrelated transport or persistence concerns.
 

@@ -1,4 +1,4 @@
-﻿"""Tests for token-budgeted, fence-aware chunking."""
+"""Tests for token-budgeted, fence-aware chunking."""
 
 from __future__ import annotations
 

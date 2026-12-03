@@ -1,4 +1,4 @@
-﻿"""Guard the completed top-level package cleanup."""
+"""Guard the completed top-level package cleanup."""
 
 from pathlib import Path
 

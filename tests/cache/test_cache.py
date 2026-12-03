@@ -1,4 +1,4 @@
-﻿"""Tests for the bounded, thread-safe TTL cache."""
+"""Tests for the bounded, thread-safe TTL cache."""
 
 import threading
 import unittest

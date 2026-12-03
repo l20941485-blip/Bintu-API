@@ -78,7 +78,7 @@ def test_healthz_deep_reflects_schema_state(monkeypatch: pytest.MonkeyPatch) -> 
         return None
 
     monkeypatch.setattr("main.create_supabase_client", _no_client)
-    app = create_app(Settings(api_key="test-api-key", rapidapi_proxy_secret="test-proxy-secret"))
+    app = create_app(Settings(api_key="test-api-key"))
     with TestClient(app) as client:
         res = client.get("/healthz/deep")
         assert res.status_code == 503

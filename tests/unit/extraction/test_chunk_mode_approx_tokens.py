@@ -14,7 +14,6 @@ def _dummy_request() -> MagicMock:
     request.state.request_id = "test-request-id"
     request.app.state.settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
         render_js_enabled=False,
     )
     request.app.state.cache = MagicMock()

@@ -46,7 +46,6 @@ class RobotsRouteEnforcementTests(unittest.TestCase):
 
                 settings = Settings(
                     api_key="robots-route-test-key",
-                    rapidapi_proxy_secret="",
                     render_js_enabled=True,
                 )
                 app = create_app(settings)
@@ -197,7 +196,6 @@ class RobotsRouteEnforcementTests(unittest.TestCase):
     def test_persistent_cache_hit_does_not_check_robots(self) -> None:
         settings = Settings(
             api_key="robots-route-test-key",
-            rapidapi_proxy_secret="",
         )
         app = create_app(settings)
         client = TestClient(app)

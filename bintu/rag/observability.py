@@ -26,7 +26,8 @@ class RagAnswerObservability:
     retrieved_chunk_ids: tuple[str, ...]
     citation_chunk_ids: tuple[str, ...]
     access_label_count: int
-    has_owner_identity: bool
+    has_access_context: bool = False
+    has_owner_identity: bool = False
     query_term_count: int = 0
     min_matches_required: int = 1
     max_statement_matches: int = 0

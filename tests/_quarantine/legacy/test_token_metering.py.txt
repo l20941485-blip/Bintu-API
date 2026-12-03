@@ -36,7 +36,7 @@ def tearDownModule():
 
 class TokenMeteringTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.app = create_app(Settings(api_key="", rapidapi_proxy_secret=""))
+        self.app = create_app(Settings(api_key=""))
         self.client = TestClient(self.app)
 
     def rpc(self, method: str, params: dict | None = None, request_id: int = 1):
@@ -119,7 +119,7 @@ class TokenMeteringTests(unittest.TestCase):
     def test_limiting_factor_reports_which_cap_binds(self) -> None:
         """With a tiny char cap, the char cap binds; with the default cap and a
         tiny token budget, the token budget binds."""
-        capped_app = create_app(Settings(api_key="", rapidapi_proxy_secret="", max_text_characters=40))
+        capped_app = create_app(Settings(api_key="", max_text_characters=40))
         capped_client = TestClient(capped_app)
         with patch(
             "bintu.api.scrape_adapter.fetch_html_document",
@@ -312,7 +312,7 @@ class TokenMeteringTests(unittest.TestCase):
     def test_scrape_mode_reports_char_cap_truncation(self) -> None:
         """P1: MCP scrape mode must not hide the 6,000-char cap."""
         long_html = b"<main>" + b"word " * 200 + b"</main>"
-        app = create_app(Settings(api_key="", rapidapi_proxy_secret="", max_text_characters=40))
+        app = create_app(Settings(api_key="", max_text_characters=40))
         client = TestClient(app)
         with patch(
             "bintu.api.scrape_adapter.fetch_html_document",
@@ -479,7 +479,7 @@ class TokenMeteringTests(unittest.TestCase):
     def test_mcp_identity_uses_key_fingerprint_not_gateway_ip(self) -> None:
         """A3: connector traffic all arrives from the gateway IP, so keying on
         IP collapses every Claude user into one shared bucket."""
-        app = create_app(Settings(api_key="", rapidapi_proxy_secret="", mcp_api_key="shared-mcp-key"))
+        app = create_app(Settings(api_key="", bintu_mcp_api_key="shared-mcp-key"))
         client = TestClient(app)
         with patch(
             "bintu.api.scrape_adapter.fetch_html_document",
@@ -515,7 +515,7 @@ class TokenMeteringTests(unittest.TestCase):
         self.assertEqual(second.status_code, 200)
 
     def test_mcp_rate_limit_identity_prefers_credential_over_ip(self) -> None:
-        settings = Settings(api_key="", rapidapi_proxy_secret="", mcp_api_key="scoped-key")
+        settings = Settings(api_key="", bintu_mcp_api_key="scoped-key")
 
         def build(path: str, headers: dict | None = None):
             scope = {
@@ -540,7 +540,7 @@ class TokenMeteringTests(unittest.TestCase):
 
     def test_rest_identity_is_stable_for_same_credential(self) -> None:
         """Authenticated REST callers share one rate-limit bucket across proxy IPs."""
-        settings = Settings(api_key="master", rapidapi_proxy_secret="")
+        settings = Settings(api_key="master")
 
         def build(headers: dict | None = None):
             scope = {
@@ -625,7 +625,6 @@ def test_rest_rejects_max_tokens_below_minimum():
 
     settings = Settings(
         api_key="test-master-key",
-        rapidapi_proxy_secret="",
         require_auth=True,
     )
     client = TestClient(create_app(settings))

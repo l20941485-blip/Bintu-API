@@ -57,7 +57,6 @@ class RagDocsIngestRouteTests(unittest.TestCase):
         self.app.include_router(rag_routes.router)
         self.app.state.settings = Mock()
         self.app.state.settings.api_key = "docs-ingest-test-key"
-        self.app.state.settings.rapidapi_proxy_secret = ""
         self.app.state.settings.require_auth = True
         self.app.state.settings.rag_jwt_secret = "docs-ingest-test-jwt-secret"
         self.app.state.settings.rag_api_key_owners_json = ""

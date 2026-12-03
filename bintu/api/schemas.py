@@ -163,7 +163,8 @@ class RagAnswerCitation(BaseModel):
 class RagAnswerRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
     limit: int = Field(default=5, ge=1, le=20)
-    access_labels: list[str] = Field(default_factory=list)
+    organization_id: str | None = Field(default=None, min_length=1, max_length=100)
+    collection_id: str | None = Field(default=None, min_length=1, max_length=100)
     document_id: str | None = Field(default=None, min_length=1, max_length=100)
 
     @field_validator("query")
@@ -185,7 +186,8 @@ class RagAnswerResponse(BaseModel):
 class MobileRagAnswerRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
     limit: int = Field(default=5, ge=1, le=20)
-    access_labels: list[str] = Field(default_factory=list)
+    organization_id: str | None = Field(default=None, min_length=1, max_length=100)
+    collection_id: str | None = Field(default=None, min_length=1, max_length=100)
     document_id: str | None = Field(default=None, min_length=1, max_length=100)
 
     @field_validator("query")
@@ -201,7 +203,8 @@ class MobileRagIngestRequest(BaseModel):
     url: str
     max_tokens: int = Field(default=1000, ge=100, le=50000)
     overlap_tokens: int = Field(default=0, ge=0, le=1000)
-    access_labels: list[str] = Field(default_factory=list)
+    organization_id: str | None = Field(default=None, min_length=1, max_length=100)
+    collection_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 class MobileRagIngestedChunk(BaseModel):
@@ -312,4 +315,5 @@ class MobileRagDocumentRefreshRequest(BaseModel):
 
     max_tokens: int = Field(default=1000, ge=100, le=50000)
     overlap_tokens: int = Field(default=0, ge=0, le=1000)
-    access_labels: list[str] = Field(default_factory=list)
+    organization_id: str | None = Field(default=None, min_length=1, max_length=100)
+    collection_id: str | None = Field(default=None, min_length=1, max_length=100)

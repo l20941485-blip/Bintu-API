@@ -11,6 +11,10 @@ class Document:
     canonical_url: str
     title: str | None = None
     source_type: str = "web"
+    owner_user_id: str | None = None
+    organization_id: str | None = None
+    collection_id: str | None = None
+    visibility: str = "personal"
     owner_identity: str | None = None
 
 
@@ -35,7 +39,6 @@ class RagChunk:
     chunk_id: str | None
     revision_id: str | None
     document_id: str | None
-    owner_identity: str | None
     chunk_index: int
     chunk_strategy: str
     text: str
@@ -52,6 +55,7 @@ class RagChunk:
     access_labels: tuple[str, ...]
     quote: str = ""
     citation_origin: str = "chunk_evidence"
+    owner_identity: str | None = None
 
 
 @dataclass(frozen=True)

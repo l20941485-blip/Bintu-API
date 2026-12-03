@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 import pytest
 from fastapi.testclient import TestClient
 
+import bintu.mcp.http_api as mcp_http_api
 from main import create_app
 
 
@@ -18,27 +21,27 @@ from main import create_app
 def test_private_and_metadata_addresses_are_rejected(unsafe_url: str) -> None:
     client = TestClient(create_app())
 
-    response = client.post(
-        "/mcp",
+    with patch.object(
+        mcp_http_api,
+        "verify_mcp_api_access",
+        return_value=None,
+    ):
+        response = client.post(
+        "/mcp/tools/call",
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json, text/event-stream",
         },
         json={
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "tools/call",
-            "params": {
                 "name": "ingest",
                 "arguments": {"url": unsafe_url},
             },
-        },
-    )
+        )
 
     assert response.status_code == 200
 
     payload = response.json()
-    result = payload["result"]
 
-    assert result["isError"] is True
-    assert result["content"]
+    assert payload["isError"] is True
+    assert payload["content"]
+    assert payload["structuredContent"]["error"]["code"] == "invalid_or_unsafe_url"

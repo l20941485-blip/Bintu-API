@@ -11,16 +11,9 @@ Targets protocol revision ``2025-11-25`` (also accepting ``2025-06-18`` and
   the server never pushes messages). ``initialize``, ``tools/list`` and
   ``ping`` are public discovery/onboarding methods (protocol negotiation,
   tool schemas, liveness Ã¢â'¬â€ never extraction); every other method Ã¢â'¬â€ above
-  all ``tools/call`` Ã¢â'¬â€ requires the master API_KEY, the scoped
-  MCP_API_KEY, or ``Authorization: Bearer`` with either key, so gateway
-  health-checkers and marketplace audits that omit the upstream token
-  complete instantly while all billable work stays behind auth (401 with
-  a premium-subscription detail).
+  all ``tools/call`` Ã¢â'¬â€ requires a Bintu API key or Bintu MCP API key.
 - GET /mcp answers with an immediately-closing empty SSE stream: the endpoint
   must support GET, but this stateless server keeps no streams to resume.
-  GET /sse and GET /mcp/sse are compatibility aliases for gateways that
-  probe a dedicated SSE path; they return the same public empty stream with
-  Origin checks only (no extraction ever happens on GET).
 - DELETE/PUT/PATCH /mcp return 405: no sessions exist to terminate
   (stateless by design; documented in initialize instructions).
 - Transport failures (malformed JSON, non-JSON-RPC payloads, wrong
@@ -116,7 +109,6 @@ from bintu.observability import (
 )
 from bintu.security.auth import (
     mcp_rate_limit_identity,
-    mcp_upgrade_url,
     verify_mcp_execution_access,
 )
 from bintu.settings import Settings
@@ -182,7 +174,7 @@ async def _empty_sse_stream(request: Request) -> Response:
     """Shared handler for GET /mcp and its /sse aliases (stateless: empty stream).
 
     GET is the tokenless liveness surface: gateway health-checkers and
-    marketplace audits probe it without credentials, and no extraction ever
+    external-client audits probe it without credentials, and no extraction ever
     happens here, so auth is intentionally skipped (POST tools/call stays
     gated). Origin is still validated against DNS rebinding.
     """
@@ -594,17 +586,13 @@ async def mcp_messages(request: Request):
         return JSONResponse(_initialize_result(settings, request_id, params))
 
     if method not in PUBLIC_MCP_METHODS:
-        # Billable work (tools/call) and any other non-discovery method:
-        # X-API-Key or Authorization: Bearer with the scoped or master key.
+        # Tool execution and any other non-discovery method require a Bintu key.
         # Failures stay inside the JSON-RPC envelope (HTTP 401 + code -32001)
         # so strict validators never see a bare REST {"detail": ...} body.
         try:
             verify_mcp_execution_access(request, settings)
         except HTTPException as error:
             detail = error.detail if isinstance(error.detail, dict) else {"message": "Authentication required."}
-            # 401 detail always carries the canonical upgrade_url so agents can
-            # print a clickable subscribe link in-chat.
-            upgrade_url = detail.get("upgrade_url") or mcp_upgrade_url(settings)
             return JSONResponse(
                 status_code=error.status_code,
                 content=_rpc_error(
@@ -612,11 +600,9 @@ async def mcp_messages(request: Request):
                     AUTH_REQUIRED,
                     str(detail.get("message") or "Authentication required."),
                     data={
-                        "code": detail.get("code") or "premium_required",
+                        "code": detail.get("code") or "invalid_api_key",
                         "hint": detail.get("hint")
-                        or "Send X-API-Key or Authorization: Bearer with the MCP_API_KEY (or master API_KEY). Discovery methods need no key. Subscribe: "
-                        + upgrade_url,
-                        "upgrade_url": upgrade_url,
+                        or "Provide a valid Bintu API key using X-API-Key or Authorization: Bearer. Discovery methods do not require authentication.",
                     },
                 ),
             )
@@ -651,7 +637,7 @@ async def mcp_messages(request: Request):
         return JSONResponse(_tools_list_result(request_id))
     if method == "tools/call":
         result = await _tools_call_result(request, settings, request_id, params)
-        # Metering header for marketplaces: approx_tokens/chunks/cache_hit per
+        # Metering header for external clients: approx_tokens/chunks/cache_hit per
         # execution without a second round-trip. Best-effort parse only.
         # `tokens` is mirrored as a deprecated alias for one release.
         response = JSONResponse(result)
@@ -685,21 +671,6 @@ async def mcp_messages(request: Request):
 async def mcp_listen(request: Request) -> Response:
     # Stateless server: no streams to resume, so answer the mandatory GET with
     # an immediately-closing empty SSE stream instead of 405.
-    return await _empty_sse_stream(request)
-
-
-@router.get("/sse", include_in_schema=False)
-async def mcp_listen_alias(request: Request) -> Response:
-    # Compatibility alias: some gateways/marketplaces (e.g. MCPize) probe a
-    # dedicated GET /sse path for SSE streaming. Same public empty stream
-    # as GET /mcp, Origin checks only.
-    return await _empty_sse_stream(request)
-
-
-@router.get("/mcp/sse", include_in_schema=False)
-async def mcp_listen_nested_alias(request: Request) -> Response:
-    # Compatibility alias: some gateways append /sse to the configured Base URL
-    # (e.g. Base URL .../mcp -> GET .../mcp/sse). Same empty stream as GET /mcp.
     return await _empty_sse_stream(request)
 
 

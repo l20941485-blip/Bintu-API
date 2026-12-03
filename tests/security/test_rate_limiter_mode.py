@@ -22,7 +22,6 @@ from bintu.settings import Settings
 def settings(redis_url: str = "") -> Settings:
     return Settings(
         api_key="test-key",
-        rapidapi_proxy_secret="test-proxy",
         require_auth=True,
         rate_limit_requests=2,
         redis_url=redis_url,

@@ -1,4 +1,4 @@
-﻿"""Tests for page_noise.py.
+"""Tests for page_noise.py.
 
 `extract()` is a TRIMMED copy of the relevant stages of
 bintu.scraper.extract_text_result (title/heading comparison, anchor

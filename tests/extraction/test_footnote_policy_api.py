@@ -35,7 +35,7 @@ def client(monkeypatch):
         ),
     )
     return TestClient(
-        create_app(Settings(api_key="", rapidapi_proxy_secret=""))
+        create_app(Settings(api_key=""))
     )
 
 

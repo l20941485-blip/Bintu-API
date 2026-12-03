@@ -86,7 +86,7 @@ class IntegrationTests(unittest.TestCase):
         cls.server.server_close()
 
     def setUp(self) -> None:
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     # Skip this network server test when executing inside GitHub Actions CI environment
     @unittest.skipIf(
@@ -270,11 +270,11 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(extracted.truncated)
 
     def test_extract_text_uses_declared_charset_for_unicode(self) -> None:
-        html = '<meta charset="utf-8"><p>إختبار — café</p>'.encode()
+        html = '<meta charset="utf-8"><p>Ø¥Ø®ØªØ¨Ø§Ø± â€” cafÃ©</p>'.encode()
 
         text = extract_text(html, 6000)
 
-        self.assertEqual(text, "إختبار — café")
+        self.assertEqual(text, "Ø¥Ø®ØªØ¨Ø§Ø± â€” cafÃ©")
 
     def test_extract_text_cleans_invisible_word_separators(self) -> None:
         html = ("<meta charset='utf-8'><main><p>kept \u200bin the cockpit</p></main>").encode("utf-8")

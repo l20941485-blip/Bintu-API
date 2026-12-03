@@ -29,7 +29,6 @@ AUTH = {"X-API-Key": KEY}
 def env():
     config = Settings(
         api_key=KEY,
-        rapidapi_proxy_secret=PROXY,
         require_auth=True,
         rate_limit_requests=1000,
     )
@@ -302,7 +301,6 @@ def test_reader_through_real_application():
 
     config = Settings(
         api_key=KEY,
-        rapidapi_proxy_secret=PROXY,
         require_auth=True,
         rate_limit_requests=1000,
     )

@@ -1,4 +1,4 @@
-﻿"""Tests for HTTP request adaptation to scrape context."""
+"""Tests for HTTP request adaptation to scrape context."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock

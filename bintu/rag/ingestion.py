@@ -7,6 +7,7 @@ import inspect
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from bintu.access.models import AccessContext
 from bintu.extraction.rag_chunking import SemanticChunk
 from bintu.rag.models import (
     Document,
@@ -24,7 +25,6 @@ class ExtractionIngestionRequest:
     canonical_url: str
     title: str | None
     source_type: str
-    owner_identity: str | None
     source_url: str
     final_url: str | None
     content_sha256: str
@@ -38,6 +38,9 @@ class ExtractionIngestionRequest:
     chunk_strategy: str = "semantic"
     chunk_max_tokens: int | None = None
     chunk_overlap_tokens: int | None = None
+    owner_identity: str | None = None
+    access_context: AccessContext | None = None
+    collection_id: str | None = None
 
 
 class RagIngestionService:
@@ -50,12 +53,37 @@ class RagIngestionService:
         self,
         request: ExtractionIngestionRequest,
     ) -> IngestedRevision:
+        access_context = request.access_context
+        if access_context is None:
+            access_context = AccessContext(
+                user_id=request.owner_identity or "",
+                organization_id=None,
+                role="personal" if request.owner_identity else "public",
+                permitted_collection_ids=(),
+                permitted_access_labels=request.access_labels,
+            )
         document = Document(
             document_id=self._document_id(request),
             canonical_url=request.canonical_url,
             title=request.title,
             source_type=request.source_type,
-            owner_identity=request.owner_identity,
+            owner_user_id=None if access_context.role == "service" else access_context.user_id,
+            owner_identity=(
+                None
+                if access_context.role == "service"
+                else (access_context.user_id or None)
+            ),
+            organization_id=access_context.organization_id,
+            collection_id=request.collection_id,
+            visibility=(
+                "public"
+                if access_context.role == "service"
+                else (
+                    "organization"
+                    if access_context.organization_id is not None
+                    else "personal"
+                )
+            ),
         )
 
         revision = DocumentRevision(
@@ -80,10 +108,22 @@ class RagIngestionService:
         return result
 
     def _document_id(self, request: ExtractionIngestionRequest) -> str:
+        access_context = request.access_context
+        if access_context is None:
+            access_context = AccessContext(
+                user_id=request.owner_identity or "",
+                organization_id=None,
+                role="personal" if request.owner_identity else "public",
+                permitted_collection_ids=(),
+                permitted_access_labels=request.access_labels,
+            )
         material = "\n".join(
             [
                 request.canonical_url,
                 request.source_type,
+                access_context.user_id,
+                access_context.organization_id or "",
+                request.collection_id or "",
             ]
         )
         digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
@@ -112,7 +152,6 @@ class RagIngestionService:
             chunk_id=chunk.chunk_id,
             revision_id=None,
             document_id=None,
-            owner_identity=request.owner_identity,
             chunk_index=chunk.index,
             chunk_strategy=chunk.chunk_strategy,
             text=chunk.text,

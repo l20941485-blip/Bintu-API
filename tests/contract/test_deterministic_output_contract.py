@@ -238,7 +238,7 @@ class StreamableMcpToolErrorContractTests(unittest.TestCase):
 
     def setUp(self):
         self.app = create_app(
-            Settings(api_key="", rapidapi_proxy_secret="")
+            Settings(api_key="")
         )
         self.client = TestClient(self.app)
         self.headers = {
@@ -506,7 +506,7 @@ class ResponseEnvelopeContractTests(unittest.TestCase):
 
     def setUp(self):
         self.app = create_app(
-            Settings(api_key="", rapidapi_proxy_secret="")
+            Settings(api_key="")
         )
         self.client = TestClient(self.app)
         self.headers = {

@@ -51,7 +51,6 @@ class BurstRateLimiterTests(unittest.TestCase):
     def _settings(self, limit: int = 2) -> Settings:
         return Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             rate_limit_requests=limit,
             rate_limit_window_seconds=60,
         )
@@ -81,7 +80,6 @@ class RedisRateLimiterTests(unittest.TestCase):
     def _settings(self, limit: int = 2) -> Settings:
         return Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             rate_limit_requests=limit,
             rate_limit_window_seconds=60,
         )

@@ -2,14 +2,59 @@
 
 from __future__ import annotations
 
-from unittest.mock import Mock, patch
+from contextlib import ExitStack
+from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from bintu.access.models import AccessContext, AccessDecision
 from bintu.api.routes.rag import router
+from bintu.identity.models import Principal
 from bintu.security.rate_limit import BurstRateLimiter
 from bintu.settings import Settings
+
+
+def _access_context() -> AccessContext:
+    return AccessContext(
+        user_id="user-1",
+        organization_id=None,
+        role="personal",
+        permitted_collection_ids=(),
+        permitted_access_labels=(),
+    )
+
+
+def _auth_patches() -> ExitStack:
+    stack = ExitStack()
+    stack.enter_context(
+        patch(
+            "bintu.api.routes.rag.authenticate_principal",
+            new=AsyncMock(
+                return_value=Principal(
+                    user_id="user-1",
+                    identity_type="user",
+                    scopes=(),
+                )
+            ),
+        )
+    )
+    stack.enter_context(
+        patch(
+            "bintu.api.routes.rag.authorize_access",
+            new=AsyncMock(
+                return_value=AccessDecision(
+                    allowed=True,
+                    access_context=_access_context(),
+                    organization_id=None,
+                    collection_id=None,
+                    role="personal",
+                    reason=None,
+                )
+            ),
+        )
+    )
+    return stack
 
 
 class FakeDocumentRepository:
@@ -19,13 +64,13 @@ class FakeDocumentRepository:
     async def list_documents(
         self,
         *,
-        owner_identity: str,
+        access_context: AccessContext,
         limit: int,
         offset: int,
     ):
         self.calls.append(
             {
-                "owner_identity": owner_identity,
+                "access_context": access_context,
                 "limit": limit,
                 "offset": offset,
             }
@@ -46,7 +91,6 @@ class FakeDocumentRepository:
 def make_client(repository: FakeDocumentRepository):
     settings = Settings(
         api_key="rag-route-test-key",
-        rapidapi_proxy_secret="rag-route-test-proxy",
         supabase_url="https://supabase.example",
         supabase_anon_key="anon-key",
         require_auth=True,
@@ -69,10 +113,7 @@ def test_lists_only_authenticated_user_documents():
     repository = FakeDocumentRepository()
 
     for client in make_client(repository):
-        with patch(
-            "bintu.api.routes.rag.verify_supabase_user",
-            return_value="user-1",
-        ):
+        with _auth_patches():
             response = client.get(
                 "/api/v1/mobile/rag/documents?limit=20&offset=0",
                 headers={"Authorization": "Bearer valid-session"},
@@ -88,23 +129,17 @@ def test_lists_only_authenticated_user_documents():
     assert body["documents"][0]["document_id"] == "document-1"
     assert body["documents"][0]["revision_count"] == 1
 
-    assert repository.calls == [
-        {
-            "owner_identity": "user-1",
-            "limit": 20,
-            "offset": 0,
-        }
-    ]
+    assert len(repository.calls) == 1
+    assert repository.calls[0]["access_context"].user_id == "user-1"
+    assert repository.calls[0]["limit"] == 20
+    assert repository.calls[0]["offset"] == 0
 
 
 def test_rejects_invalid_limit():
     repository = FakeDocumentRepository()
 
     for client in make_client(repository):
-        with patch(
-            "bintu.api.routes.rag.verify_supabase_user",
-            return_value="user-1",
-        ):
+        with _auth_patches():
             response = client.get(
                 "/api/v1/mobile/rag/documents?limit=0",
                 headers={"Authorization": "Bearer valid-session"},

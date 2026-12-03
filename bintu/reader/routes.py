@@ -8,8 +8,9 @@ from dataclasses import asdict
 from fastapi import APIRouter, HTTPException, Request, Security
 from pydantic import BaseModel, Field, StrictInt
 
-from bintu.metering.service import UsageEvent, queue_usage_event
-from bintu.reader.auth import reader_owner
+from bintu.api.dependencies import authenticate_principal
+from bintu.metering.models import UsageEvent
+from bintu.metering.service import queue_usage_event
 from bintu.reader.extraction import (
     ReaderDocumentEmpty,
     ReaderDocumentTooLarge,
@@ -27,7 +28,7 @@ from bintu.scraper.fetcher import (
     fetch_html_document,
 )
 from bintu.scraper.robots import robots_decision, robots_mode
-from bintu.security.auth import api_key_scheme, has_valid_proxy_secret
+from bintu.security.auth import api_key_scheme
 from bintu.security.robots_policy import enforce_robots
 
 logger = logging.getLogger("bintu.reader")
@@ -78,24 +79,28 @@ def _error(status: int, code: str, message: str) -> HTTPException:
 
 
 async def _authorize(request: Request) -> str:
-    owner = reader_owner(request, request.app.state.settings)
-    await asyncio.to_thread(request.app.state.rate_limiter.check, owner)
-    return owner
+    principal = await authenticate_principal(request)
+    await asyncio.to_thread(
+        request.app.state.rate_limiter.check,
+        f"user:{principal.user_id}",
+    )
+    request.state.bintu_principal = principal
+    return principal.user_id
 
 
-async def _record_usage(request: Request) -> None:
-    settings = request.app.state.settings
+async def _record_usage(request: Request, quantity: int) -> None:
     client = getattr(request.app.state, "supabase_client", None)
-    if client is None or not has_valid_proxy_secret(request, settings):
+    principal = getattr(request.state, "bintu_principal", None)
+    if client is None or principal is None:
         return
 
-    subscriber = request.headers.get("X-RapidAPI-User", "").strip()
     queue_usage_event(
         request,
-        UsageEvent(
-            identity=subscriber,
-            legacy_rpc=True,
+        UsageEvent.now(
+            identity=principal.user_id,
             source="reader",
+            feature="reader.read",
+            quantity=quantity,
         ),
     )
 
@@ -220,7 +225,7 @@ async def read_document(request: Request, payload: ReadRequest):
         max_tokens=payload.max_tokens,
     )
     response = _response(result)
-    await _record_usage(request)
+    await _record_usage(request, response.approx_tokens)
     return response
 
 
@@ -245,7 +250,7 @@ async def continue_document(request: Request, payload: ContinueRequest):
         ) from error
 
     response = _response(result)
-    await _record_usage(request)
+    await _record_usage(request, response.approx_tokens)
     return response
 
 

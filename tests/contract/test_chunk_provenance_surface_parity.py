@@ -70,7 +70,6 @@ class ChunkProvenanceSurfaceParityTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="",
-                rapidapi_proxy_secret="",
                 render_js_enabled=False,
             )
         )

@@ -50,7 +50,6 @@ class ScrapeCapAndSavingsTests(unittest.TestCase):
 
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
         )
         self.app = create_app(settings)
         self.client = TestClient(self.app)

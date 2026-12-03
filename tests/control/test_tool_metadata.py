@@ -122,7 +122,6 @@ def test_application_starts_with_renamed_package() -> None:
         create_app(
             Settings(
                 api_key="",
-                rapidapi_proxy_secret="",
                 require_auth=False,
             )
         )

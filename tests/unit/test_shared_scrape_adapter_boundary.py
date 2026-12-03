@@ -1,4 +1,4 @@
-﻿"""Guard the shared HTTP scrape adapter against REST route dependencies."""
+"""Guard the shared HTTP scrape adapter against REST route dependencies."""
 
 import ast
 from pathlib import Path

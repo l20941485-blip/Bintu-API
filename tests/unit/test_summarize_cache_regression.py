@@ -1,4 +1,4 @@
-﻿"""Regression tests for summarize mode applied to cached extractions."""
+"""Regression tests for summarize mode applied to cached extractions."""
 
 from __future__ import annotations
 

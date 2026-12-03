@@ -55,7 +55,6 @@ def test_error_code_catalog_contains_existing_application_codes():
         "invalid_or_unsafe_url",
         "upstream_rate_limited",
         "blocked_by_robots",
-        "premium_required",
         "reader_snapshot_unavailable",
     } <= ERROR_CODES
     assert all(code == code.lower() and code.replace("_", "").isalnum() for code in ERROR_CODES)

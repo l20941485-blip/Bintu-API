@@ -50,39 +50,29 @@ def _secret_matches(provided: str, expected: str) -> bool:
     return bool(expected) and hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
 
 
-def has_valid_proxy_secret(request: Request, settings: Settings) -> bool:
-    provided = request.headers.get("X-RapidAPI-Proxy-Secret", "")
-    return _secret_matches(provided, settings.rapidapi_proxy_secret)
-
-
 def verify_api_access(request: Request, settings: Settings) -> None:
-    if settings.require_auth and not settings.api_key and not settings.rapidapi_proxy_secret:
-        # REQUIRE_AUTH=true (production, pinned in render.yaml) but no secrets
-        # survived into the environment. Refuse everything instead of degrading
-        # to open mode: a monetized public server with auth silently off is a
-        # revenue and abuse incident. 500 = operator misconfiguration, not a
-        # caller error.
+    if settings.require_auth and not settings.api_key:
         raise HTTPException(
             status_code=500,
             detail={
                 "code": "auth_misconfiguration",
                 "message": (
-                    "Strict authentication is required but no API_KEY or "
-                    "RAPIDAPI_PROXY_SECRET is configured on this service."
+                    "Strict authentication is required but BINTU_API_KEY "
+                    "is not configured on this service."
                 ),
             },
         )
-    if not settings.api_key and not settings.rapidapi_proxy_secret:
+    if not settings.api_key:
         return
 
-    api_key_valid = _secret_matches(request.headers.get("X-API-Key", ""), settings.api_key)
-    if not api_key_valid and not has_valid_proxy_secret(request, settings):
-        # Presence-only log: proves whether a gateway/probe sent any credential
-        # at all (vs. a wrong value) without ever writing secret material to logs.
+    api_key_valid = _secret_matches(
+        request.headers.get("X-API-Key", ""),
+        settings.api_key,
+    )
+    if not api_key_valid:
         logger.warning(
-            "auth_rejected has_api_key_header=%s has_proxy_secret_header=%s",
+            "auth_rejected has_api_key_header=%s",
             "X-API-Key" in request.headers,
-            "X-RapidAPI-Proxy-Secret" in request.headers,
         )
         raise HTTPException(
             status_code=401,
@@ -95,84 +85,32 @@ def verify_api_access(request: Request, settings: Settings) -> None:
 
 
 def verify_mcp_api_access(request: Request, settings: Settings) -> None:
-    """Authenticate MCP clients with the scoped key or the standard credentials.
-
-    MCP clients (Claude custom connectors, Claude Code, MCPize upstream
-    probes) may present either the scoped MCP_API_KEY or the usual
-    credentials. The scoped key exists because connectors store a static
-    X-API-Key header: sharing it must not hand out the master API_KEY that
-    guards the REST routes and /metrics, and rotating it must not require
-    rotating the master key. It is only ever accepted here — on the MCP
-    surfaces — never in verify_api_access.
-    """
-    if _secret_matches(request.headers.get("X-API-Key", ""), settings.mcp_api_key):
+    """Authenticate MCP clients with the Bintu MCP key or Bintu API key."""
+    if _secret_matches(
+        request.headers.get("X-API-Key", ""),
+        settings.bintu_mcp_api_key,
+    ):
         return
     verify_api_access(request, settings)
 
 
-# HTTPException body for billable MCP methods (tools/call) when no valid
-# credential is presented. Kept distinct from verify_api_access' generic
-# wording: marketplace callers get steered to subscribe ("premium
-# subscription") instead of a bare "invalid key", matching the storefront
-# copy in README / rapidapi_listing.md.
-def mcp_upgrade_url(settings: Settings) -> str:
-    """Return the canonical subscribe URL for 401 -32001 upgrade prompts."""
-    return (settings.upgrade_url or "https://mcpize.com").strip() or "https://mcpize.com"
-
-
-MCP_EXECUTION_FORBIDDEN_MESSAGE = "A premium subscription or valid X-API-Key is required to execute scrapes."
-
-
-def mcp_execution_forbidden_detail(settings: Settings) -> dict[str, str]:
-    """Build the 401 detail for gated MCP execution with an inline upgrade link."""
-    upgrade_url = mcp_upgrade_url(settings)
-    return {
-        "code": "premium_required",
-        "message": MCP_EXECUTION_FORBIDDEN_MESSAGE,
-        "hint": f"Subscribe or send X-API-Key / Authorization: Bearer. Subscribe: {upgrade_url}",
-        "upgrade_url": upgrade_url,
-    }
-
-
 def _bearer_matches(request: Request, settings: Settings) -> bool:
-    """True when ``Authorization: Bearer`` carries the scoped or master key.
-
-    The MCP authorization spec sends credentials in the Authorization
-    header, so connectors configured that way must unlock the MCP surfaces
-    exactly like ``X-API-Key`` does.
-    """
+    """True when a Bintu bearer credential is valid for MCP access."""
     scheme, separator, token = request.headers.get("Authorization", "").partition(" ")
     if not separator or scheme.lower() != "bearer":
         return False
     candidate = token.strip()
-    return _secret_matches(candidate, settings.mcp_api_key) or _secret_matches(candidate, settings.api_key)
+    return _secret_matches(
+        candidate,
+        settings.bintu_mcp_api_key,
+    ) or _secret_matches(candidate, settings.api_key)
 
 
 def verify_mcp_execution_access(request: Request, settings: Settings) -> None:
-    """Authorize billable MCP work: ``tools/call`` and any other heavy method.
-
-    Discovery methods (``initialize``, ``tools/list``, ``ping``) never reach
-    this check — they pass through tokenless for gateway health-checkers,
-    marketplace audits, and Claude Web onboarding, none of which can send
-    headers during initialization. Execution must present the scoped
-    MCP_API_KEY or master API_KEY via ``X-API-Key`` or
-    ``Authorization: Bearer``; the RapidAPI proxy secret still passes via
-    verify_mcp_api_access. Open dev mode (no secrets configured) and the
-    REQUIRE_AUTH misconfiguration guard keep the contracts defined in
-    verify_api_access — only the caller-facing 401 body is specialized.
-    """
+    """Require a Bintu credential for MCP execution."""
     if _bearer_matches(request, settings):
         return
-    try:
-        verify_mcp_api_access(request, settings)
-    except HTTPException as error:
-        if error.status_code != 401:
-            raise
-        raise HTTPException(
-            status_code=401,
-            detail=mcp_execution_forbidden_detail(settings),
-            headers={"WWW-Authenticate": _bearer_challenge_header(request, "ApiKey")},
-        ) from error
+    verify_mcp_api_access(request, settings)
 
 
 def verify_supabase_user(request: Request, settings: Settings) -> str:
@@ -335,11 +273,6 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
 
 
 def rate_limit_identity(request: Request, settings: Settings) -> str:
-    if has_valid_proxy_secret(request, settings):
-        rapidapi_user = request.headers.get("X-RapidAPI-User")
-        if rapidapi_user:
-            return f"rapidapi:{rapidapi_user}"
-
     credential = _presented_credential(request)
     if credential:
         fingerprint = hashlib.sha256(credential.encode("utf-8")).hexdigest()[:16]
@@ -360,23 +293,20 @@ def _presented_credential(request: Request) -> str | None:
 
 
 def mcp_rate_limit_identity(request: Request, settings: Settings) -> str:
-    """Use authenticated RapidAPI identity, a validated key fingerprint, or IP.
+    """Use a validated Bintu credential fingerprint, or the client IP.
 
     Bearer credentials take precedence, matching MCP execution authorization.
     Invalid headers must not create new buckets or override a valid credential.
     Raw credentials never appear in the returned identity.
     """
-    if has_valid_proxy_secret(request, settings):
-        rapidapi_user = request.headers.get("X-RapidAPI-User")
-        if rapidapi_user:
-            return f"rapidapi:{rapidapi_user}"
     scheme, separator, token = request.headers.get("Authorization", "").partition(" ")
     bearer = token.strip() if separator and scheme.lower() == "bearer" else ""
     header_key = request.headers.get("X-API-Key", "")
 
     for credential in (bearer, header_key):
         if credential and (
-            _secret_matches(credential, settings.mcp_api_key) or _secret_matches(credential, settings.api_key)
+            _secret_matches(credential, settings.bintu_mcp_api_key)
+            or _secret_matches(credential, settings.api_key)
         ):
             fingerprint = hashlib.sha256(credential.encode("utf-8")).hexdigest()[:16]
             return f"mcp:{fingerprint}"

@@ -1,4 +1,4 @@
-﻿"""Tests for balanced Markdown code fences during bounded chunking."""
+"""Tests for balanced Markdown code fences during bounded chunking."""
 
 from bintu.extraction.context import count_tokens, split_into_chunks
 

@@ -1,4 +1,4 @@
-﻿"""Chunking must preserve sentence punctuation and Markdown table rows."""
+"""Chunking must preserve sentence punctuation and Markdown table rows."""
 
 from __future__ import annotations
 

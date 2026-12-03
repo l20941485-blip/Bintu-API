@@ -31,7 +31,7 @@ RATE_LIMITER_MODE = Gauge(
 
 
 class BurstRateLimiter:
-    """Per-process abuse guard; RapidAPI owns paid-plan quota enforcement."""
+    """Per-process abuse guard; plan entitlements are enforced by billing."""
 
     def __init__(self, settings: Settings) -> None:
         self._limit = settings.rate_limit_requests

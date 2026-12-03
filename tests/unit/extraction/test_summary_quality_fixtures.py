@@ -14,20 +14,20 @@ It also returns source offsets for selected sentences.
 
 FRENCH_MARKDOWN = """# Guide
 
-Bintu extrait du Markdown propre et préserve le contexte source.
+Bintu extrait du Markdown propre et prÃ©serve le contexte source.
 
-Le service d’extraction prend en charge la mise en cache déterministe.
+Le service dâ€™extraction prend en charge la mise en cache dÃ©terministe.
 
-Il renvoie également les décalages source des phrases sélectionnées.
+Il renvoie Ã©galement les dÃ©calages source des phrases sÃ©lectionnÃ©es.
 """
 
-CHINESE_MARKDOWN = """# 指南
+CHINESE_MARKDOWN = """# æŒ‡å—
 
-Bintu 提取干净的 Markdown 并保留来源上下文。
+Bintu æå–å¹²å‡€çš„ Markdown å¹¶ä¿ç•™æ¥æºä¸Šä¸‹æ–‡ã€‚
 
-提取服务支持确定性缓存。
+æå–æœåŠ¡æ”¯æŒç¡®å®šæ€§ç¼“å­˜ã€‚
 
-它还会返回所选句子的来源偏移量。
+å®ƒè¿˜ä¼šè¿”å›žæ‰€é€‰å¥å­çš„æ¥æºåç§»é‡ã€‚
 """
 
 CODE_MARKDOWN = """# Guide

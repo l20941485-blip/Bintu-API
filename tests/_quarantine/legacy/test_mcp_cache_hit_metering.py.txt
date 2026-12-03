@@ -17,8 +17,7 @@ class MCPCacheHitMeteringTests(unittest.TestCase):
         app = FastAPI()
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
-            mcp_api_key="mcpize-secret",
+            bintu_mcp_api_key="mcpize-secret",
         )
         app.state.settings = settings
 

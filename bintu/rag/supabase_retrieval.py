@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from bintu.access.models import AccessContext
 from bintu.integrations.supabase import execute_supabase_rpc
 from bintu.rag.retrieval import RetrievedChunk
 
@@ -19,20 +20,45 @@ class SupabaseRetrievalRepository:
         *,
         query: str,
         limit: int,
-        access_labels: tuple[str, ...],
-        owner_identity: str | None,
+        access_context: AccessContext | None = None,
+        access_labels: tuple[str, ...] | list[str] | None = None,
+        owner_identity: str | None = None,
         document_id: str | None = None,
     ) -> list[RetrievedChunk]:
-        response = await execute_supabase_rpc(
-            self._supabase_client,
-            "search_rag_chunks",
-            {
+        if access_context is None:
+            access_context = AccessContext(
+                user_id=owner_identity or "",
+                organization_id=None,
+                role="personal" if owner_identity else "public",
+                permitted_collection_ids=(),
+                permitted_access_labels=tuple(access_labels or ()),
+            )
+        if owner_identity is not None or access_labels is not None:
+            rpc_name = "search_rag_chunks"
+            params = {
                 "p_query": query,
                 "p_limit": limit,
-                "p_access_labels": list(access_labels),
+                "p_access_labels": list(access_context.permitted_access_labels),
                 "p_owner_identity": owner_identity,
                 "p_document_id": document_id,
-            },
+            }
+        else:
+            rpc_name = "search_authorized_rag_chunks"
+            params = {
+                "p_query": query,
+                "p_limit": limit,
+                "p_access_labels": list(access_context.permitted_access_labels),
+                "p_user_id": access_context.user_id,
+                "p_permitted_collection_ids": list(
+                    access_context.permitted_collection_ids
+                ),
+                "p_organization_id": access_context.organization_id,
+                "p_document_id": document_id,
+            }
+        response = await execute_supabase_rpc(
+            self._supabase_client,
+            rpc_name,
+            params,
         )
 
         return [self._to_retrieved_chunk(row) for row in response.data or []]

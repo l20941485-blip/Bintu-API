@@ -21,7 +21,6 @@ class RobotsTransportTests(unittest.TestCase):
     def setUp(self) -> None:
         self.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
         )
 
         self.clock = [100.0]

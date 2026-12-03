@@ -1,4 +1,4 @@
-﻿"""Extraction checks against a saved, point-in-time Hacker News page."""
+"""Extraction checks against a saved, point-in-time Hacker News page."""
 
 from pathlib import Path
 

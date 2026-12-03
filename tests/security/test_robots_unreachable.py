@@ -16,7 +16,7 @@ from bintu.settings import Settings
 class RobotsUnreachableTests(unittest.TestCase):
     def setUp(self) -> None:
         clear_robots_cache()
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def test_connection_failure_is_robots_unreachable(self) -> None:
         with (

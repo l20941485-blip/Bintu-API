@@ -16,7 +16,6 @@ class DiscoveryTests(unittest.TestCase):
             create_app(
                 Settings(
                     api_key="test-only-key",
-                    rapidapi_proxy_secret="",
                     require_auth=True,
                 )
             )

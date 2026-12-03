@@ -30,15 +30,8 @@ from bintu.api.scrape_adapter import (
     _build_response,
 )
 from bintu.errors.upstream import translate_upstream_error
-from bintu.extraction.quality import ContentQualityAssessment
-from bintu.extraction.quality_policy import (
-    QualityPolicy,
-    evaluate_quality_policy,
-)
 from bintu.extraction.sections import select_sections
 from bintu.extraction.token_budget import truncate_to_token_budget
-from bintu.metering.billing import classify_usage
-from bintu.metering.service import UsageEvent, queue_usage_event
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
 from bintu.scraper.fetcher import _compute_approx_tokens
 from bintu.security.auth import (
@@ -341,58 +334,6 @@ async def _scrape_text(
             truncated=response.truncated,
             limiting_factor=result.limiting_factor,
         )
-
-        if (
-            request.app.state.supabase_client is not None
-            and routes_common.has_valid_proxy_secret(request, settings)
-        ):
-            rapidapi_user = request.headers.get("X-RapidAPI-User", "").strip()
-
-            if rapidapi_user and len(rapidapi_user) <= 256 and rapidapi_user.isprintable():
-                mode = getattr(response, "mode", "scrape")
-
-                content_quality = response.content_quality
-                if content_quality is not None:
-                    quality = ContentQualityAssessment(
-                        score=content_quality.score,
-                        boilerplate_ratio=content_quality.boilerplate_ratio,
-                        main_content_coverage=content_quality.main_content_coverage,
-                        section_completeness=content_quality.section_completeness,
-                    )
-                    quality_decision = evaluate_quality_policy(
-                        quality=quality,
-                        policy=QualityPolicy(
-                            mode=quality_policy_mode,
-                            minimum_score=quality_minimum_score,
-                        ),
-                    )
-                    quality_rejected = (
-                        quality_policy_mode == "enforce"
-                        and quality_decision.action == "reject"
-                    )
-                else:
-                    quality_rejected = False
-                billing = classify_usage(
-                    tokens=response.tokens,
-                    mode=mode,
-                    cache_hit=cache_layer != "none",
-                    quality_rejected=quality_rejected,
-                )
-
-                queue_usage_event(
-                    request,
-                    UsageEvent(
-                        identity=rapidapi_user,
-                        gateway="rapidapi",
-                        scrapes=1,
-                        tokens=response.tokens,
-                        mode=mode,
-                        legacy_rpc=True,
-                        source="rest",
-                        quality_rejected=quality_rejected,
-                        billing=billing,
-                    ),
-                )
 
         return response
 

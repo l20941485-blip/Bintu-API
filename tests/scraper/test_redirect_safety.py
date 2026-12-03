@@ -1,4 +1,4 @@
-﻿"""Redirect handling must revalidate every hop and never downgrade HTTPS."""
+"""Redirect handling must revalidate every hop and never downgrade HTTPS."""
 
 from __future__ import annotations
 
@@ -46,7 +46,6 @@ class RedirectSafetyTests(unittest.TestCase):
     def setUp(self) -> None:
         self.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=False,
             max_redirects=3,
         )

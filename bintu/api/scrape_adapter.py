@@ -51,7 +51,6 @@ from bintu.scraper.fetcher import (
 )
 from bintu.scraper.robots import robots_decision as robots_decision
 from bintu.scraper.robots import robots_mode as robots_mode
-from bintu.security.auth import has_valid_proxy_secret as has_valid_proxy_secret
 from bintu.security.auth import rate_limit_identity as rate_limit_identity
 from bintu.security.auth import verify_api_access as verify_api_access
 from bintu.settings import Settings

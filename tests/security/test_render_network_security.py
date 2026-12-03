@@ -1,4 +1,4 @@
-﻿"""Renderer preflight checks.
+"""Renderer preflight checks.
 
 These tests do not establish browser connection pinning or close S9.
 """
@@ -19,7 +19,6 @@ class RenderPreflightSecurityTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         self.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=True,
         )
 

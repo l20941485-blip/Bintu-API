@@ -44,7 +44,6 @@ class ScraperApiTests(unittest.TestCase):
     def setUp(self) -> None:
         self.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
         )
         self.app = create_app(self.settings)
         self.client = TestClient(self.app)
@@ -117,7 +116,6 @@ class ScraperApiTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="",
-                rapidapi_proxy_secret="",
                 cors_allowed_origins=("https://app.example, https://dev.example"),
             )
         )
@@ -264,8 +262,8 @@ class ScraperApiTests(unittest.TestCase):
             )
 
         self.assertEqual(first.status_code, 200)
-        self.assertEqual(first.json()["text"], "café")
-        self.assertEqual(second.json()["text"], "café")
+        self.assertEqual(first.json()["text"], "cafÃ©")
+        self.assertEqual(second.json()["text"], "cafÃ©")
         fetch.assert_called_once()
 
     def test_response_includes_truncation_and_resolves_relative_links(
@@ -309,7 +307,6 @@ class ScraperApiTests(unittest.TestCase):
     def test_javascript_rendering_uses_the_shared_extractor(self) -> None:
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=True,
         )
         client = TestClient(create_app(settings))
@@ -339,7 +336,6 @@ class ScraperApiTests(unittest.TestCase):
     def test_javascript_timeout_maps_to_504(self) -> None:
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=True,
         )
         client = TestClient(create_app(settings))
@@ -487,7 +483,6 @@ class ScraperApiTests(unittest.TestCase):
     def test_render_js_true_passes_through_when_enabled(self) -> None:
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=True,
         )
         client = TestClient(create_app(settings))
@@ -544,7 +539,6 @@ class ScraperApiTests(unittest.TestCase):
     ) -> None:
         settings = Settings(
             api_key="owner-key",
-            rapidapi_proxy_secret="",
             supabase_url="https://project.supabase.co",
             supabase_anon_key="public-anon-key",
         )
@@ -643,7 +637,6 @@ class ScraperApiTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="",
-                rapidapi_proxy_secret="proxy-secret",
             )
         )
         app.state.supabase_client = object()
@@ -790,7 +783,6 @@ class ScraperApiTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="local-test-secret",
-                rapidapi_proxy_secret="",
             )
         )
         client = TestClient(app)
@@ -820,7 +812,6 @@ class ScraperApiTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="",
-                rapidapi_proxy_secret="",
                 require_auth=True,
             )
         )
@@ -847,7 +838,6 @@ class ScraperApiTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="local-test-secret",
-                rapidapi_proxy_secret="",
                 require_auth=True,
             )
         )
@@ -871,7 +861,6 @@ class ScraperApiTests(unittest.TestCase):
         app = create_app(
             Settings(
                 api_key="owner-key",
-                rapidapi_proxy_secret="proxy-secret",
             )
         )
         client = TestClient(app)
@@ -903,7 +892,6 @@ class ScraperApiTests(unittest.TestCase):
     ) -> None:
         settings = Settings(
             api_key="owner-key",
-            rapidapi_proxy_secret="",
             supabase_url="https://project.supabase.co",
             supabase_anon_key="public-anon-key",
         )
@@ -924,7 +912,6 @@ class ScraperApiTests(unittest.TestCase):
     ) -> None:
         settings = Settings(
             api_key="owner-key",
-            rapidapi_proxy_secret="",
             supabase_url="https://project.supabase.co",
             supabase_anon_key="public-anon-key",
         )
@@ -979,7 +966,6 @@ class ScraperApiTests(unittest.TestCase):
     def test_mobile_scrape_rejects_unverified_email(self) -> None:
         settings = Settings(
             api_key="owner-key",
-            rapidapi_proxy_secret="",
             supabase_url="https://project.supabase.co",
             supabase_anon_key="public-anon-key",
         )

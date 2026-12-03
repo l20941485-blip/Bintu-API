@@ -1,4 +1,4 @@
-﻿"""Phase D tests for sanitize_url function."""
+"""Phase D tests for sanitize_url function."""
 
 import unittest
 

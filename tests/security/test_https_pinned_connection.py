@@ -1,4 +1,4 @@
-﻿"""Direct HTTPS pinning tests; sockets and TLS wrapping are mocked."""
+"""Direct HTTPS pinning tests; sockets and TLS wrapping are mocked."""
 
 from unittest.mock import MagicMock, patch
 

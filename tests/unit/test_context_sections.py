@@ -1,4 +1,4 @@
-﻿"""Tests for section selection integration in context extraction."""
+"""Tests for section selection integration in context extraction."""
 
 from unittest.mock import AsyncMock, patch
 

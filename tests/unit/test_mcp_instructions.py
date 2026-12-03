@@ -1,4 +1,4 @@
-﻿"""Guard the MCP initialize instruction contract."""
+"""Guard the MCP initialize instruction contract."""
 
 from bintu.mcp.protocol import SERVER_INSTRUCTIONS
 

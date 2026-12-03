@@ -27,7 +27,7 @@ class _FakeRpc:
     async def execute(self) -> Any:
         self._client.calls.append((self._name, self._params))
 
-        if self._name == "ingest_rag_revision":
+        if self._name == "ingest_bintu_rag_revision":
             document_id = str(uuid.uuid4())
             revision_id = str(uuid.uuid4())
             chunks = self._params["p_chunks"]

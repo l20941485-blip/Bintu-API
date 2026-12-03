@@ -1,28 +1,116 @@
-"""Shared API dependencies and auth re-exports for Bintu route modules.
+"""Request coordination for Bintu identity and access services."""
 
-This module exists to give route modules a single import point for auth and
-rate-limit helpers. It owns no business logic; it only re-exports the
-canonical implementations from bintu.security.auth.
+from __future__ import annotations
 
-Important boundaries, invariants, or compatibility notes:
-- Do not add extraction, caching, or metering logic here.
-- Keep the re-export surface stable so route modules can migrate gradually.
-"""
+import asyncio
 
+from fastapi import HTTPException, Request
+
+from bintu.access.models import AccessContext, AccessDecision
+from bintu.access.service import AccessService
+from bintu.access.supabase import SupabaseAccessRepository
+from bintu.identity.models import Principal
+from bintu.identity.service import IdentityService
+from bintu.identity.supabase import SupabaseAPIKeyRepository
+from bintu.security.api_keys import verify_bintu_api_key
 from bintu.security.auth import (
     api_key_scheme,
     bearer_scheme,
-    has_valid_proxy_secret,
     rate_limit_identity,
     verify_api_access,
     verify_supabase_user,
 )
 
+
+def require_access_context(decision: AccessDecision) -> AccessContext:
+    if not decision.allowed:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "access_denied",
+                "message": "Bintu access policy denied this operation.",
+                "hint": decision.reason,
+            },
+        )
+    if decision.access_context is None:
+        raise RuntimeError("An allowed access decision must include its context")
+    return decision.access_context
+
+
+async def authenticate_principal(request: Request) -> Principal:
+    settings = request.app.state.settings
+    authorization = request.headers.get("Authorization", "")
+    scheme, separator, _token = authorization.partition(" ")
+    if separator and scheme.lower() == "bearer":
+        user_id = await asyncio.to_thread(verify_supabase_user, request, settings)
+        return IdentityService.principal_for_user(user_id)
+
+    secret = request.headers.get("X-API-Key", "").strip()
+    client = getattr(request.app.state, "supabase_client", None)
+    if secret and client is not None:
+        verified = await verify_bintu_api_key(
+            secret,
+            SupabaseAPIKeyRepository(client),
+        )
+        if verified is not None:
+            return IdentityService.principal_for_api_key(
+                verified.user_id,
+                verified.scopes,
+            )
+    if not secret:
+        raise HTTPException(
+            status_code=401,
+            detail={
+                "code": "invalid_principal",
+                "message": "Sign in or provide a Bintu API key.",
+            },
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "identity_service_unavailable",
+                "message": "Bintu API key verification is unavailable.",
+            },
+        )
+    raise HTTPException(
+        status_code=401,
+        detail={"code": "invalid_api_key", "message": "The Bintu API key is invalid."},
+        headers={"WWW-Authenticate": "ApiKey"},
+    )
+
+
+async def authorize_access(
+    request: Request,
+    principal: Principal,
+    *,
+    organization_id: str | None = None,
+    collection_id: str | None = None,
+) -> AccessDecision:
+    client = getattr(request.app.state, "supabase_client", None)
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "access_service_unavailable",
+                "message": "Bintu access services are not configured.",
+            },
+        )
+    return await AccessService(SupabaseAccessRepository(client)).authorize(
+        principal,
+        organization_id=organization_id,
+        collection_id=collection_id,
+    )
+
+
 __all__ = [
     "api_key_scheme",
+    "authenticate_principal",
+    "authorize_access",
     "bearer_scheme",
-    "has_valid_proxy_secret",
     "rate_limit_identity",
+    "require_access_context",
     "verify_api_access",
     "verify_supabase_user",
 ]

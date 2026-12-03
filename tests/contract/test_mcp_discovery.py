@@ -13,7 +13,6 @@ def test_product_mcp_tools_discovery_is_public():
 
     settings = Settings(
         api_key="test-master-key",
-        rapidapi_proxy_secret="",
         require_auth=True,
     )
     client = TestClient(create_app(settings))
@@ -33,7 +32,6 @@ def test_product_mcp_tool_call_requires_auth():
 
     settings = Settings(
         api_key="test-master-key",
-        rapidapi_proxy_secret="",
         require_auth=True,
     )
     client = TestClient(create_app(settings))

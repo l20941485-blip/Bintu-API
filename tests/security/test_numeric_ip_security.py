@@ -16,7 +16,7 @@ from bintu.settings import Settings
 
 
 def _settings() -> Settings:
-    return Settings(api_key="", rapidapi_proxy_secret="")
+    return Settings(api_key="")
 
 
 class TestNormalizeNumericIP:

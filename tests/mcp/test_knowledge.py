@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from bintu.access.models import AccessContext
 from bintu.mcp.assistant import (
     ASSISTANT_TOOL_NAME,
     AssistantArguments,
@@ -210,6 +211,16 @@ def test_assistant_forbids_extra_fields_and_validates_manage_knowledge() -> None
             }
         )
 
+def _access_context(user_id: str = "user_42") -> AccessContext:
+    return AccessContext(
+        user_id=user_id,
+        organization_id=None,
+        role="personal",
+        permitted_collection_ids=(),
+        permitted_access_labels=(),
+    )
+
+
 def test_knowledge_auth_error_surfaces_code_and_message(monkeypatch) -> None:
     import asyncio
     from types import SimpleNamespace
@@ -218,13 +229,17 @@ def test_knowledge_auth_error_surfaces_code_and_message(monkeypatch) -> None:
 
     from bintu.mcp import assistant as assistant_module
 
-    async def _fail_auth(_request, _settings):
+    async def _fail_access_context(_request, **_kwargs):
         raise HTTPException(
             status_code=401,
             detail={"code": "session_expired", "message": "Sign in again."},
         )
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _fail_auth)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _fail_access_context,
+    )
     request = SimpleNamespace(
         app=SimpleNamespace(state=SimpleNamespace(supabase_client=object()))
     )
@@ -253,8 +268,8 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
 
     from bintu.mcp import assistant as assistant_module
 
-    async def _fake_user(_request, _settings):
-        return "user_42"
+    async def _fake_access_context(_request, **_kwargs):
+        return _access_context("user_42")
 
     doc_record = SimpleNamespace(
         document_id="doc_1",
@@ -270,8 +285,14 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
         def __init__(self, _client) -> None:
             pass
 
-        async def list_documents(self, *, owner_identity: str, limit: int, offset: int = 0):
-            assert owner_identity == "user_42"
+        async def list_documents(
+            self,
+            *,
+            access_context: AccessContext,
+            limit: int,
+            offset: int = 0,
+        ):
+            assert access_context.user_id == "user_42"
             assert limit == 5
             assert offset == 0
             return [doc_record], 1
@@ -280,12 +301,23 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
         def __init__(self, _client) -> None:
             pass
 
-        async def delete_document(self, *, owner_identity: str, document_id: str) -> bool:
-            assert owner_identity == "user_42"
+        async def delete_document(
+            self,
+            *,
+            access_context: AccessContext,
+            document_id: str,
+        ) -> bool:
+            assert access_context.user_id == "user_42"
             return document_id == "doc_1"
 
-    async def _fake_refresh(*, request, settings, user_id: str, document_id: str):
-        assert user_id == "user_42"
+    async def _fake_refresh(
+        *,
+        request,
+        settings,
+        access_context: AccessContext,
+        document_id: str,
+    ):
+        assert access_context.user_id == "user_42"
         assert document_id == "doc_1"
         return SimpleNamespace(
             document=SimpleNamespace(document_id="doc_1", title="Doc One"),
@@ -298,8 +330,13 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
         def __init__(self, _client) -> None:
             pass
 
-        async def get_document_details(self, *, owner_identity: str, document_id: str):
-            assert owner_identity == "user_42"
+        async def get_document_details(
+            self,
+            *,
+            access_context: AccessContext,
+            document_id: str,
+        ):
+            assert access_context.user_id == "user_42"
             if document_id != "doc_1":
                 return None
             return {
@@ -321,7 +358,11 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
                 "chunks": [{"index": 0}],
             }
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _fake_user)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _fake_access_context,
+    )
     monkeypatch.setattr(assistant_module, "SupabaseDocumentRepository", _FakeDocRepo)
     monkeypatch.setattr(assistant_module, "SupabaseDocumentDeletionRepository", _FakeDeleteRepo)
     monkeypatch.setattr(assistant_module, "refresh_user_knowledge", _fake_refresh)
@@ -426,11 +467,19 @@ def test_add_knowledge_returns_ingested_summary(monkeypatch) -> None:
 
     from bintu.mcp import assistant as assistant_module
 
-    async def _fake_user(_request, _settings):
-        return "user_42"
+    async def _fake_access_context(_request, **_kwargs):
+        return _access_context("user_42")
 
-    async def _fake_ingest(*, request, settings, user_id: str, url: str, max_tokens: int, overlap_tokens: int):
-        assert user_id == "user_42"
+    async def _fake_ingest(
+        *,
+        request,
+        settings,
+        access_context: AccessContext,
+        url: str,
+        max_tokens: int,
+        overlap_tokens: int,
+    ):
+        assert access_context.user_id == "user_42"
         assert url == "https://example.com/guide"
         assert max_tokens == 6000
         return SimpleNamespace(
@@ -440,7 +489,11 @@ def test_add_knowledge_returns_ingested_summary(monkeypatch) -> None:
             chunks=[{"index": 0}, {"index": 1}],
         )
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _fake_user)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _fake_access_context,
+    )
     monkeypatch.setattr(assistant_module, "ingest_public_knowledge", _fake_ingest)
 
     request = SimpleNamespace(
@@ -536,10 +589,17 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
     assert missing_client_res["isError"] is True
     assert "knowledge_core_unavailable:" in missing_client_res["content"][0]["text"]
 
-    async def _unauthorized(_request, _settings):
-        raise HTTPException(status_code=401, detail={"code": "invalid_session", "message": "Expired session"})
+    async def _unauthorized_access_context(_request, **_kwargs):
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "invalid_session", "message": "Expired session"},
+        )
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _unauthorized)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _unauthorized_access_context,
+    )
     req_with_db = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(supabase_client=object())))
 
     unauth_res = asyncio.run(
@@ -560,8 +620,8 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
     assert unauth_res["isError"] is True
     assert "invalid_session: Expired session" in unauth_res["content"][0]["text"]
 
-    async def _valid_user(_request, _settings):
-        return "user_42"
+    async def _valid_access_context(_request, **_kwargs):
+        return _access_context("user_42")
 
     class _FakeRepo:
         def __init__(self, _client) -> None:
@@ -575,11 +635,18 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
         def __init__(self, _retrieval) -> None:
             pass
 
-        async def answer(self, *, query: str, limit: int, owner_identity: str, document_id: str | None,
-            mode: str = "question",):
+        async def answer(
+            self,
+            *,
+            query: str,
+            limit: int,
+            access_context: AccessContext,
+            document_id: str | None,
+            mode: str = "question",
+        ):
             assert query == "What is covered?"
             assert limit == 3
-            assert owner_identity == "user_42"
+            assert access_context.user_id == "user_42"
             assert document_id == "doc_1"
             return SimpleNamespace(
                 answer="Summary answer.",
@@ -601,7 +668,11 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                 ],
             )
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _valid_user)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _valid_access_context,
+    )
     monkeypatch.setattr(assistant_module, "SupabaseRetrievalRepository", _FakeRepo)
     monkeypatch.setattr(assistant_module, "RagRetrievalService", _FakeRetrieval)
     monkeypatch.setattr(assistant_module, "RagAnswerService", _FakeAnswerService)
@@ -645,10 +716,16 @@ def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> No
 
     from bintu.mcp import assistant as assistant_module
 
-    async def _valid_user(_request, _settings):
-        return "user_42"
+    async def _valid_access_context(_request, **_kwargs):
+        return _access_context("user_42")
 
-    async def _refresh_fails(*, request, settings, user_id, document_id):
+    async def _refresh_fails(
+        *,
+        request,
+        settings,
+        access_context: AccessContext,
+        document_id: str,
+    ):
         raise HTTPException(
             status_code=502,
             detail={"code": "refresh_failed", "message": "Upstream fetch failed"},
@@ -658,10 +735,19 @@ def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> No
         def __init__(self, _client) -> None:
             pass
 
-        async def get_document_details(self, *, owner_identity: str, document_id: str):
+        async def get_document_details(
+            self,
+            *,
+            access_context: AccessContext,
+            document_id: str,
+        ):
             return None
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _valid_user)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _valid_access_context,
+    )
     monkeypatch.setattr(assistant_module, "refresh_user_knowledge", _refresh_fails)
     monkeypatch.setattr(assistant_module, "SupabaseDocumentDetailRepository", _EmptyDetailRepo)
 
@@ -711,9 +797,8 @@ def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> No
 
 
 
-def test_knowledge_timeout_handling_and_off_loop_auth(monkeypatch) -> None:
+def test_knowledge_timeout_handling_and_access_context(monkeypatch) -> None:
     import asyncio
-    import threading
     from types import SimpleNamespace
 
     from bintu.integrations.supabase import (
@@ -745,22 +830,25 @@ def test_knowledge_timeout_handling_and_off_loop_auth(monkeypatch) -> None:
 
     asyncio.run(_run_rpc_timeout())
 
-    observed_threads: list[int] = []
-    main_thread_id = threading.get_ident()
+    async def _sync_access_context(_request, **_kwargs):
+        return _access_context("user_timeout_test")
 
-    def _sync_auth(_request, _settings):
-        observed_threads.append(threading.get_ident())
-        return "user_timeout_test"
-
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _sync_auth)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _sync_access_context,
+    )
 
     async def _run_off_loop():
         req = SimpleNamespace(headers={})
-        user_id = await assistant_module._resolve_supabase_user(req, SimpleNamespace())
-        assert user_id == "user_timeout_test"
+        access_context = await assistant_module._resolve_knowledge_access_context(
+            req,
+            organization_id=None,
+            collection_id=None,
+        )
+        assert access_context.user_id == "user_timeout_test"
 
     asyncio.run(_run_off_loop())
-    assert observed_threads and observed_threads[0] != main_thread_id
 
     class _TimeoutRepo:
         def __init__(self, _client):
@@ -831,13 +919,17 @@ def test_whitespace_arguments_and_refresh_timeout(monkeypatch) -> None:
         assert res["isError"] is True
         assert "invalid_arguments:" in res["content"][0]["text"]
 
-    async def _auth(_request, _settings):
-        return "user_refresh_timeout"
+    async def _access_context_for_refresh_timeout(_request, **_kwargs):
+        return _access_context("user_refresh_timeout")
 
     async def _slow_refresh(**_kwargs):
         raise TimeoutError("refresh timed out")
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _auth)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _access_context_for_refresh_timeout,
+    )
     monkeypatch.setattr(assistant_module, "refresh_user_knowledge", _slow_refresh)
 
     timeout_res = asyncio.run(
@@ -859,118 +951,6 @@ def test_whitespace_arguments_and_refresh_timeout(monkeypatch) -> None:
     assert "knowledge_backend_timeout:" in timeout_res["content"][0]["text"]
 
 
-def _make_settings(**overrides: object):
-    from types import SimpleNamespace
-
-    defaults = {
-        "require_auth": True,
-        "api_key": "master-secret-key",
-        "mcp_api_key": "mcp-scoped-key",
-        "rapidapi_proxy_secret": "rapidapi-proxy-secret",
-        "rag_api_key_owners_json": json.dumps({"mcp-scoped-key": "owner-mcp-1"}),
-        "rag_default_owner": "owner-master-default",
-        "rag_jwt_secret": "test-rag-jwt-secret",
-    }
-    defaults.update(overrides)
-    return SimpleNamespace(**defaults)
-
-
-def _make_request(headers: dict[str, str] | None = None):
-    from types import SimpleNamespace
-
-    return SimpleNamespace(headers=headers or {})
-
-
-def test_resolve_knowledge_owner_accepts_mapped_mcp_api_key() -> None:
-    import asyncio
-
-    from bintu.mcp.assistant import _resolve_knowledge_owner
-
-    settings = _make_settings()
-    request = _make_request({"X-API-Key": "mcp-scoped-key"})
-
-    owner = asyncio.run(_resolve_knowledge_owner(request, settings))
-    assert owner == "owner-mcp-1"
-
-
-def test_resolve_knowledge_owner_rejects_unmapped_mcp_api_key() -> None:
-    import asyncio
-
-    from fastapi import HTTPException
-
-    from bintu.mcp.assistant import _resolve_knowledge_owner
-
-    settings = _make_settings(rag_api_key_owners_json="{}")
-    request = _make_request({"X-API-Key": "mcp-scoped-key"})
-
-    with pytest.raises(HTTPException) as exc_info:
-        asyncio.run(_resolve_knowledge_owner(request, settings))
-
-    assert exc_info.value.status_code == 403
-    assert exc_info.value.detail["code"] == "knowledge_owner_unconfigured"
-
-
-def test_resolve_knowledge_owner_accepts_master_key_with_default_owner() -> None:
-    import asyncio
-
-    from bintu.mcp.assistant import _resolve_knowledge_owner
-
-    settings = _make_settings(rag_api_key_owners_json="{}")
-    request = _make_request({"X-API-Key": "master-secret-key"})
-
-    owner = asyncio.run(_resolve_knowledge_owner(request, settings))
-    assert owner == "owner-master-default"
-
-
-def test_resolve_knowledge_owner_routes_rapidapi_secret_without_api_key() -> None:
-    import asyncio
-
-    from bintu.mcp.assistant import _resolve_knowledge_owner
-
-    settings = _make_settings(
-        rag_api_key_owners_json=json.dumps({"rapidapi-proxy-secret": "owner-rapidapi-1"})
-    )
-    request = _make_request({"X-RapidAPI-Proxy-Secret": "rapidapi-proxy-secret"})
-
-    owner = asyncio.run(_resolve_knowledge_owner(request, settings))
-    assert owner == "owner-rapidapi-1"
-
-
-def test_resolve_knowledge_owner_rejects_invalid_api_key() -> None:
-    import asyncio
-
-    from fastapi import HTTPException
-
-    from bintu.mcp.assistant import _resolve_knowledge_owner
-
-    settings = _make_settings()
-    request = _make_request({"X-API-Key": "wrong-key"})
-
-    with pytest.raises(HTTPException) as exc_info:
-        asyncio.run(_resolve_knowledge_owner(request, settings))
-
-    assert exc_info.value.status_code == 401
-    assert exc_info.value.detail["code"] == "invalid_api_key"
-
-
-def test_resolve_knowledge_owner_falls_back_to_supabase_without_api_or_rapidapi_headers(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import asyncio
-
-    from bintu.mcp import assistant as assistant_mod
-
-    async def fake_verify_supabase_user(request, settings):
-        return "supabase-user-42"
-
-    monkeypatch.setattr(assistant_mod, "verify_supabase_user", fake_verify_supabase_user)
-    settings = _make_settings()
-    request = _make_request({})
-
-    owner = asyncio.run(assistant_mod._resolve_knowledge_owner(request, settings))
-    assert owner == "supabase-user-42"
-
-
 def test_tools_list_includes_assist() -> None:
     from bintu.mcp.assistant import chat_tool_definition
 
@@ -987,10 +967,18 @@ def test_chat_summarizes_url_by_ingesting_then_answering(monkeypatch) -> None:
 
     calls = []
 
-    async def _fake_user(_request, _settings):
-        return "user_42"
+    async def _fake_access_context(_request, **_kwargs):
+        return _access_context("user_42")
 
-    async def _fake_ingest(*, request, settings, user_id: str, url: str, max_tokens: int, overlap_tokens: int):
+    async def _fake_ingest(
+        *,
+        request,
+        settings,
+        access_context: AccessContext,
+        url: str,
+        max_tokens: int,
+        overlap_tokens: int,
+    ):
         calls.append(("ingest", url))
         return SimpleNamespace(
             document=SimpleNamespace(document_id="doc_9", title="Guide"),
@@ -1036,7 +1024,11 @@ def test_chat_summarizes_url_by_ingesting_then_answering(monkeypatch) -> None:
             "isError": False,
         }
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _fake_user)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _fake_access_context,
+    )
     monkeypatch.setattr(assistant_module, "ingest_public_knowledge", _fake_ingest)
     monkeypatch.setattr(assistant_module, "call_assistant_tool", _fake_call_assistant_tool)
 
@@ -1068,8 +1060,8 @@ def test_chat_asks_which_document_when_multiple_exist(monkeypatch) -> None:
 
     from bintu.mcp import assistant as assistant_module
 
-    async def _fake_user(_request, _settings):
-        return "user_42"
+    async def _fake_access_context(_request, **_kwargs):
+        return _access_context("user_42")
 
     async def _fake_call_assistant_tool(request, settings, request_id, params):
         arguments = params["arguments"]
@@ -1098,7 +1090,11 @@ def test_chat_asks_which_document_when_multiple_exist(monkeypatch) -> None:
             "isError": False,
         }
 
-    monkeypatch.setattr(assistant_module, "verify_supabase_user", _fake_user)
+    monkeypatch.setattr(
+        assistant_module,
+        "_resolve_knowledge_access_context",
+        _fake_access_context,
+    )
     monkeypatch.setattr(assistant_module, "call_assistant_tool", _fake_call_assistant_tool)
 
     request = SimpleNamespace(

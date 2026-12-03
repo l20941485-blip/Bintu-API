@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from bintu.access.models import AccessContext
 from bintu.api.routes import rag as rag_routes
 from bintu.rag.retrieval import RetrievedChunk
 
@@ -22,14 +23,16 @@ class FakeDocsRetrievalRepository:
         *,
         query: str,
         limit: int,
-        access_labels: tuple[str, ...],
-        owner_identity: str | None,
+        access_context: AccessContext | None = None,
+        access_labels: tuple[str, ...] | list[str] | None = None,
+        owner_identity: str | None = None,
         document_id: str | None = None,
     ) -> list[RetrievedChunk]:
         self.calls.append(
             {
                 "query": query,
                 "limit": limit,
+                "access_context": access_context,
                 "access_labels": access_labels,
                 "owner_identity": owner_identity,
             }
@@ -58,11 +61,7 @@ class RagDocsAnswerRouteTests(unittest.TestCase):
         self.app.include_router(rag_routes.router)
         self.app.state.settings = Mock()
         self.app.state.settings.api_key = "docs-answer-test-key"
-        self.app.state.settings.rapidapi_proxy_secret = ""
         self.app.state.settings.require_auth = True
-        self.app.state.settings.rag_jwt_secret = "docs-answer-test-jwt-secret"
-        self.app.state.settings.rag_api_key_owners_json = ""
-        self.app.state.settings.rag_default_owner = ""
         self.app.state.rate_limiter = Mock()
         self.app.state.supabase_client = Mock()
         self.client = TestClient(self.app)
@@ -110,11 +109,20 @@ class RagDocsAnswerRouteTests(unittest.TestCase):
         )
 
         self.assertEqual(len(self.repository.calls), 1)
+        access_context = self.repository.calls[0]["access_context"]
         self.assertEqual(
-            self.repository.calls[0]["access_labels"],
+            access_context.user_id,
+            "00000000-0000-0000-0000-000000000000",
+        )
+        self.assertEqual(access_context.role, "service")
+        self.assertEqual(
+            access_context.permitted_access_labels,
             ("docs",),
         )
-        self.assertIsNone(self.repository.calls[0]["owner_identity"])
+        self.assertEqual(
+            self.repository.calls[0]["owner_identity"],
+            "00000000-0000-0000-0000-000000000000",
+        )
 
     def test_docs_answer_rejects_blank_query(self) -> None:
         with (

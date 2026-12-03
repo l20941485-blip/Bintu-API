@@ -86,7 +86,6 @@ class RagCacheAndDedupEvaluationTests(unittest.IsolatedAsyncioTestCase):
             client=SimpleNamespace(host="127.0.0.1"),
         )
         self.settings = SimpleNamespace(
-            rapidapi_proxy_secret=None,
             trust_proxy_headers=False,
         )
         self.repo = _FakeChunkRepository()

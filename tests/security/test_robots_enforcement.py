@@ -16,7 +16,6 @@ class RobotsEnforcementTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self) -> None:
         self.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=False,
         )
         self.url = "https://example.com/private?token=secret-value"

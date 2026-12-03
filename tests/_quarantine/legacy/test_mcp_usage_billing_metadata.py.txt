@@ -15,8 +15,7 @@ def _client(cache_hit: bool, token_usage: int, mode: str = "scrape"):
     app = FastAPI()
     settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
-        mcp_api_key="mcpize-secret",
+        bintu_mcp_api_key="mcpize-secret",
     )
     app.state.settings = settings
 

@@ -18,8 +18,7 @@ MASTER = "test-master-key"
 def settings():
     return Settings(
         api_key=MASTER,
-        mcp_api_key=SCOPED,
-        rapidapi_proxy_secret="",
+        bintu_mcp_api_key=SCOPED,
         require_auth=True,
     )
 

@@ -173,16 +173,8 @@ def _quality_float_0_1_env(name: str, default: float = 0.0) -> float:
 
 @dataclass(frozen=True)
 class Settings:
-    api_key: str
-    rapidapi_proxy_secret: str
-    # Optional second key accepted ONLY on the MCP surfaces (/mcp, /mcp/tools*).
-    # Exists so connectors that store a static X-API-Key header (e.g. Claude
-    # custom connectors) get a shareable, independently rotatable credential
-    # that can never unlock the REST routes or /metrics.
-    mcp_api_key: str = ""
-    rag_api_key_owners_json: str = ""
-    rag_default_owner: str = ""
-    rag_jwt_secret: str = ""
+    api_key: str = ""
+    bintu_mcp_api_key: str = ""
     supabase_url: str = ""
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
@@ -194,10 +186,6 @@ class Settings:
     rate_limit_window_seconds: int = 60
     cache_ttl_seconds: int = DEFAULT_CACHE_TTL_SECONDS
     redis_url: str = ""
-    # Canonical upgrade URL embedded in 401 -32001 data so agents print a
-    # clickable subscribe link in-chat. Override with BINTU_UPGRADE_URL.
-    # No tier caps are enforced in code; dashboards own quota.
-    upgrade_url: str = "https://mcpize.com"
     oauth_resource_url: str = ""
     oauth_authorization_servers: str = ""
     # Keep JavaScript rendering disabled until browser connection targeting,
@@ -224,11 +212,7 @@ class Settings:
     quality_policy: str = "observe"
     robots_cache_ttl_seconds: int = 3600
     https_to_http_redirect_allowed_domains: frozenset[str] = frozenset()
-    # Comma-separated extra browser origins allowed to send credentialed
-    # cross-origin requests. The MCPize gateway origin below is always allowed;
-    # this setting exists so operators can add their own dashboards without a
-    # code change. A wildcard-plus-credentials CORS policy would let any web
-    # page act on a visitor's behalf, so the list is explicit (C3).
+    # Comma-separated browser origins allowed to send credentialed requests.
     cors_allowed_origins: str = ""
     # Comma-separated extra TCP ports the fetcher may connect to, in addition
     # to the default ports 80/443. Any other explicit port is rejected at
@@ -245,13 +229,12 @@ class Settings:
         "rate-limited, and outbound connections are validated against public IP addresses."
     )
 
-    # Origins always permitted via CORS: the MCPize gateway that fronts /mcp.
-    CORS_GATEWAY_ORIGINS: ClassVar[tuple[str, ...]] = ("https://bintu-web-reader.mcpize.run",)
+    CORS_GATEWAY_ORIGINS: ClassVar[tuple[str, ...]] = ()
 
     def cors_origin_allowlist(self) -> tuple[str, ...]:
         """Origins allowed to make credentialed cross-origin requests."""
         extras = tuple(origin.strip() for origin in self.cors_allowed_origins.split(",") if origin.strip())
-        return self.CORS_GATEWAY_ORIGINS + extras
+        return extras
 
     def allowed_port_set(self) -> frozenset[int]:
         """TCP ports the fetcher may connect to: 80/443 plus ALLOWED_PORTS."""
@@ -274,12 +257,8 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         settings = cls(
-            api_key=os.getenv("API_KEY", "").strip(),
-            rapidapi_proxy_secret=os.getenv("RAPIDAPI_PROXY_SECRET", "").strip(),
-            mcp_api_key=os.getenv("MCP_API_KEY", "").strip(),
-            rag_api_key_owners_json=(os.getenv("RAG_API_KEY_OWNERS_JSON") or os.getenv("RAG_API_KEY_OWNERS") or "").strip(),
-            rag_default_owner=os.getenv("RAG_DEFAULT_OWNER", "").strip(),
-            rag_jwt_secret=os.getenv("RAG_JWT_SECRET", "").strip(),
+            api_key=os.getenv("BINTU_API_KEY", "").strip(),
+            bintu_mcp_api_key=os.getenv("BINTU_MCP_API_KEY", "").strip(),
             supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/"),
             supabase_anon_key=os.getenv("SUPABASE_ANON_KEY", "").strip(),
             supabase_service_role_key=os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
@@ -287,7 +266,6 @@ class Settings:
                 "CACHE_TTL_SECONDS", DEFAULT_CACHE_TTL_SECONDS, minimum=0, maximum=86400
             ),
             redis_url=os.getenv("REDIS_URL", "").strip(),
-            upgrade_url=os.getenv("BINTU_UPGRADE_URL", "https://mcpize.com").strip() or "https://mcpize.com",
             oauth_resource_url=os.getenv("OAUTH_RESOURCE_URL", "").strip().rstrip("/"),
             oauth_authorization_servers=os.getenv("OAUTH_AUTHORIZATION_SERVERS", "").strip(),
             render_js_enabled=_bool_env("RENDER_JS_ENABLED", default=False),

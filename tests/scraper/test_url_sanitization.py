@@ -1,4 +1,4 @@
-﻿"""Provenance URLs must never expose sensitive query parameters."""
+"""Provenance URLs must never expose sensitive query parameters."""
 
 from __future__ import annotations
 

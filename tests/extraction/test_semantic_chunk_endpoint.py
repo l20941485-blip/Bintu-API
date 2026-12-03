@@ -15,7 +15,6 @@ class SemanticChunkEndpointTests(unittest.IsolatedAsyncioTestCase):
     def _request(self) -> MagicMock:
         settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=False,
         )
 

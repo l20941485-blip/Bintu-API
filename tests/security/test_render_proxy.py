@@ -1,4 +1,4 @@
-﻿"""Unit tests for rendering-proxy connection primitives."""
+"""Unit tests for rendering-proxy connection primitives."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from bintu.settings import Settings
 
 class RenderProxyConnectionTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def test_invalid_scheme_does_not_create_socket(self) -> None:
         with patch("bintu.render.proxy.socket.socket") as factory, self.assertRaises(TargetURLRejected):

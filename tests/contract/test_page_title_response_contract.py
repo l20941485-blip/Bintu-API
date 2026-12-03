@@ -82,7 +82,6 @@ class PageTitleSurfaceTests(unittest.TestCase):
     def setUp(self):
         settings = Settings(
             api_key="page-title-contract-test-key",
-            rapidapi_proxy_secret="",
             robots_mode="off",
         )
 

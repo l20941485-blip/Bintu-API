@@ -12,7 +12,6 @@ from bintu.rag.refresh_workflow import refresh_user_knowledge
 
 def _make_settings():
     return SimpleNamespace(
-        rapidapi_proxy_secret=None,
         trust_proxy_headers=False,
     )
 

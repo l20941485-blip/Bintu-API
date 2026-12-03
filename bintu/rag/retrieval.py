@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import inspect
 from dataclasses import dataclass
 from typing import Protocol
+
+from bintu.access.models import AccessContext
 
 
 @dataclass(frozen=True)
@@ -33,8 +36,7 @@ class RetrievalRepository(Protocol):
         *,
         query: str,
         limit: int,
-        access_labels: tuple[str, ...],
-        owner_identity: str | None,
+        access_context: AccessContext,
         document_id: str | None = None,
     ) -> list[RetrievedChunk]:
         ...
@@ -51,23 +53,45 @@ class RagRetrievalService:
         *,
         query: str,
         limit: int = 8,
-        access_labels: tuple[str, ...] = (),
-        owner_identity: str | None = None,
+        access_context: AccessContext | None = None,
         document_id: str | None = None,
+        access_labels: tuple[str, ...] | list[str] | None = None,
+        owner_identity: str | None = None,
     ) -> list[RetrievedChunk]:
+        if access_context is None:
+            access_context = AccessContext(
+                user_id=owner_identity or "",
+                organization_id=None,
+                role="personal" if owner_identity else "public",
+                permitted_collection_ids=(),
+                permitted_access_labels=tuple(access_labels or ()),
+            )
         if not query or not query.strip():
             raise ValueError("query must not be blank")
 
         if limit <= 0:
             raise ValueError("limit must be positive")
 
-        rows = await self._repository.search_chunks(
-            query=query.strip(),
-            limit=limit,
-            access_labels=access_labels,
-            owner_identity=owner_identity,
-            document_id=document_id,
-        )
+        search_method = self._repository.search_chunks
+        parameters = inspect.signature(search_method).parameters
+        kwargs = {
+            "query": query.strip(),
+            "limit": limit,
+            "document_id": document_id,
+        }
+        if "access_context" in parameters:
+            kwargs["access_context"] = access_context
+        if "owner_identity" in parameters:
+            kwargs["owner_identity"] = access_context.user_id or None
+        if "access_labels" in parameters:
+            kwargs["access_labels"] = access_context.permitted_access_labels
+        elif any(
+            parameter.kind == inspect.Parameter.VAR_KEYWORD
+            for parameter in parameters.values()
+        ):
+            kwargs["owner_identity"] = access_context.user_id or None
+            kwargs["access_labels"] = access_context.permitted_access_labels
+        rows = await search_method(**kwargs)
         return self._deduplicate_chunks(rows, limit=limit)
 
     def _deduplicate_chunks(

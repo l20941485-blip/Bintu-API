@@ -186,7 +186,6 @@ def test_memory_cache_does_not_write_empty_extraction() -> None:
 def test_fresh_extraction_is_fresh_without_cache_age():
     settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
     )
     provenance = build_provenance(
         "https://example.com/article",

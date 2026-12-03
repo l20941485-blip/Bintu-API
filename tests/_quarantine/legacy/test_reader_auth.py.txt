@@ -1,4 +1,4 @@
-﻿"""Authentication and authorization for Bintu.
+"""Authentication and authorization for Bintu.
 
 This module enforces API and MCP access control while keeping request validation independent from extraction logic.
 
@@ -6,10 +6,10 @@ Important boundaries, invariants, and compatibility notes are documented here so
 """
 
 import pytest
+from bintu.reader.auth import reader_owner
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from bintu.reader.auth import reader_owner
 from bintu.settings import Settings
 
 MASTER = "reader-test-master"
@@ -63,8 +63,7 @@ def test_rejects_invalid_or_mcp_only_key(key):
 def test_rejects_open_mode_without_credentials():
     config = settings(
         api_key="",
-        rapidapi_proxy_secret="",
-        mcp_api_key="",
+        bintu_mcp_api_key="",
         require_auth=False,
     )
 
@@ -76,7 +75,7 @@ def test_rejects_open_mode_without_credentials():
 
 
 def test_strict_misconfiguration_still_fails_closed():
-    config = settings(api_key="", rapidapi_proxy_secret="")
+    config = settings(api_key="")
 
     with pytest.raises(HTTPException) as error:
         reader_owner(request(), config)

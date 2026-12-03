@@ -18,8 +18,7 @@ def client():
     application = create_app(
         Settings(
             api_key="test-rest-key",
-            rapidapi_proxy_secret="",
-            mcp_api_key="test-mcp-key",
+            bintu_mcp_api_key="test-mcp-key",
         )
     )
     return TestClient(application)

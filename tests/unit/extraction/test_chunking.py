@@ -1,4 +1,4 @@
-﻿"""Test Chunking for Bintu.
+"""Test Chunking for Bintu.
 
 This module owns a focused responsibility within the service and must remain isolated from unrelated transport or persistence concerns.
 

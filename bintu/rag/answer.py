@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import inspect
 import re
 import time
 from dataclasses import dataclass
 from typing import Literal
 
+from bintu.access.models import AccessContext
 from bintu.rag.observability import (
     RagAnswerObservability,
     RagAnswerObserver,
@@ -30,6 +32,7 @@ _STOPWORDS = frozenset(
         "the",
         "to",
         "what",
+        "which",
         "with",
     }
 )
@@ -79,20 +82,47 @@ class RagAnswerService:
         *,
         query: str,
         limit: int = 5,
-        access_labels: tuple[str, ...] = (),
-        owner_identity: str | None = None,
+        access_context: AccessContext | None = None,
         document_id: str | None = None,
         mode: str = "question",
+        access_labels: tuple[str, ...] | list[str] | None = None,
+        owner_identity: str | None = None,
     ) -> RagAnswer:
+        if access_context is None:
+            access_context = AccessContext(
+                user_id=owner_identity or "",
+                organization_id=None,
+                role="personal" if owner_identity else "public",
+                permitted_collection_ids=(),
+                permitted_access_labels=tuple(access_labels or ()),
+            )
         started_at = time.perf_counter()
 
-        chunks = await self._retrieval_service.search(
-            query=query,
-            limit=limit,
-            access_labels=access_labels,
-            owner_identity=owner_identity,
-            document_id=document_id,
-        )
+        search_method = self._retrieval_service.search
+        parameters = inspect.signature(search_method).parameters
+        if "access_context" in parameters:
+            chunks = await search_method(
+                query=query,
+                limit=limit,
+                access_context=access_context,
+                document_id=document_id,
+            )
+        elif "owner_identity" in parameters or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in parameters.values()
+        ):
+            chunks = await search_method(
+                query=query,
+                limit=limit,
+                access_labels=access_context.permitted_access_labels,
+                owner_identity=access_context.user_id or None,
+                document_id=document_id,
+            )
+        else:
+            chunks = await search_method(
+                query=query,
+                limit=limit,
+                document_id=document_id,
+            )
 
         if not chunks:
             answer = RagAnswer(
@@ -105,9 +135,8 @@ class RagAnswerService:
             self._record(
                 query=query,
                 answer=answer,
+                access_context=access_context,
                 selected_evidence_count=0,
-                access_labels=access_labels,
-                owner_identity=owner_identity,
                 started_at=started_at,
             )
             return answer
@@ -141,9 +170,8 @@ class RagAnswerService:
             self._record(
                 query=query,
                 answer=answer,
+                access_context=access_context,
                 selected_evidence_count=len(summary_chunks),
-                access_labels=access_labels,
-                owner_identity=owner_identity,
                 started_at=started_at,
             )
             return answer
@@ -161,9 +189,8 @@ class RagAnswerService:
             self._record(
                 query=query,
                 answer=answer,
+                access_context=access_context,
                 selected_evidence_count=len(evidence),
-                access_labels=access_labels,
-                owner_identity=owner_identity,
                 started_at=started_at,
             )
             return answer
@@ -185,9 +212,8 @@ class RagAnswerService:
         self._record(
             query=query,
             answer=answer,
+            access_context=access_context,
             selected_evidence_count=len(evidence),
-            access_labels=access_labels,
-            owner_identity=owner_identity,
             started_at=started_at,
         )
         return answer
@@ -198,7 +224,7 @@ class RagAnswerService:
         query_terms: frozenset[str],
     ) -> list[tuple[int, int, int, RetrievedChunk, str]]:
         candidates: list[tuple[int, int, int, RetrievedChunk, str]] = []
-        seen_statements: set[str] = set()
+        seen_statements: set[tuple[str, str]] = set()
 
         for chunk_index, chunk in enumerate(chunks):
             heading_terms = self._terms(" ".join(chunk.heading_path))
@@ -206,7 +232,8 @@ class RagAnswerService:
                 self._candidate_statements(chunk.text)
             ):
                 normalized = statement.casefold()
-                if normalized in seen_statements:
+                statement_key = (chunk.chunk_id, normalized)
+                if statement_key in seen_statements:
                     continue
                 if statement not in self._to_citation(chunk).quote:
                     continue
@@ -215,7 +242,7 @@ class RagAnswerService:
                 matched_terms = query_terms & (statement_terms | heading_terms)
                 score = len(matched_terms)
 
-                seen_statements.add(normalized)
+                seen_statements.add(statement_key)
                 candidates.append(
                     (
                         -score,
@@ -236,20 +263,32 @@ class RagAnswerService:
         selected: list[tuple[RetrievedChunk, str, int]] = []
         selected_statements: set[str] = set()
 
-        for clause_terms in self._query_clauses(query):
+        clauses = self._query_clauses(query)
+        for clause_terms in clauses:
             matching = [
                 candidate
                 for candidate in self._score_candidates(chunks, clause_terms)
                 if -candidate[0] >= self._min_matches_required(clause_terms)
             ]
             if not matching:
-                continue
+                return []
 
             matching.sort()
-            strongest = matching[0]
-            _, _, _, chunk, statement = strongest
+            strongest_score = -matching[0][0]
+            strongest = [
+                candidate
+                for candidate in matching
+                if -candidate[0] == strongest_score
+            ]
+            _, _, _, chunk, statement = strongest[0]
             normalized = statement.casefold()
             if normalized in selected_statements:
+                continue
+
+            if len(strongest) > 1 and not self._has_direct_comparison(
+                query,
+                statement,
+            ):
                 continue
 
             selected_statements.add(normalized)
@@ -272,7 +311,11 @@ class RagAnswerService:
             if not stripped or stripped.startswith("#"):
                 continue
 
-            statements.append(stripped)
+            statements.extend(
+                statement.strip()
+                for statement in re.split(r"(?<=[.!?])\s+|;\s+", stripped)
+                if statement.strip()
+            )
 
         return statements
 
@@ -284,15 +327,23 @@ class RagAnswerService:
         )
 
     def _query_clauses(self, query: str) -> tuple[frozenset[str], ...]:
-        separators = r"[,;]|\b(?:and|or|versus|vs\.?)\b"
+        separators = r"[,;:]|\b(?:and|or|versus|vs\.?)\b"
         if re.match(r"\s*(?:compare|comparing)\b", query, re.IGNORECASE):
             separators += r"|\bwith\b"
+        elif re.match(r"\s*which\b", query, re.IGNORECASE):
+            separators += r"|\b(?:lasts?|longer|shorter)\b"
 
         return tuple(
             terms
             for clause in re.split(separators, query, flags=re.IGNORECASE)
             if (terms := self._query_terms(clause))
         )
+
+    def _has_direct_comparison(self, query: str, statement: str) -> bool:
+        query_terms = self._query_terms(query)
+        statement_terms = self._terms(statement)
+        matched_terms = query_terms & statement_terms
+        return len(matched_terms) >= self._min_matches_required(query_terms)
 
     def _terms(self, text: str) -> frozenset[str]:
         return frozenset(
@@ -361,9 +412,8 @@ class RagAnswerService:
         *,
         query: str,
         answer: RagAnswer,
+        access_context: AccessContext,
         selected_evidence_count: int,
-        access_labels: tuple[str, ...],
-        owner_identity: str | None,
         started_at: float,
     ) -> None:
         if self._observer is None:
@@ -403,8 +453,9 @@ class RagAnswerService:
                     citation.chunk_id
                     for citation in answer.citations
                 ),
-                access_label_count=len(access_labels),
-                has_owner_identity=owner_identity is not None,
+                access_label_count=len(access_context.permitted_access_labels),
+                has_access_context=True,
+                has_owner_identity=bool(access_context.user_id),
                 query_term_count=len(query_terms),
                 min_matches_required=self._min_matches_required(query_terms),
                 max_statement_matches=max_statement_matches,

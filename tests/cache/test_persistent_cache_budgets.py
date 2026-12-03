@@ -30,7 +30,6 @@ def make_request(cap=6000):
     request.state.request_id = "cache-budget-test"
     request.app.state.settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
         max_text_characters=cap,
     )
     request.app.state.supabase_client = object()

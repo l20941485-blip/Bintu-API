@@ -110,7 +110,6 @@ def test_validate_url_returns_normalized_url():
 
     settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
         render_js_enabled=False,
     )
 
@@ -129,7 +128,6 @@ def test_validate_url_rejects_disallowed_port():
 
     settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
         render_js_enabled=False,
     )
 
@@ -146,7 +144,6 @@ def test_validate_url_rejects_embedded_credentials():
 
     settings = Settings(
         api_key="",
-        rapidapi_proxy_secret="",
         render_js_enabled=False,
     )
 
@@ -202,7 +199,6 @@ def _settings():
 
     return Settings(
         api_key="",
-        rapidapi_proxy_secret="",
         render_js_enabled=False,
     )
 

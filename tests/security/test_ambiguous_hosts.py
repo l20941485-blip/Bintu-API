@@ -1,4 +1,4 @@
-﻿"""Tests for pre-DNS rejection of ambiguous numeric URL hosts."""
+"""Tests for pre-DNS rejection of ambiguous numeric URL hosts."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from bintu.settings import Settings
 
 class AmbiguousHostTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.settings = Settings(api_key="", rapidapi_proxy_secret="")
+        self.settings = Settings(api_key="")
 
     def test_ambiguous_numeric_hosts_are_rejected_before_dns(self) -> None:
         urls = (

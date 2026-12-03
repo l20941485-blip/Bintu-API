@@ -6,7 +6,13 @@ import asyncio
 
 from fastapi import APIRouter, HTTPException, Request, Security
 
+from bintu.access.models import AccessContext
 from bintu.api import scrape_adapter as routes_common
+from bintu.api.dependencies import (
+    authenticate_principal,
+    authorize_access,
+    require_access_context,
+)
 from bintu.api.schemas import (
     ErrorResponse,
     MobileRagAnswerRequest,
@@ -29,6 +35,8 @@ from bintu.api.schemas import (
 )
 from bintu.api.scrape_adapter import fetch_and_extract
 from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.metering.models import UsageEvent
+from bintu.metering.service import queue_usage_event
 from bintu.rag.answer import RagAnswerService
 from bintu.rag.ingestion import RagIngestionService
 from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
@@ -41,10 +49,27 @@ from bintu.rag.supabase import (
     SupabaseDocumentRepository,
 )
 from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
-from bintu.security.auth import api_key_scheme, bearer_scheme, verify_supabase_user
-from bintu.security.rag_auth import authenticate_non_mobile_rag
+from bintu.security.auth import api_key_scheme, bearer_scheme, verify_api_access
 
 router = APIRouter(tags=["RAG"])
+
+
+def _queue_usage(
+    request: Request,
+    access_context: AccessContext,
+    *,
+    feature: str,
+) -> None:
+    queue_usage_event(
+        request,
+        UsageEvent.now(
+            identity=access_context.user_id,
+            organization_id=access_context.organization_id,
+            source="rest",
+            feature=feature,
+            quantity=1,
+        ),
+    )
 
 
 @router.post(
@@ -62,7 +87,15 @@ async def answer_question(
     payload: RagAnswerRequest,
 ) -> RagAnswerResponse:
     settings = request.app.state.settings
-    principal = authenticate_non_mobile_rag(request, settings, required_scope="rag:tenant")
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(
+            request,
+            principal,
+            organization_id=payload.organization_id,
+            collection_id=payload.collection_id,
+        )
+    )
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
     if supabase_client is None:
@@ -91,10 +124,10 @@ async def answer_question(
     answer = await answer_service.answer(
         query=payload.query,
         limit=payload.limit,
-        access_labels=tuple(payload.access_labels),
-        owner_identity=principal.owner_identity,
+        access_context=access_context,
         document_id=payload.document_id,
     )
+    _queue_usage(request, access_context, feature="rag.answer")
 
     return RagAnswerResponse(
         answer=answer.answer,
@@ -135,10 +168,14 @@ async def mobile_answer_question(
     payload: MobileRagAnswerRequest,
 ) -> RagAnswerResponse:
     settings = request.app.state.settings
-    user_id = await asyncio.to_thread(
-        verify_supabase_user,
-        request,
-        settings,
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(
+            request,
+            principal,
+            organization_id=payload.organization_id,
+            collection_id=payload.collection_id,
+        )
     )
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
@@ -168,10 +205,10 @@ async def mobile_answer_question(
     answer = await answer_service.answer(
         query=payload.query,
         limit=payload.limit,
-        access_labels=tuple(payload.access_labels),
-        owner_identity=user_id,
+        access_context=access_context,
         document_id=payload.document_id,
     )
+    _queue_usage(request, access_context, feature="rag.answer")
 
     return RagAnswerResponse(
         answer=answer.answer,
@@ -211,10 +248,14 @@ async def mobile_ingest_knowledge(
     payload: MobileRagIngestRequest,
 ) -> MobileRagIngestResponse:
     settings = request.app.state.settings
-    user_id = await asyncio.to_thread(
-        verify_supabase_user,
-        request,
-        settings,
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(
+            request,
+            principal,
+            organization_id=payload.organization_id,
+            collection_id=payload.collection_id,
+        )
     )
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
@@ -232,8 +273,8 @@ async def mobile_ingest_knowledge(
         request,
         settings,
         payload.url,
-        owner_identity=user_id,
-        access_labels=tuple(payload.access_labels),
+        access_context=access_context,
+        collection_id=payload.collection_id,
         max_tokens=payload.max_tokens,
         overlap_tokens=payload.overlap_tokens,
         skip_cache=False,
@@ -242,6 +283,7 @@ async def mobile_ingest_knowledge(
         chunk_repository_cls=SupabaseChunkRepository,
         ingestion_service_cls=RagIngestionService,
     )
+    _queue_usage(request, access_context, feature="rag.ingest")
 
     return MobileRagIngestResponse(
         document_id=ingested.document.document_id,
@@ -274,7 +316,7 @@ async def answer_documentation_question(
     payload: RagDocsAnswerRequest,
 ) -> RagAnswerResponse:
     settings = request.app.state.settings
-    authenticate_non_mobile_rag(request, settings, required_scope="rag:docs")
+    verify_api_access(request, settings)
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
     if supabase_client is None:
@@ -303,7 +345,13 @@ async def answer_documentation_question(
     answer = await answer_service.answer(
         query=payload.query,
         limit=payload.limit,
-        access_labels=("docs",),
+        access_context=AccessContext(
+            user_id="00000000-0000-0000-0000-000000000000",
+            organization_id=None,
+            role="service",
+            permitted_collection_ids=(),
+            permitted_access_labels=("docs",),
+        ),
     )
 
     return RagAnswerResponse(
@@ -345,7 +393,7 @@ async def ingest_documentation(
     payload: RagDocsIngestRequest,
 ) -> MobileRagIngestResponse:
     settings = request.app.state.settings
-    authenticate_non_mobile_rag(request, settings, required_scope="rag:docs")
+    verify_api_access(request, settings)
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
     if supabase_client is None:
@@ -362,8 +410,13 @@ async def ingest_documentation(
         request,
         settings,
         payload.url,
-        owner_identity=None,
-        access_labels=("docs",),
+        access_context=AccessContext(
+            user_id="00000000-0000-0000-0000-000000000000",
+            organization_id=None,
+            role="service",
+            permitted_collection_ids=(),
+            permitted_access_labels=("docs",),
+        ),
         max_tokens=payload.max_tokens,
         overlap_tokens=payload.overlap_tokens,
         skip_cache=False,
@@ -400,12 +453,18 @@ async def list_mobile_rag_documents(
     request: Request,
     limit: int = 20,
     offset: int = 0,
+    organization_id: str | None = None,
+    collection_id: str | None = None,
 ) -> MobileRagDocumentsResponse:
     settings = request.app.state.settings
-    user_id = await asyncio.to_thread(
-        verify_supabase_user,
-        request,
-        settings,
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(
+            request,
+            principal,
+            organization_id=organization_id,
+            collection_id=collection_id,
+        )
     )
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
@@ -447,7 +506,7 @@ async def list_mobile_rag_documents(
 
     repository = SupabaseDocumentRepository(supabase_client)
     documents, total = await repository.list_documents(
-        owner_identity=user_id,
+        access_context=access_context,
         limit=limit,
         offset=offset,
     )
@@ -484,12 +543,18 @@ async def list_mobile_rag_documents(
 async def delete_mobile_rag_document(
     request: Request,
     document_id: str,
+    organization_id: str | None = None,
+    collection_id: str | None = None,
 ) -> MobileRagDocumentDeleteResponse:
     settings = request.app.state.settings
-    user_id = await asyncio.to_thread(
-        verify_supabase_user,
-        request,
-        settings,
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(
+            request,
+            principal,
+            organization_id=organization_id,
+            collection_id=collection_id,
+        )
     )
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
@@ -511,7 +576,7 @@ async def delete_mobile_rag_document(
 
     repository = SupabaseDocumentDeletionRepository(supabase_client)
     deleted = await repository.delete_document(
-        owner_identity=user_id,
+        access_context=access_context,
         document_id=document_id,
     )
 
@@ -544,12 +609,18 @@ async def delete_mobile_rag_document(
 async def get_mobile_rag_document(
     request: Request,
     document_id: str,
+    organization_id: str | None = None,
+    collection_id: str | None = None,
 ) -> MobileRagDocumentDetailResponse:
     settings = request.app.state.settings
-    user_id = await asyncio.to_thread(
-        verify_supabase_user,
-        request,
-        settings,
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(
+            request,
+            principal,
+            organization_id=organization_id,
+            collection_id=collection_id,
+        )
     )
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
@@ -571,7 +642,7 @@ async def get_mobile_rag_document(
 
     repository = SupabaseDocumentDetailRepository(supabase_client)
     details = await repository.get_document_details(
-        owner_identity=user_id,
+        access_context=access_context,
         document_id=document_id,
     )
 
@@ -635,10 +706,14 @@ async def refresh_mobile_rag_document(
     payload: MobileRagDocumentRefreshRequest,
 ) -> MobileRagIngestResponse:
     settings = request.app.state.settings
-    user_id = await asyncio.to_thread(
-        verify_supabase_user,
-        request,
-        settings,
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(
+            request,
+            principal,
+            organization_id=payload.organization_id,
+            collection_id=payload.collection_id,
+        )
     )
 
     supabase_client = getattr(request.app.state, "supabase_client", None)
@@ -654,7 +729,7 @@ async def refresh_mobile_rag_document(
 
     detail_repository = SupabaseDocumentDetailRepository(supabase_client)
     details = await detail_repository.get_document_details(
-        owner_identity=user_id,
+        access_context=access_context,
         document_id=document_id,
     )
 
@@ -690,8 +765,8 @@ async def refresh_mobile_rag_document(
         request,
         settings,
         canonical_url,
-        owner_identity=user_id,
-        access_labels=tuple(payload.access_labels),
+        access_context=access_context,
+        collection_id=payload.collection_id,
         max_tokens=payload.max_tokens,
         overlap_tokens=payload.overlap_tokens,
         skip_cache=getattr(payload, "skip_cache", False),

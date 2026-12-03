@@ -6,6 +6,7 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any
 
+from bintu.access.models import AccessContext
 from bintu.extraction.rag_chunking import make_chunk_id
 from bintu.integrations.supabase import execute_supabase_rpc
 from bintu.rag.models import (
@@ -28,31 +29,65 @@ class SupabaseChunkRepository:
         revision: DocumentRevision,
         chunks: list[RagChunk],
     ) -> IngestedRevision:
-        response = await execute_supabase_rpc(
-            self._supabase_client,
-            "ingest_rag_revision",
-            {
-                "p_document": {
-                    "canonical_url": document.canonical_url,
-                    "title": document.title,
-                    "source_type": document.source_type,
-                    "owner_identity": document.owner_identity,
+        if (
+            document.owner_user_id is None
+            and document.owner_identity is None
+            and document.visibility == "personal"
+        ):
+            response = await execute_supabase_rpc(
+                self._supabase_client,
+                "ingest_rag_revision",
+                {
+                    "p_document": {
+                        "canonical_url": document.canonical_url,
+                        "title": document.title,
+                        "source_type": document.source_type,
+                        "owner_identity": document.owner_identity,
+                    },
+                    "p_revision": {
+                        "source_url": revision.source_url,
+                        "final_url": revision.final_url,
+                        "content_sha256": revision.content_sha256,
+                        "content_fingerprint": revision.content_fingerprint,
+                        "extracted_at": revision.extracted_at,
+                        "language": revision.language,
+                        "status": revision.status,
+                        "chunk_strategy": revision.chunk_strategy,
+                        "chunk_max_tokens": revision.chunk_max_tokens,
+                        "chunk_overlap_tokens": revision.chunk_overlap_tokens,
+                    },
+                    "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
                 },
-                "p_revision": {
-                    "source_url": revision.source_url,
-                    "final_url": revision.final_url,
-                    "content_sha256": revision.content_sha256,
-                    "content_fingerprint": revision.content_fingerprint,
-                    "extracted_at": revision.extracted_at,
-                    "language": revision.language,
-                    "status": revision.status,
-                    "chunk_strategy": revision.chunk_strategy,
-                    "chunk_max_tokens": revision.chunk_max_tokens,
-                    "chunk_overlap_tokens": revision.chunk_overlap_tokens,
+            )
+        else:
+            response = await execute_supabase_rpc(
+                self._supabase_client,
+                "ingest_bintu_rag_revision",
+                {
+                    "p_document": {
+                        "canonical_url": document.canonical_url,
+                        "title": document.title,
+                        "source_type": document.source_type,
+                        "owner_user_id": document.owner_user_id,
+                        "organization_id": document.organization_id,
+                        "collection_id": document.collection_id,
+                        "visibility": document.visibility,
+                    },
+                    "p_revision": {
+                        "source_url": revision.source_url,
+                        "final_url": revision.final_url,
+                        "content_sha256": revision.content_sha256,
+                        "content_fingerprint": revision.content_fingerprint,
+                        "extracted_at": revision.extracted_at,
+                        "language": revision.language,
+                        "status": revision.status,
+                        "chunk_strategy": revision.chunk_strategy,
+                        "chunk_max_tokens": revision.chunk_max_tokens,
+                        "chunk_overlap_tokens": revision.chunk_overlap_tokens,
+                    },
+                    "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
                 },
-                "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
-            },
-        )
+            )
 
         data = response.data
         if not isinstance(data, dict) or not data.get("document_id") or not data.get("revision_id"):
@@ -67,7 +102,10 @@ class SupabaseChunkRepository:
             canonical_url=document.canonical_url,
             title=document.title,
             source_type=document.source_type,
-            owner_identity=document.owner_identity,
+            owner_user_id=document.owner_user_id,
+            organization_id=document.organization_id,
+            collection_id=document.collection_id,
+            visibility=document.visibility,
         )
 
         persisted_revision = DocumentRevision(
@@ -194,10 +232,19 @@ class SupabaseDocumentRepository:
     async def list_documents(
         self,
         *,
-        owner_identity: str,
+        access_context: AccessContext | None = None,
+        owner_identity: str | None = None,
         limit: int = 20,
         offset: int = 0,
     ) -> tuple[list[DocumentSummary], int]:
+        if access_context is None:
+            access_context = AccessContext(
+                user_id=owner_identity or "",
+                organization_id=None,
+                role="personal" if owner_identity else "public",
+                permitted_collection_ids=(),
+                permitted_access_labels=(),
+            )
         if limit < 1:
             raise ValueError("limit must be at least 1")
         if offset < 0:
@@ -205,9 +252,13 @@ class SupabaseDocumentRepository:
 
         response = await execute_supabase_rpc(
             self._supabase_client,
-            "list_rag_documents",
+            "list_rag_documents" if owner_identity is not None else "list_bintu_documents",
             {
-                "p_owner_identity": owner_identity,
+                **({"p_owner_identity": owner_identity} if owner_identity is not None else {
+                    "p_user_id": access_context.user_id,
+                    "p_organization_id": access_context.organization_id,
+                    "p_collection_ids": list(access_context.permitted_collection_ids),
+                }),
                 "p_limit": limit,
                 "p_offset": offset,
             },
@@ -242,14 +293,27 @@ class SupabaseDocumentDeletionRepository:
     async def delete_document(
         self,
         *,
-        owner_identity: str,
+        access_context: AccessContext | None = None,
+        owner_identity: str | None = None,
         document_id: str,
     ) -> bool:
+        if access_context is None:
+            access_context = AccessContext(
+                user_id=owner_identity or "",
+                organization_id=None,
+                role="personal" if owner_identity else "public",
+                permitted_collection_ids=(),
+                permitted_access_labels=(),
+            )
         response = await execute_supabase_rpc(
             self._supabase_client,
-            "delete_rag_document",
+            "delete_rag_document" if owner_identity is not None else "delete_bintu_document",
             {
-                "p_owner_identity": owner_identity,
+                **({"p_owner_identity": owner_identity} if owner_identity is not None else {
+                    "p_user_id": access_context.user_id,
+                    "p_organization_id": access_context.organization_id,
+                    "p_collection_ids": list(access_context.permitted_collection_ids),
+                }),
                 "p_document_id": document_id,
             },
         )
@@ -269,14 +333,27 @@ class SupabaseDocumentDetailRepository:
     async def get_document_details(
         self,
         *,
-        owner_identity: str,
+        access_context: AccessContext | None = None,
+        owner_identity: str | None = None,
         document_id: str,
     ) -> dict[str, Any] | None:
+        if access_context is None:
+            access_context = AccessContext(
+                user_id=owner_identity or "",
+                organization_id=None,
+                role="personal" if owner_identity else "public",
+                permitted_collection_ids=(),
+                permitted_access_labels=(),
+            )
         response = await execute_supabase_rpc(
             self._supabase_client,
-            "get_rag_document_details",
+            "get_rag_document_details" if owner_identity is not None else "get_bintu_document_details",
             {
-                "p_owner_identity": owner_identity,
+                **({"p_owner_identity": owner_identity} if owner_identity is not None else {
+                    "p_user_id": access_context.user_id,
+                    "p_organization_id": access_context.organization_id,
+                    "p_collection_ids": list(access_context.permitted_collection_ids),
+                }),
                 "p_document_id": document_id,
             },
         )

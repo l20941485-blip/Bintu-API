@@ -7,14 +7,18 @@ operations are scoped to the authenticated Supabase user.
 
 from __future__ import annotations
 
-import asyncio
-import inspect
 import json
 from typing import Any, Literal
 
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from bintu.access.models import AccessContext
+from bintu.api.dependencies import (
+    authenticate_principal,
+    authorize_access,
+    require_access_context,
+)
 from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result, retry_policy_for_code
 from bintu.mcp.schemas import TOOL_NAME
 from bintu.rag.answer import RagAnswerService
@@ -27,8 +31,6 @@ from bintu.rag.supabase import (
     SupabaseDocumentRepository,
 )
 from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
-from bintu.security.auth import verify_mcp_api_access, verify_supabase_user
-from bintu.security.rag_auth import authenticate_non_mobile_rag
 from bintu.settings import Settings
 
 CHAT_TOOL_NAME = "assist"
@@ -119,6 +121,8 @@ class AssistantArguments(BaseModel):
     url: str | None = None
     query: str | None = None
     document_id: str | None = None
+    organization_id: str | None = None
+    collection_id: str | None = None
     mode: Literal["question", "summary"] = "question"
     operation: Literal["list", "inspect", "refresh", "delete"] | None = None
     confirm: bool = False
@@ -220,6 +224,14 @@ ASSISTANT_INPUT_SCHEMA = {
             "description": (
                 "Required for knowledge/ask_knowledge and knowledge/manage_knowledge with operation=inspect."
             ),
+        },
+        "organization_id": {
+            "type": "string",
+            "description": "Optional Bintu organization scope for knowledge access.",
+        },
+        "collection_id": {
+            "type": "string",
+            "description": "Optional Bintu collection scope for knowledge access.",
         },
         "mode": {
             "type": "string",
@@ -455,38 +467,20 @@ def _tool_result(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def _resolve_supabase_user(request: Request, settings: Settings) -> str:
-    """Resolve user identity without blocking the event loop on synchronous I/O."""
-    if inspect.iscoroutinefunction(verify_supabase_user):
-        return await verify_supabase_user(request, settings)
-    result = await asyncio.to_thread(verify_supabase_user, request, settings)
-    if inspect.isawaitable(result):
-        return await result
-    return str(result)
-
-
-async def _resolve_knowledge_owner(request: Request, settings: Settings) -> str:
-    """Resolve owner identity for non-mobile API-key/gateway callers or Supabase sessions."""
-    headers = getattr(request, "headers", None)
-    has_api_key = bool(headers is not None and headers.get("X-API-Key"))
-    has_rapidapi_secret = bool(headers is not None and headers.get("X-RapidAPI-Proxy-Secret"))
-    if has_api_key or has_rapidapi_secret:
-        principal = authenticate_non_mobile_rag(
-            request,
-            settings,
-            required_scope="rag:tenant",
-            access_verifier=verify_mcp_api_access,
-        )
-        if not principal.owner_identity:
-            raise HTTPException(
-                status_code=403,
-                detail={
-                    "code": "knowledge_owner_unconfigured",
-                    "message": "This API key is not mapped to a knowledge owner.",
-                },
-            )
-        return principal.owner_identity
-    return await _resolve_supabase_user(request, settings)
+async def _resolve_knowledge_access_context(
+    request: Request,
+    *,
+    organization_id: str | None,
+    collection_id: str | None,
+) -> AccessContext:
+    principal = await authenticate_principal(request)
+    decision = await authorize_access(
+        request,
+        principal,
+        organization_id=organization_id,
+        collection_id=collection_id,
+    )
+    return require_access_context(decision)
 
 
 def _timeout_tool_error(operation_label: str) -> dict[str, Any]:
@@ -542,7 +536,11 @@ async def call_assistant_tool(
             )
 
         try:
-            user_id = await _resolve_knowledge_owner(request, settings)
+            access_context = await _resolve_knowledge_access_context(
+                request,
+                organization_id=arguments.organization_id,
+                collection_id=arguments.collection_id,
+            )
         except TimeoutError:
             return _timeout_tool_error("authentication")
         except HTTPException as error:
@@ -556,7 +554,7 @@ async def call_assistant_tool(
             repository = SupabaseDocumentRepository(supabase_client)
             try:
                 documents, total = await repository.list_documents(
-                    owner_identity=user_id,
+                    access_context=access_context,
                     limit=arguments.limit,
                     offset=arguments.offset,
                 )
@@ -591,7 +589,7 @@ async def call_assistant_tool(
             repository = SupabaseDocumentDeletionRepository(supabase_client)
             try:
                 deleted = await repository.delete_document(
-                    owner_identity=user_id,
+                    access_context=access_context,
                     document_id=arguments.document_id or "",
                 )
             except TimeoutError:
@@ -618,7 +616,7 @@ async def call_assistant_tool(
                 ingested = await refresh_user_knowledge(
                     request=request,
                     settings=settings,
-                    user_id=user_id,
+                    access_context=access_context,
                     document_id=arguments.document_id or "",
                 )
             except TimeoutError:
@@ -652,7 +650,7 @@ async def call_assistant_tool(
         repository = SupabaseDocumentDetailRepository(supabase_client)
         try:
             details = await repository.get_document_details(
-                owner_identity=user_id,
+                access_context=access_context,
                 document_id=arguments.document_id or "",
             )
         except TimeoutError:
@@ -708,7 +706,11 @@ async def call_assistant_tool(
             )
 
         try:
-            user_id = await _resolve_knowledge_owner(request, settings)
+            access_context = await _resolve_knowledge_access_context(
+                request,
+                organization_id=arguments.organization_id,
+                collection_id=arguments.collection_id,
+            )
         except TimeoutError:
             return _timeout_tool_error("authentication")
         except HTTPException as error:
@@ -722,8 +724,8 @@ async def call_assistant_tool(
             ingested = await ingest_public_knowledge(
                 request=request,
                 settings=settings,
-                user_id=user_id,
                 url=arguments.url or "",
+                access_context=access_context,
                 max_tokens=arguments.max_tokens,
                 overlap_tokens=0,
             )
@@ -775,7 +777,11 @@ async def call_assistant_tool(
         )
 
     try:
-        user_id = await _resolve_knowledge_owner(request, settings)
+        access_context = await _resolve_knowledge_access_context(
+            request,
+            organization_id=arguments.organization_id,
+            collection_id=arguments.collection_id,
+        )
     except TimeoutError:
         return _timeout_tool_error("authentication")
     except HTTPException as error:
@@ -793,7 +799,7 @@ async def call_assistant_tool(
         answer = await answer_service.answer(
             query=arguments.query or "",
             limit=arguments.limit,
-            owner_identity=user_id,
+            access_context=access_context,
             document_id=arguments.document_id,
             mode=arguments.mode,
         )

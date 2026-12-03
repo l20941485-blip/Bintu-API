@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 
 from fastapi import HTTPException, Request
 
+from bintu.access.models import AccessContext
 from bintu.api import scrape_adapter as routes_common
 from bintu.rag.ingestion_workflow import (
     DEFAULT_INGEST_MAX_TOKENS,
@@ -23,12 +25,25 @@ DEFAULT_REFRESH_OVERLAP_TOKENS = DEFAULT_INGEST_OVERLAP_TOKENS
 async def refresh_user_knowledge(
     request: Request,
     settings: Settings,
-    user_id: str,
     document_id: str,
+    access_context: AccessContext | None = None,
+    user_id: str | None = None,
     *,
     skip_cache: bool = False,
 ) -> IngestedRevision:
     """Refresh one user-owned document using its stored canonical URL."""
+    if isinstance(access_context, str) and user_id is None:
+        user_id = document_id
+        document_id = access_context
+        access_context = None
+    if access_context is None:
+        access_context = AccessContext(
+            user_id=user_id or "",
+            organization_id=None,
+            role="personal" if user_id else "public",
+            permitted_collection_ids=(),
+            permitted_access_labels=(),
+        )
     supabase_client = getattr(request.app.state, "supabase_client", None)
     if supabase_client is None:
         raise HTTPException(
@@ -41,10 +56,18 @@ async def refresh_user_knowledge(
         )
 
     detail_repository = SupabaseDocumentDetailRepository(supabase_client)
-    details = await detail_repository.get_document_details(
-        owner_identity=user_id,
-        document_id=document_id,
-    )
+    detail_method = detail_repository.get_document_details
+    parameters = inspect.signature(detail_method).parameters
+    if "access_context" in parameters:
+        details = await detail_method(
+            access_context=access_context,
+            document_id=document_id,
+        )
+    else:
+        details = await detail_method(
+            owner_identity=access_context.user_id,
+            document_id=document_id,
+        )
 
     if not details:
         raise HTTPException(
@@ -67,12 +90,20 @@ async def refresh_user_knowledge(
             },
         )
 
-    raw_access_labels = details.get("access_labels") or []
+    raw_access_labels = details.get("access_labels") or ()
     access_labels = tuple(
         label
         for label in raw_access_labels
         if isinstance(label, str) and label.strip()
     )
+    if access_context is not None:
+        access_context = AccessContext(
+            user_id=access_context.user_id,
+            organization_id=access_context.organization_id,
+            role=access_context.role,
+            permitted_collection_ids=access_context.permitted_collection_ids,
+            permitted_access_labels=access_labels,
+        )
 
     chunking = details.get("chunking") or {}
     stored_max_tokens = chunking.get("max_tokens")
@@ -104,8 +135,9 @@ async def refresh_user_knowledge(
         request,
         settings,
         canonical_url,
-        owner_identity=user_id,
-        access_labels=access_labels,
+        access_context=access_context,
+        owner_identity=access_context.user_id or None,
+        access_labels=access_context.permitted_access_labels,
         max_tokens=max_tokens,
         overlap_tokens=overlap_tokens,
         skip_cache=skip_cache,

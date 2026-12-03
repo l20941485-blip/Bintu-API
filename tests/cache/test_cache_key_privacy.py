@@ -25,7 +25,6 @@ class CacheKeyPrivacyTests(unittest.IsolatedAsyncioTestCase):
         request = MagicMock()
         request.app.state.settings = Settings(
             api_key="",
-            rapidapi_proxy_secret="",
             render_js_enabled=False,
         )
         request.app.state.supabase_client = None
