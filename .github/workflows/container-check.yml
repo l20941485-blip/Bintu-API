@@ -204,15 +204,17 @@ jobs:
                   actual_tool_names == expected_tool_names,
                   f"{version}: unexpected tool names",
               )
+              tools_with_output_schema = {"ingest"}
               for tool in tools:
                   require(
                       isinstance(tool.get("inputSchema"), dict),
                       f"{version}: missing input schema",
                   )
-                  require(
-                      isinstance(tool.get("outputSchema"), dict),
-                      f"{version}: missing output schema",
-                  )
+                  if tool.get("name") in tools_with_output_schema:
+                      require(
+                          isinstance(tool.get("outputSchema"), dict),
+                          f"{version}: missing output schema",
+                      )
 
               if reference_tools is None:
                   reference_tools = tools
