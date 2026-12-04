@@ -204,7 +204,9 @@ class RagAnswerService:
             citations.append(self._to_citation(chunk))
 
         answer = RagAnswer(
-            answer=" ".join(statement for _, statement, _ in evidence),
+            answer="\n\n".join(
+            statement.strip() for _, statement, _ in evidence
+        ),
             citations=tuple(citations),
             retrieved_chunks=tuple(chunks),
             insufficient_evidence=False,
@@ -326,6 +328,7 @@ class RagAnswerService:
             selected_statements.add(normalized)
             selected.append((chunk, statement, len(selected)))
 
+        selected.sort(key=lambda item: (item[0].chunk_index, item[2]))
         return selected
 
     @staticmethod
