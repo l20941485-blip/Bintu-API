@@ -46,3 +46,46 @@ def test_list_api_keys_returns_non_secret_metadata():
     assert result[0]["id"] == "key-id"
     assert "key_hash" not in result[0]
     assert "secret" not in result[0]
+
+
+def test_revoke_api_key_sets_revoked_at():
+    client = MagicMock()
+    builder = (
+        client.table.return_value.update.return_value.eq.return_value
+        .eq.return_value.is_.return_value
+    )
+    builder.execute = AsyncMock(
+        return_value=MagicMock(data=[{"id": "key-id"}])
+    )
+
+    repository = SupabaseAPIKeyRepository(client)
+
+    revoked = asyncio.run(
+        repository.revoke_api_key(
+            user_id="user-id",
+            api_key_id="key-id",
+        )
+    )
+
+    assert revoked is True
+    client.table.assert_called_once_with("api_keys")
+
+
+def test_revoke_api_key_is_idempotent_when_already_revoked():
+    client = MagicMock()
+    builder = (
+        client.table.return_value.update.return_value.eq.return_value
+        .eq.return_value.is_.return_value
+    )
+    builder.execute = AsyncMock(return_value=MagicMock(data=[]))
+
+    repository = SupabaseAPIKeyRepository(client)
+
+    revoked = asyncio.run(
+        repository.revoke_api_key(
+            user_id="user-id",
+            api_key_id="key-id",
+        )
+    )
+
+    assert revoked is False
