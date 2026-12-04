@@ -236,6 +236,47 @@ class RagAnswerServiceTests(unittest.IsolatedAsyncioTestCase):
             await service.answer(query="   ")
 
 
+    async def test_retains_complete_try_except_workflow(self) -> None:
+        repository = FakeAnswerRepository(
+            [
+                make_chunk(
+                    "chunk-try-workflow",
+                    (
+                        "The try statement works as follows.\n\n"
+                        "First, the try clause is executed, and Python begins "
+                        "running the statements inside that clause.\n\n"
+                        "If no exception occurs, the except clause is skipped "
+                        "and execution of the try statement is finished.\n\n"
+                        "If an exception occurs during execution of the try "
+                        "clause, the rest of the clause is skipped.\n\n"
+                        "If an exception occurs and its type matches the "
+                        "exception named after the except keyword, the except "
+                        "clause is executed.\n\n"
+                        "If an exception occurs and no except clause matches, "
+                        "the exception is re-raised after the try statement."
+                    ),
+                    1.0,
+                    heading_path=("Tutorial", "Errors and Exceptions"),
+                )
+            ]
+        )
+        service = RagAnswerService(RagRetrievalService(repository))
+
+        result = await service.answer(
+            query="How does try except handle exceptions in Python?"
+        )
+
+        self.assertFalse(result.insufficient_evidence)
+        self.assertIn("First, the try clause is executed", result.answer)
+        self.assertIn("the except clause is skipped", result.answer)
+        self.assertIn("the except clause is executed", result.answer)
+        self.assertIn("the exception is re-raised", result.answer)
+        self.assertEqual(
+            [citation.chunk_id for citation in result.citations],
+            ["chunk-try-workflow"],
+        )
+
+
 class OwnerIdentityAnswerRepository:
     def __init__(self) -> None:
         self.search_chunks = AsyncMock(return_value=[])

@@ -204,7 +204,7 @@ class RagAnswerService:
             citations.append(self._to_citation(chunk))
 
         answer = RagAnswer(
-            answer="\n\n".join(
+            answer=" ".join(
             statement.strip() for _, statement, _ in evidence
         ),
             citations=tuple(citations),
@@ -262,16 +262,37 @@ class RagAnswerService:
         chunks: tuple[RetrievedChunk, ...],
         query: str,
     ) -> list[tuple[RetrievedChunk, str, int]]:
-        selected: list[tuple[RetrievedChunk, str, int]] = []
-        selected_keys: list[tuple[int, int]] = []
-        selected_statements: set[str] = set()
-
         clauses = self._query_clauses(query)
         if not clauses:
             return []
 
-        clause_candidates: list[tuple[frozenset[str], list[tuple[int, int, int, RetrievedChunk, str]]]] = []
+        statements_by_chunk = [
+            self._candidate_statements(chunk.text) for chunk in chunks
+        ]
+        selected_statements: set[str] = set()
+        selected: list[tuple[RetrievedChunk, str, int]] = []
+        selected_keys: list[tuple[int, int]] = []
 
+        def add(chunk_index: int, statement_index: int) -> bool:
+            if not 0 <= chunk_index < len(chunks):
+                return False
+            statements = statements_by_chunk[chunk_index]
+            if not 0 <= statement_index < len(statements):
+                return False
+
+            chunk = chunks[chunk_index]
+            statement = statements[statement_index]
+            normalized = statement.casefold()
+            if normalized in selected_statements:
+                return False
+
+            selected_statements.add(normalized)
+            selected.append((chunk, statement, len(selected)))
+            selected_keys.append((chunk_index, statement_index))
+            return True
+
+        # Represent every meaningful query clause with its strongest
+        # informative statement.
         for clause_terms in clauses:
             matching = [
                 candidate
@@ -279,57 +300,42 @@ class RagAnswerService:
                 if -candidate[0] >= self._min_matches_required(clause_terms)
                 and not self._is_low_information(candidate[4])
             ]
-            if matching:
-                matching.sort()
-                clause_candidates.append((clause_terms, matching))
-
-        if not clause_candidates:
-            return []
-
-        # Ensure every meaningful query clause is represented by its strongest
-        # informative statement.
-        for _clause_terms, matching in clause_candidates:
-            for candidate in matching:
-                _, chunk_index, statement_index, chunk, statement = candidate
-                normalized = statement.casefold()
-                if normalized in selected_statements:
-                    continue
-
-                selected_statements.add(normalized)
-                selected.append((chunk, statement, len(selected)))
-                selected_keys.append((chunk_index, statement_index))
-                break
-
-            if len(selected) == 3:
-                return selected
-
-        # Fill remaining slots with the strongest complementary statements,
-        # while preserving source order and avoiding duplicates.
-        ranked = sorted(
-            (
-                candidate
-                for _, matching in clause_candidates
-                for candidate in matching
-            ),
-            key=lambda candidate: (
-                -candidate[0],
-                candidate[1],
-                candidate[2],
-            ),
-        )
-
-        for candidate in ranked:
-            if len(selected) == 3:
-                break
-
-            _, chunk_index, statement_index, chunk, statement = candidate
-            normalized = statement.casefold()
-            if normalized in selected_statements:
+            if not matching:
                 continue
 
-            selected_statements.add(normalized)
-            selected.append((chunk, statement, len(selected)))
-            selected_keys.append((chunk_index, statement_index))
+            matching.sort()
+            for candidate in matching:
+                _, chunk_index, statement_index, _, _ = candidate
+                if add(chunk_index, statement_index):
+                    break
+
+            if len(selected) >= 5:
+                break
+
+        if not selected:
+            return []
+
+        # Complete procedural explanations by retaining nearby informative
+        # statements from the same chunk. This prevents a lead-in such as
+        # "The try statement works as follows." from appearing without the
+        # workflow that follows it.
+        query_terms = self._query_terms(query)
+        primary_positions = tuple(selected_keys)
+
+        for chunk_index, statement_index in primary_positions:
+            statements = statements_by_chunk[chunk_index]
+
+            if statement_index == 0 or not self._is_low_information(
+                statements[statement_index - 1]
+            ):
+                continue
+
+            following = statement_index + 1
+            while following < len(statements) and len(selected) < 5:
+                neighbor = statements[following]
+                if not self._is_low_information(neighbor):
+                    add(chunk_index, following)
+                following += 1
 
         ordered_indexes = sorted(
             range(len(selected)),
@@ -341,7 +347,7 @@ class RagAnswerService:
     def _is_low_information(statement: str) -> bool:
         normalized = statement.strip().casefold()
 
-        if len(normalized) < 80:
+        if len(normalized) < 10:
             return True
 
         lead_in_patterns = (
