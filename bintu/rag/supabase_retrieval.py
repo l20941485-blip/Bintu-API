@@ -33,28 +33,21 @@ class SupabaseRetrievalRepository:
                 permitted_collection_ids=(),
                 permitted_access_labels=tuple(access_labels or ()),
             )
-        if owner_identity is not None or access_labels is not None:
-            rpc_name = "search_rag_chunks"
-            params = {
-                "p_query": query,
-                "p_limit": limit,
-                "p_access_labels": list(access_context.permitted_access_labels),
-                "p_owner_identity": owner_identity,
-                "p_document_id": document_id,
-            }
-        else:
-            rpc_name = "search_authorized_rag_chunks"
-            params = {
-                "p_query": query,
-                "p_limit": limit,
-                "p_access_labels": list(access_context.permitted_access_labels),
-                "p_user_id": access_context.user_id,
-                "p_permitted_collection_ids": list(
-                    access_context.permitted_collection_ids
-                ),
-                "p_organization_id": access_context.organization_id,
-                "p_document_id": document_id,
-            }
+        if not access_context.user_id:
+            raise PermissionError("authenticated owner required")
+
+        rpc_name = "search_authorized_rag_chunks"
+        params = {
+            "p_query": query,
+            "p_limit": limit,
+            "p_access_labels": list(access_context.permitted_access_labels),
+            "p_user_id": access_context.user_id,
+            "p_permitted_collection_ids": list(
+                access_context.permitted_collection_ids
+            ),
+            "p_organization_id": access_context.organization_id,
+            "p_document_id": document_id,
+        }
         response = await execute_supabase_rpc(
             self._supabase_client,
             rpc_name,
