@@ -263,6 +263,7 @@ class RagAnswerService:
         query: str,
     ) -> list[tuple[RetrievedChunk, str, int]]:
         selected: list[tuple[RetrievedChunk, str, int]] = []
+        selected_keys: list[tuple[int, int]] = []
         selected_statements: set[str] = set()
 
         clauses = self._query_clauses(query)
@@ -289,13 +290,14 @@ class RagAnswerService:
         # informative statement.
         for _clause_terms, matching in clause_candidates:
             for candidate in matching:
-                _, _, _, chunk, statement = candidate
+                _, chunk_index, statement_index, chunk, statement = candidate
                 normalized = statement.casefold()
                 if normalized in selected_statements:
                     continue
 
                 selected_statements.add(normalized)
                 selected.append((chunk, statement, len(selected)))
+                selected_keys.append((chunk_index, statement_index))
                 break
 
             if len(selected) == 3:
@@ -320,16 +322,20 @@ class RagAnswerService:
             if len(selected) == 3:
                 break
 
-            _, _, _, chunk, statement = candidate
+            _, chunk_index, statement_index, chunk, statement = candidate
             normalized = statement.casefold()
             if normalized in selected_statements:
                 continue
 
             selected_statements.add(normalized)
             selected.append((chunk, statement, len(selected)))
+            selected_keys.append((chunk_index, statement_index))
 
-        selected.sort(key=lambda item: (item[0].chunk_index, item[2]))
-        return selected
+        ordered_indexes = sorted(
+            range(len(selected)),
+            key=lambda index: selected_keys[index],
+        )
+        return [selected[index] for index in ordered_indexes]
 
     @staticmethod
     def _is_low_information(statement: str) -> bool:
