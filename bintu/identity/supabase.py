@@ -35,6 +35,16 @@ class SupabaseAPIKeyRepository:
             raise ValueError("Supabase did not return the created API key ID")
         return rows[0]["id"]
 
+    async def list_api_keys(self, *, user_id: str) -> list[dict[str, object]]:
+        response = await (
+            self._client.table("api_keys")
+            .select("id,name,scopes,created_at,revoked_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return list(response.data or [])
+
     async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool:
         response = await (
             self._client.table("api_keys")

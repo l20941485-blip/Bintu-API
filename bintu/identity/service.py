@@ -20,6 +20,12 @@ class APIKeyRepository(Protocol):
         scopes: tuple[str, ...],
     ) -> str: ...
 
+    async def list_api_keys(
+        self,
+        *,
+        user_id: str,
+    ) -> list[dict[str, object]]: ...
+
     async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool: ...
 
 
@@ -72,6 +78,11 @@ class IdentityService:
             scopes=scopes,
         )
         return IssuedAPIKey(api_key_id=api_key_id, secret=secret)
+
+    async def list_api_keys(self, *, user_id: str) -> list[dict[str, object]]:
+        if not user_id.strip():
+            raise ValueError("user_id must not be blank")
+        return await self._repository.list_api_keys(user_id=user_id)
 
     async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool:
         return await self._repository.revoke_api_key(
