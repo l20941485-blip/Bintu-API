@@ -40,17 +40,19 @@ class SupabaseRetrievalRepositoryTests(unittest.IsolatedAsyncioTestCase):
             query="authentication",
             limit=5,
             access_labels=("public",),
-            owner_identity=None,
+            owner_identity="user-1",
             document_id="document-1",
         )
 
         supabase.rpc.assert_called_once_with(
-            "search_rag_chunks",
+            "search_authorized_rag_chunks",
             {
                 "p_query": "authentication",
                 "p_limit": 5,
                 "p_access_labels": ["public"],
-                "p_owner_identity": None,
+                "p_user_id": "user-1",
+                "p_permitted_collection_ids": [],
+                "p_organization_id": None,
                 "p_document_id": "document-1",
             },
         )
