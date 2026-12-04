@@ -264,40 +264,88 @@ class RagAnswerService:
         selected_statements: set[str] = set()
 
         clauses = self._query_clauses(query)
+        if not clauses:
+            return []
+
+        clause_candidates: list[tuple[frozenset[str], list[tuple[int, int, int, RetrievedChunk, str]]]] = []
+
         for clause_terms in clauses:
             matching = [
                 candidate
                 for candidate in self._score_candidates(chunks, clause_terms)
                 if -candidate[0] >= self._min_matches_required(clause_terms)
+                and not self._is_low_information(candidate[4])
             ]
-            if not matching:
-                return []
+            if matching:
+                matching.sort()
+                clause_candidates.append((clause_terms, matching))
 
-            matching.sort()
-            strongest_score = -matching[0][0]
-            strongest = [
+        if not clause_candidates:
+            return []
+
+        # Ensure every meaningful query clause is represented by its strongest
+        # informative statement.
+        for _clause_terms, matching in clause_candidates:
+            for candidate in matching:
+                _, _, _, chunk, statement = candidate
+                normalized = statement.casefold()
+                if normalized in selected_statements:
+                    continue
+
+                selected_statements.add(normalized)
+                selected.append((chunk, statement, len(selected)))
+                break
+
+            if len(selected) == 3:
+                return selected
+
+        # Fill remaining slots with the strongest complementary statements,
+        # while preserving source order and avoiding duplicates.
+        ranked = sorted(
+            (
                 candidate
+                for _, matching in clause_candidates
                 for candidate in matching
-                if -candidate[0] == strongest_score
-            ]
-            _, _, _, chunk, statement = strongest[0]
+            ),
+            key=lambda candidate: (
+                -candidate[0],
+                candidate[1],
+                candidate[2],
+            ),
+        )
+
+        for candidate in ranked:
+            if len(selected) == 3:
+                break
+
+            _, _, _, chunk, statement = candidate
             normalized = statement.casefold()
             if normalized in selected_statements:
-                continue
-
-            if len(strongest) > 1 and not self._has_direct_comparison(
-                query,
-                statement,
-            ):
                 continue
 
             selected_statements.add(normalized)
             selected.append((chunk, statement, len(selected)))
 
-            if len(selected) == 3:
-                break
-
         return selected
+
+    @staticmethod
+    def _is_low_information(statement: str) -> bool:
+        normalized = statement.strip().casefold()
+
+        if len(normalized) < 80:
+            return True
+
+        lead_in_patterns = (
+            r"^the .+ (works|is) as follows\.?$",
+            r"^as follows\.?$",
+            r"^for example:?$",
+            r"^look at the following example",
+        )
+
+        return any(
+            re.fullmatch(pattern, normalized)
+            for pattern in lead_in_patterns
+        )
 
     @staticmethod
     def _min_matches_required(query_terms: frozenset[str]) -> int:
