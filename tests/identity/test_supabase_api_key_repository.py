@@ -1,5 +1,5 @@
 import asyncio
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 from bintu.identity.supabase import SupabaseAPIKeyRepository
 

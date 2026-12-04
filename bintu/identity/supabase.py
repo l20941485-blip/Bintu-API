@@ -34,9 +34,10 @@ class SupabaseAPIKeyRepository:
             )
         )
         rows = response.data or []
-        if not rows or not isinstance(rows[0].get("id"), str):
+        api_key_id = rows[0].get("id") if rows else None
+        if not isinstance(api_key_id, str) or not api_key_id.strip():
             raise ValueError("Supabase did not return the created API key ID")
-        return rows[0]["id"]
+        return api_key_id
 
     async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool:
         response = await asyncio.to_thread(

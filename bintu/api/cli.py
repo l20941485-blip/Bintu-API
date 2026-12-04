@@ -3,19 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import sys
 from pathlib import Path
 
-import asyncio
 import uvicorn
-
-from supabase import create_client
 
 from bintu.identity.service import IdentityService
 from bintu.identity.supabase import SupabaseAPIKeyRepository
 from bintu.settings import Settings
+from supabase import create_client
 
 
 def _build_parser() -> argparse.ArgumentParser:
