@@ -102,7 +102,7 @@ def _config_summary(settings: Settings) -> dict[str, object]:
     }
 
 
-def _identity_service() -> IdentityService:
+async def _identity_service() -> IdentityService:
     settings = Settings.from_env()
 
     if not (
@@ -114,9 +114,9 @@ def _identity_service() -> IdentityService:
             "and SUPABASE_SERVICE_ROLE_KEY."
         )
 
-    from supabase import create_client
+    from supabase import create_async_client
 
-    client = create_client(
+    client = await create_async_client(
         settings.supabase_url,
         settings.supabase_service_role_key,
     )
@@ -129,7 +129,7 @@ async def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "list-api-keys":
-        service = _identity_service()
+        service = await _identity_service()
         keys = await service.list_api_keys(user_id=args.user_id)
         print(json.dumps({"keys": keys}, indent=2))
         return 0
@@ -142,7 +142,7 @@ async def main(argv: list[str] | None = None) -> int:
             )
             return 2
 
-        service = _identity_service()
+        service = await _identity_service()
         revoked = await service.revoke_api_key(
             user_id=args.user_id,
             api_key_id=args.key_id,
