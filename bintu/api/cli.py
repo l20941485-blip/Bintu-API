@@ -107,12 +107,11 @@ def _identity_service() -> IdentityService:
 
     if not (
         settings.supabase_url
-        and settings.supabase_anon_key
         and settings.supabase_service_role_key
     ):
         raise SystemExit(
-            "Supabase configuration is incomplete. Set SUPABASE_URL, "
-            "SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY."
+            "Supabase configuration is incomplete. Set SUPABASE_URL "
+            "and SUPABASE_SERVICE_ROLE_KEY."
         )
 
     from supabase import create_client
