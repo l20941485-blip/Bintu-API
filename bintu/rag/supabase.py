@@ -359,3 +359,35 @@ class SupabaseDocumentDetailRepository:
         )
 
         return response.data
+
+
+class SupabaseRevisionSourceRepository:
+    """Fetches revision source text through an authorized Supabase RPC."""
+
+    def __init__(self, supabase_client: Any) -> None:
+        self._supabase_client = supabase_client
+
+    async def get_revision_source_text(
+        self,
+        *,
+        access_context: AccessContext,
+        revision_id: str,
+    ) -> str | None:
+        if not access_context.user_id:
+            raise PermissionError("authenticated owner required")
+
+        response = await execute_supabase_rpc(
+            self._supabase_client,
+            "get_authorized_revision_source_text",
+            {
+                "p_user_id": access_context.user_id,
+                "p_organization_id": access_context.organization_id,
+                "p_permitted_collection_ids": list(
+                    access_context.permitted_collection_ids
+                ),
+                "p_revision_id": revision_id,
+            },
+        )
+
+        source_text = response.data
+        return source_text if isinstance(source_text, str) else None

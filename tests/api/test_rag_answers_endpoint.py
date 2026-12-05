@@ -140,12 +140,14 @@ def test_answer_returns_grounded_response(client):
     assert body["abstention_reason"] is None
 
     client.app.state.supabase_client.rpc.assert_called_once_with(
-        "search_rag_chunks",
+        "search_authorized_rag_chunks",
         {
             "p_query": "How do I use authentication?",
             "p_limit": 5,
             "p_access_labels": [],
-            "p_owner_identity": "api-key-user",
+            "p_user_id": "api-key-user",
+            "p_permitted_collection_ids": [],
+            "p_organization_id": None,
             "p_document_id": None,
         },
     )
@@ -239,12 +241,14 @@ def test_mobile_answer_uses_authorized_context(mobile_client):
     assert body["citations"][0]["chunk_id"] == "chunk-private"
 
     mobile_client.app.state.supabase_client.rpc.assert_called_once_with(
-        "search_rag_chunks",
+        "search_authorized_rag_chunks",
         {
             "p_query": "What are the onboarding steps?",
             "p_limit": 5,
             "p_access_labels": [],
-            "p_owner_identity": "user-1",
+            "p_user_id": "user-1",
+            "p_permitted_collection_ids": [],
+            "p_organization_id": None,
             "p_document_id": None,
         },
     )
@@ -344,12 +348,14 @@ def test_api_key_answer_forwards_optional_document_id(client):
 
     assert response.status_code == 200, response.text
     client.app.state.supabase_client.rpc.assert_called_once_with(
-        "search_rag_chunks",
+        "search_authorized_rag_chunks",
         {
             "p_query": "How do I use authentication?",
             "p_limit": 5,
             "p_access_labels": [],
-            "p_owner_identity": "api-key-user",
+            "p_user_id": "api-key-user",
+            "p_permitted_collection_ids": [],
+            "p_organization_id": None,
             "p_document_id": "document-1",
         },
     )

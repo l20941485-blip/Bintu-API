@@ -46,6 +46,14 @@ def make_chunk(
     )
 
 
+class FakeSourceRepository:
+    def __init__(self, source_text):
+        self._source_text = source_text
+
+    async def get_revision_source_text(self, *, access_context, revision_id):
+        return self._source_text
+
+
 class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
     async def test_citation_uses_verified_exact_source_span(self):
         text = "## Authentication\n\nUse an API key."
@@ -62,7 +70,11 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
                 )
             ]
         )
-        service = RagAnswerService(RagRetrievalService(repository))
+        source_repo = FakeSourceRepository(text)
+        service = RagAnswerService(
+            RagRetrievalService(repository),
+            revision_source_repository=source_repo,
+        )
 
         result = await service.answer(query="How do I authenticate?")
 
@@ -88,7 +100,11 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
                 )
             ]
         )
-        service = RagAnswerService(RagRetrievalService(repository))
+        source_repo = FakeSourceRepository(text)
+        service = RagAnswerService(
+            RagRetrievalService(repository),
+            revision_source_repository=source_repo,
+        )
 
         result = await service.answer(query="How do I authenticate?")
 

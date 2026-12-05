@@ -7,6 +7,7 @@ import uuid
 from typing import Protocol
 
 from bintu.extraction.rag_chunking import make_chunk_id
+from bintu.access.models import AccessContext
 from bintu.rag.models import (
     Document,
     DocumentRevision,
@@ -117,3 +118,15 @@ class InMemoryChunkRepository:
             extracted_at=revision.extracted_at,
             access_labels=chunk.access_labels,
         )
+
+
+class RevisionSourceRepository(Protocol):
+    """Retrieves revision source text for citation verification."""
+
+    async def get_revision_source_text(
+        self,
+        *,
+        access_context: "AccessContext",
+        revision_id: str,
+    ) -> str | None:
+        ...

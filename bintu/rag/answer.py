@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 from bintu.access.models import AccessContext
+from bintu.rag.citation_verification import verify_citation
+from bintu.rag.repositories import RevisionSourceRepository
 from bintu.rag.observability import (
     RagAnswerObservability,
     RagAnswerObserver,
@@ -51,7 +53,7 @@ class RagCitation:
     char_start: int | None = None
     char_end: int | None = None
     quote: str = ""
-    citation_origin: Literal["stored_offsets", "bounded_excerpt"] = "stored_offsets"
+    citation_origin: Literal["exact_source_span", "chunk_evidence", "bounded_excerpt"] = "chunk_evidence"
 
 
 @dataclass(frozen=True)
@@ -73,9 +75,11 @@ class RagAnswerService:
         retrieval_service: RagRetrievalService,
         *,
         observer: RagAnswerObserver | None = None,
+        revision_source_repository: RevisionSourceRepository | None = None,
     ) -> None:
         self._retrieval_service = retrieval_service
         self._observer = observer
+        self._revision_source_repository = revision_source_repository
 
     async def answer(
         self,
@@ -148,7 +152,9 @@ class RagAnswerService:
             citations: list[RagCitation] = []
             seen_citation_chunks: set[str] = set()
             for chunk in summary_chunks:
-                citation = self._to_citation(chunk)
+                citation = await self._to_citation(chunk, access_context=access_context)
+                if citation is None:
+                    continue
                 if not any(
                     statement in citation.quote
                     for statement in self._candidate_statements(chunk.text)
@@ -201,7 +207,7 @@ class RagAnswerService:
             if chunk.chunk_id in seen_citation_chunks:
                 continue
             seen_citation_chunks.add(chunk.chunk_id)
-            citations.append(self._to_citation(chunk))
+            citations.append(await self._to_citation(chunk, access_context=access_context))
 
         answer = RagAnswer(
             answer=" ".join(
@@ -237,7 +243,12 @@ class RagAnswerService:
                 statement_key = (chunk.chunk_id, normalized)
                 if statement_key in seen_statements:
                     continue
-                if statement not in self._to_citation(chunk).quote:
+                citation_quote = (
+                    chunk.quote
+                    if chunk.citation_origin == "exact_source_span" and chunk.quote
+                    else chunk.text
+                )
+                if statement not in citation_quote:
                     continue
 
                 statement_terms = self._terms(statement)
@@ -434,28 +445,71 @@ class RagAnswerService:
 
         return normalized
 
-    def _to_citation(self, chunk: RetrievedChunk) -> RagCitation:
-        char_start = chunk.char_start
-        char_end = chunk.char_end
+    async def _to_citation(
+        self,
+        chunk: RetrievedChunk,
+        *,
+        access_context: AccessContext,
+    ) -> RagCitation | None:
+        source_text: str | None = None
 
         if (
             chunk.citation_origin == "exact_source_span"
-            and isinstance(char_start, int)
-            and isinstance(char_end, int)
-            and char_start >= 0
-            and char_end > char_start
-            and chunk.quote
+            and self._revision_source_repository is not None
         ):
-            citation_origin = "exact_source_span"
-            quote = chunk.quote
-        elif chunk.citation_origin == "chunk_evidence":
-            citation_origin = "chunk_evidence"
-            quote = chunk.text
-        else:
-            citation_origin = "bounded_excerpt"
+            source_text = await self._revision_source_repository.get_revision_source_text(
+                access_context=access_context,
+                revision_id=chunk.revision_id,
+            )
+
+        effective_origin = chunk.citation_origin
+        quote = chunk.quote
+        char_start = chunk.char_start
+        char_end = chunk.char_end
+
+        if chunk.citation_origin == "bounded_excerpt":
             char_start = 0
             char_end = min(len(chunk.text), 240)
             quote = chunk.text[:char_end]
+        elif chunk.citation_origin == "chunk_evidence":
+            if not quote:
+                quote = chunk.text
+        elif chunk.citation_origin == "exact_source_span":
+            if not quote:
+                quote = chunk.text
+
+        verification = verify_citation(
+            citation_origin=effective_origin,
+            chunk_text=chunk.text,
+            source_text=source_text,
+            char_start=char_start,
+            char_end=char_end,
+            quote=quote,
+        )
+
+        if not verification.verified_quote:
+            return None
+
+        if verification.citation_origin == "bounded_excerpt":
+            final_char_start = char_start
+            final_char_end = char_end
+        elif verification.exact_source_span:
+            final_char_start = chunk.char_start
+            final_char_end = chunk.char_end
+        elif verification.status == "source_unavailable":
+            # Source text unavailable: trust ingestion-time offsets rather than
+            # silently stripping provenance.
+            final_char_start = chunk.char_start
+            final_char_end = chunk.char_end
+        else:
+            final_char_start = None
+            final_char_end = None
+
+        final_citation_origin = (
+            chunk.citation_origin
+            if verification.status == "source_unavailable"
+            else verification.citation_origin
+        )
 
         return RagCitation(
             chunk_id=chunk.chunk_id,
@@ -464,10 +518,10 @@ class RagAnswerService:
             source_url=chunk.source_url,
             final_url=chunk.final_url,
             heading_path=chunk.heading_path,
-            char_start=char_start,
-            char_end=char_end,
-            quote=quote,
-            citation_origin=citation_origin,
+            char_start=final_char_start,
+            char_end=final_char_end,
+            quote=verification.verified_quote,
+            citation_origin=final_citation_origin,
         )
 
     def _record(
