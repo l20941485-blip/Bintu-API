@@ -485,6 +485,12 @@ async def call_chat_tool(
             "save to my knowledge base",
             "store in my knowledge base",
         )
+    ) or bool(
+        re.search(
+            r"\b(?:add|ingest|save|store)\b.*\bto\s+(?:my\s+)?knowledge\s+base\b",
+            lowered,
+            flags=re.IGNORECASE,
+        )
     )
 
     if wants_ingestion:
