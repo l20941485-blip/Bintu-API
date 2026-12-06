@@ -6,8 +6,8 @@ import hashlib
 import uuid
 from typing import Protocol
 
-from bintu.extraction.rag_chunking import make_chunk_id
 from bintu.access.models import AccessContext
+from bintu.extraction.rag_chunking import make_chunk_id
 from bintu.rag.models import (
     Document,
     DocumentRevision,
@@ -35,6 +35,7 @@ class InMemoryChunkRepository:
     def __init__(self) -> None:
         self._documents: dict[str, Document] = {}
         self._revisions: dict[tuple[str, str], IngestedRevision] = {}
+        self._source_text_by_revision: dict[str, str] = {}
 
     def ingest_revision(
         self,
@@ -62,6 +63,7 @@ class InMemoryChunkRepository:
             chunk_strategy=revision.chunk_strategy,
             chunk_max_tokens=revision.chunk_max_tokens,
             chunk_overlap_tokens=revision.chunk_overlap_tokens,
+            source_text=revision.source_text,
         )
 
         persisted_chunks = tuple(
@@ -79,6 +81,7 @@ class InMemoryChunkRepository:
             revision=persisted_revision,
             chunks=persisted_chunks,
         )
+        self._source_text_by_revision[revision_id] = revision.source_text or ""
         self._documents[document.document_id] = document
         self._revisions[revision_key] = result
         return result
@@ -117,7 +120,45 @@ class InMemoryChunkRepository:
             content_fingerprint=revision.content_fingerprint,
             extracted_at=revision.extracted_at,
             access_labels=chunk.access_labels,
+            quote=chunk.quote,
+            citation_origin=chunk.citation_origin,
         )
+
+
+    async def get_revision_source_text(
+        self,
+        *,
+        access_context: AccessContext,
+        revision_id: str,
+    ) -> str | None:
+        for (_document_id, _content_sha256), ingested in self._revisions.items():
+            if ingested.revision_id != revision_id:
+                continue
+            document = ingested.document
+            if access_context.role == "service":
+                source_text = self._source_text_by_revision.get(revision_id)
+                return source_text if source_text is not None else None
+            if (
+                document.visibility == "personal"
+                and document.owner_user_id == access_context.user_id
+            ):
+                source_text = self._source_text_by_revision.get(revision_id)
+                return source_text if source_text is not None else None
+            if (
+                document.visibility == "organization"
+                and document.organization_id == access_context.organization_id
+                and (
+                    document.collection_id is None
+                    or document.collection_id in access_context.permitted_collection_ids
+                )
+            ):
+                source_text = self._source_text_by_revision.get(revision_id)
+                return source_text if source_text is not None else None
+            if document.visibility == "public":
+                source_text = self._source_text_by_revision.get(revision_id)
+                return source_text if source_text is not None else None
+            return None
+        return None
 
 
 class RevisionSourceRepository(Protocol):
@@ -126,7 +167,7 @@ class RevisionSourceRepository(Protocol):
     async def get_revision_source_text(
         self,
         *,
-        access_context: "AccessContext",
+        access_context: AccessContext,
         revision_id: str,
     ) -> str | None:
         ...

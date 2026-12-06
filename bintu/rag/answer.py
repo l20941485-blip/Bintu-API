@@ -6,15 +6,21 @@ import inspect
 import re
 import time
 from dataclasses import dataclass
-from typing import Literal
+from typing import ClassVar, Literal
 
 from bintu.access.models import AccessContext
 from bintu.rag.citation_verification import verify_citation
-from bintu.rag.repositories import RevisionSourceRepository
+
+VerificationStatus = Literal[
+    "verified",
+    "source_unavailable",
+    "unverified",
+]
 from bintu.rag.observability import (
     RagAnswerObservability,
     RagAnswerObserver,
 )
+from bintu.rag.repositories import RevisionSourceRepository
 from bintu.rag.retrieval import RagRetrievalService, RetrievedChunk
 
 _STOPWORDS = frozenset(
@@ -54,6 +60,7 @@ class RagCitation:
     char_end: int | None = None
     quote: str = ""
     citation_origin: Literal["exact_source_span", "chunk_evidence", "bounded_excerpt"] = "chunk_evidence"
+    verification_status: VerificationStatus = "unverified"
 
 
 @dataclass(frozen=True)
@@ -445,6 +452,15 @@ class RagAnswerService:
 
         return normalized
 
+    _VERIFICATION_STATUS_BY_INTERNAL_STATUS: ClassVar[dict[str, VerificationStatus]] = {
+        "verified_exact_source_span": "verified",
+        "verified_chunk_evidence": "verified",
+        "verified_bounded_excerpt": "verified",
+        "source_unavailable": "source_unavailable",
+        "quote_mismatch": "unverified",
+        "invalid_offsets": "unverified",
+    }
+
     async def _to_citation(
         self,
         chunk: RetrievedChunk,
@@ -471,12 +487,8 @@ class RagAnswerService:
             char_start = 0
             char_end = min(len(chunk.text), 240)
             quote = chunk.text[:char_end]
-        elif chunk.citation_origin == "chunk_evidence":
-            if not quote:
-                quote = chunk.text
-        elif chunk.citation_origin == "exact_source_span":
-            if not quote:
-                quote = chunk.text
+        elif chunk.citation_origin in {"chunk_evidence", "exact_source_span"} and not quote:
+            quote = chunk.text
 
         verification = verify_citation(
             citation_origin=effective_origin,
@@ -497,19 +509,13 @@ class RagAnswerService:
             final_char_start = chunk.char_start
             final_char_end = chunk.char_end
         elif verification.status == "source_unavailable":
-            # Source text unavailable: trust ingestion-time offsets rather than
-            # silently stripping provenance.
-            final_char_start = chunk.char_start
-            final_char_end = chunk.char_end
+            final_char_start = None
+            final_char_end = None
         else:
             final_char_start = None
             final_char_end = None
 
-        final_citation_origin = (
-            chunk.citation_origin
-            if verification.status == "source_unavailable"
-            else verification.citation_origin
-        )
+        final_citation_origin = verification.citation_origin
 
         return RagCitation(
             chunk_id=chunk.chunk_id,
@@ -522,6 +528,9 @@ class RagAnswerService:
             char_end=final_char_end,
             quote=verification.verified_quote,
             citation_origin=final_citation_origin,
+            verification_status=self._VERIFICATION_STATUS_BY_INTERNAL_STATUS[
+                verification.status
+            ],
         )
 
     def _record(
