@@ -8,6 +8,7 @@ operations are scoped to the authenticated Supabase user.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Literal
 
 from fastapi import HTTPException, Request
@@ -39,7 +40,9 @@ CHAT_TOOL_TITLE = "Bintu Assist"
 CHAT_TOOL_DESCRIPTION = (
     "Conversational assistant for public web research and user-owned "
     "document Q&A. Accepts a natural-language request and determines whether "
-    "to scrape, ingest, list, inspect, or answer from a document."
+    "to scrape, add, list, inspect, refresh, or delete a knowledge-base "
+    "document, or answer a question from one. Deletion requires explicit "
+    "confirmation."
 )
 
 CHAT_TOOL_ANNOTATIONS = {
@@ -443,6 +446,237 @@ async def call_chat_tool(
             answer_params,
         )
 
+    wants_ingestion = any(
+        phrase in lowered
+        for phrase in (
+            "add to my knowledge base",
+            "add to knowledge base",
+            "add this to my knowledge base",
+            "ingest into my knowledge base",
+            "ingest to my knowledge base",
+            "save to my knowledge base",
+            "store in my knowledge base",
+        )
+    )
+
+    if url and wants_ingestion:
+        assistant_params = {
+            "arguments": {
+                "domain": "knowledge",
+                "action": "add_knowledge",
+                "url": url,
+            }
+        }
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            assistant_params,
+        )
+
+    wants_ingestion = any(
+        phrase in lowered
+        for phrase in (
+            "add to my knowledge base",
+            "add to knowledge base",
+            "add this to my knowledge base",
+            "ingest into my knowledge base",
+            "ingest to my knowledge base",
+            "save to my knowledge base",
+            "store in my knowledge base",
+        )
+    )
+
+    if wants_ingestion:
+        url = _extract_url(message)
+        if not url:
+            return _tool_result(
+                {
+                    "message": (
+                        "Provide an absolute public HTTP or HTTPS URL to add "
+                        "to your knowledge base."
+                    ),
+                    "requires_user_action": True,
+                }
+            )
+
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "add_knowledge",
+                    "url": url,
+                }
+            },
+        )
+
+    if any(
+        phrase in lowered
+        for phrase in (
+            "list my knowledge base",
+            "list my documents",
+            "show my knowledge base",
+            "show my documents",
+            "what documents do i have",
+        )
+    ):
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "manage_knowledge",
+                    "operation": "list",
+                }
+            },
+        )
+
+    document_id = _extract_document_id(message)
+
+    wants_inspect = any(
+        phrase in lowered
+        for phrase in (
+            "inspect document",
+            "show document details",
+            "document details for",
+            "inspect knowledge document",
+        )
+    )
+
+    if wants_inspect:
+        if not document_id:
+            return _tool_result(
+                {
+                    "message": "Provide the document ID to inspect.",
+                    "requires_user_action": True,
+                }
+            )
+
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "manage_knowledge",
+                    "operation": "inspect",
+                    "document_id": document_id,
+                }
+            },
+        )
+
+    wants_refresh = any(
+        phrase in lowered
+        for phrase in (
+            "refresh document",
+            "refresh knowledge document",
+            "update document from source",
+            "re-fetch document",
+        )
+    )
+
+    if wants_refresh:
+        if not document_id:
+            return _tool_result(
+                {
+                    "message": "Provide the document ID to refresh.",
+                    "requires_user_action": True,
+                }
+            )
+
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "manage_knowledge",
+                    "operation": "refresh",
+                    "document_id": document_id,
+                }
+            },
+        )
+
+    wants_delete = any(
+        phrase in lowered
+        for phrase in (
+            "delete document",
+            "remove document",
+            "delete from my knowledge base",
+            "remove from my knowledge base",
+        )
+    )
+
+    if wants_delete:
+        if not document_id:
+            return _tool_result(
+                {
+                    "message": (
+                        "Provide the document ID to delete. Deletion requires "
+                        "explicit confirmation."
+                    ),
+                    "requires_user_action": True,
+                }
+            )
+
+        if "confirm" not in lowered:
+            return _tool_result(
+                {
+                    "message": (
+                        "To permanently delete this document, reply: "
+                        f"'Delete document {document_id} and confirm.'"
+                    ),
+                    "document_id": document_id,
+                    "requires_user_action": True,
+                }
+            )
+
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "manage_knowledge",
+                    "operation": "delete",
+                    "document_id": document_id,
+                    "confirm": True,
+                }
+            },
+        )
+
+    if document_id and any(
+        phrase in lowered
+        for phrase in (
+            "what does document",
+            "answer from document",
+            "ask about document",
+            "query document",
+        )
+    ):
+        query = message
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "ask_knowledge",
+                    "document_id": document_id,
+                    "query": query,
+                }
+            },
+        )
+
     return _tool_result(
         {
             "message": (
@@ -452,6 +686,22 @@ async def call_chat_tool(
             "requires_user_action": True,
         }
     )
+
+
+def _extract_url(message: str) -> str | None:
+    match = re.search(r"https?://[^\s<>()\"']+", message, flags=re.IGNORECASE)
+    if not match:
+        return None
+    return match.group(0).rstrip(".,;:!?)]}")
+
+
+def _extract_document_id(message: str) -> str | None:
+    match = re.search(
+        r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+        message,
+        flags=re.IGNORECASE,
+    )
+    return match.group(0) if match else None
 
 
 def _tool_result(payload: dict[str, Any]) -> dict[str, Any]:
