@@ -83,6 +83,7 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(citation.char_end, len(text))
         self.assertEqual(citation.quote, quote)
         self.assertEqual(citation.citation_origin, "exact_source_span")
+        self.assertEqual(citation.verification_status, "verified")
         self.assertIsNone(result.abstention_reason)
 
     async def test_does_not_cite_a_partial_span_for_a_full_statement(self):
@@ -130,6 +131,7 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
         citation = result.citations[0]
         self.assertEqual(citation.quote, text)
         self.assertEqual(citation.citation_origin, "chunk_evidence")
+        self.assertEqual(citation.verification_status, "verified")
         self.assertIsNone(result.abstention_reason)
 
     async def test_citation_falls_back_to_bounded_excerpt(self):
@@ -152,7 +154,76 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(citation.char_end, len(text))
         self.assertEqual(citation.quote, text)
         self.assertEqual(citation.citation_origin, "bounded_excerpt")
+        self.assertEqual(citation.verification_status, "verified")
         self.assertIsNone(result.abstention_reason)
+
+    async def test_exact_source_without_source_is_source_unavailable(self):
+        text = "Use an API key."
+        repository = FakeAnswerRepository([
+            make_chunk(
+                "chunk-auth",
+                text,
+                char_start=0,
+                char_end=len(text),
+                quote=text,
+                citation_origin="exact_source_span",
+            )
+        ])
+        service = RagAnswerService(RagRetrievalService(repository))
+
+        result = await service.answer(query="How do I authenticate?")
+
+        citation = result.citations[0]
+        self.assertEqual(citation.citation_origin, "chunk_evidence")
+        self.assertEqual(citation.verification_status, "source_unavailable")
+        self.assertIsNone(citation.char_start)
+        self.assertIsNone(citation.char_end)
+
+    async def test_quote_mismatch_is_unverified(self):
+        text = "Use an API key."
+        repository = FakeAnswerRepository([
+            make_chunk(
+                "chunk-auth",
+                text,
+                char_start=0,
+                char_end=len(text),
+                quote=text,
+                citation_origin="exact_source_span",
+            )
+        ])
+        service = RagAnswerService(
+            RagRetrievalService(repository),
+            revision_source_repository=FakeSourceRepository("Different source text."),
+        )
+
+        result = await service.answer(query="How do I authenticate?")
+
+        citation = result.citations[0]
+        self.assertEqual(citation.citation_origin, "chunk_evidence")
+        self.assertEqual(citation.verification_status, "unverified")
+
+    async def test_invalid_offsets_are_unverified(self):
+        text = "Use an API key."
+        repository = FakeAnswerRepository([
+            make_chunk(
+                "chunk-auth",
+                text,
+                char_start=-1,
+                char_end=999,
+                quote=text,
+                citation_origin="exact_source_span",
+            )
+        ])
+        service = RagAnswerService(
+            RagRetrievalService(repository),
+            revision_source_repository=FakeSourceRepository(text),
+        )
+
+        result = await service.answer(query="How do I authenticate?")
+
+        citation = result.citations[0]
+        self.assertEqual(citation.citation_origin, "chunk_evidence")
+        self.assertEqual(citation.verification_status, "unverified")
 
     async def test_summary_cites_only_chunks_with_a_supported_statement(self):
         supported_text = "Use an API key."

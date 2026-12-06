@@ -66,13 +66,14 @@ def _auth_patches(user_id: str = "api-key-user") -> ExitStack:
 
 def _supabase_with_chunks(chunks: list[dict]) -> Mock:
     supabase = Mock()
-    supabase.rpc = Mock(
-        return_value=Mock(
-            execute=AsyncMock(
-                return_value=Mock(data=chunks)
-            )
-        )
-    )
+
+    def rpc_side_effect(name: str, payload: dict) -> Mock:
+        if name == "get_authorized_revision_source_text":
+            source_text = "## Authentication\n\nUse an API key."
+            return Mock(execute=AsyncMock(return_value=Mock(data=source_text)))
+        return Mock(execute=AsyncMock(return_value=Mock(data=chunks)))
+
+    supabase.rpc = Mock(side_effect=rpc_side_effect)
     return supabase
 
 
@@ -137,9 +138,10 @@ def test_answer_returns_grounded_response(client):
     assert body["citations"][0]["char_end"] == 34
     assert body["citations"][0]["quote"] == "Use an API key."
     assert body["citations"][0]["citation_origin"] == "exact_source_span"
+    assert body["citations"][0]["verification_status"] == "verified"
     assert body["abstention_reason"] is None
 
-    client.app.state.supabase_client.rpc.assert_called_once_with(
+    client.app.state.supabase_client.rpc.assert_any_call(
         "search_authorized_rag_chunks",
         {
             "p_query": "How do I use authentication?",
@@ -149,6 +151,16 @@ def test_answer_returns_grounded_response(client):
             "p_permitted_collection_ids": [],
             "p_organization_id": None,
             "p_document_id": None,
+        },
+    )
+    client.app.state.supabase_client.rpc.assert_any_call(
+        "get_authorized_revision_source_text",
+        {
+            "p_user_id": "api-key-user",
+            "p_organization_id": None,
+            "p_permitted_collection_ids": [],
+            "p_permitted_access_labels": [],
+            "p_revision_id": "revision-1",
         },
     )
 
@@ -240,7 +252,7 @@ def test_mobile_answer_uses_authorized_context(mobile_client):
     assert body["answer"] == "Private onboarding steps."
     assert body["citations"][0]["chunk_id"] == "chunk-private"
 
-    mobile_client.app.state.supabase_client.rpc.assert_called_once_with(
+    mobile_client.app.state.supabase_client.rpc.assert_any_call(
         "search_authorized_rag_chunks",
         {
             "p_query": "What are the onboarding steps?",
@@ -347,7 +359,7 @@ def test_api_key_answer_forwards_optional_document_id(client):
         )
 
     assert response.status_code == 200, response.text
-    client.app.state.supabase_client.rpc.assert_called_once_with(
+    client.app.state.supabase_client.rpc.assert_any_call(
         "search_authorized_rag_chunks",
         {
             "p_query": "How do I use authentication?",

@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-
 CitationStatus = Literal[
     "verified_exact_source_span",
     "verified_chunk_evidence",

@@ -55,6 +55,7 @@ class SupabaseChunkRepository:
                         "chunk_strategy": revision.chunk_strategy,
                         "chunk_max_tokens": revision.chunk_max_tokens,
                         "chunk_overlap_tokens": revision.chunk_overlap_tokens,
+                        "source_text": revision.source_text,
                     },
                     "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
                 },
@@ -84,6 +85,7 @@ class SupabaseChunkRepository:
                         "chunk_strategy": revision.chunk_strategy,
                         "chunk_max_tokens": revision.chunk_max_tokens,
                         "chunk_overlap_tokens": revision.chunk_overlap_tokens,
+                        "source_text": revision.source_text,
                     },
                     "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
                 },
@@ -113,6 +115,7 @@ class SupabaseChunkRepository:
             document_id=document_id,
             source_url=revision.source_url,
             final_url=revision.final_url,
+            source_text=revision.source_text,
             content_sha256=revision.content_sha256,
             content_fingerprint=revision.content_fingerprint,
             extracted_at=revision.extracted_at,
@@ -384,6 +387,9 @@ class SupabaseRevisionSourceRepository:
                 "p_organization_id": access_context.organization_id,
                 "p_permitted_collection_ids": list(
                     access_context.permitted_collection_ids
+                ),
+                "p_permitted_access_labels": list(
+                    access_context.permitted_access_labels
                 ),
                 "p_revision_id": revision_id,
             },

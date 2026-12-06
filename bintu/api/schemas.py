@@ -139,6 +139,20 @@ class RagAnswerCitation(BaseModel):
             "link-policy-filtered source text."
         ),
     )
+    verification_status: Literal[
+        "verified",
+        "source_unavailable",
+        "unverified",
+    ] = Field(
+        description=(
+            "Whether the citation quote was verified. `verified` means the "
+            "quote was verified according to its citation origin; "
+            "`source_unavailable` means source-level verification could not "
+            "be performed because revision source text was unavailable; "
+            "`unverified` means the citation failed verification due to a "
+            "quote mismatch or invalid offsets."
+        ),
+    )
     quote: str = Field(
         default="",
         description=(

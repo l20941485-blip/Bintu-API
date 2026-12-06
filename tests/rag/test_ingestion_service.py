@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import unittest
 
+from bintu.access.models import AccessContext
 from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.rag.ingestion import (
     ExtractionIngestionRequest,
@@ -75,6 +76,34 @@ class RagIngestionServiceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(persisted.extracted_at, source.extracted_at)
             self.assertEqual(persisted.access_labels, ("public",))
             self.assertIsNone(persisted.owner_identity)
+
+    async def test_persisted_source_and_offsets_support_exact_citation(self) -> None:
+        repository = InMemoryChunkRepository()
+        service = RagIngestionService(repository)
+        request = make_request()
+
+        result = await service.ingest(request)
+
+        for chunk in result.chunks:
+            if chunk.citation_origin == "exact_source_span":
+                self.assertIsNotNone(chunk.char_start)
+                self.assertIsNotNone(chunk.char_end)
+                self.assertEqual(
+                    request.source_text[chunk.char_start:chunk.char_end],
+                    chunk.text,
+                )
+
+        source_text = await repository.get_revision_source_text(
+            access_context=AccessContext(
+                user_id="",
+                organization_id=None,
+                role="public",
+                permitted_collection_ids=(),
+                permitted_access_labels=request.access_labels,
+            ),
+            revision_id=result.revision_id,
+        )
+        self.assertEqual(source_text, request.source_text)
 
     async def test_identical_extraction_is_idempotent(self) -> None:
         repository = InMemoryChunkRepository()

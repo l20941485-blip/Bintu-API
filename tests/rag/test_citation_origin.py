@@ -3,8 +3,6 @@ import asyncio
 from bintu.access.models import AccessContext
 from bintu.rag.answer import RagAnswerService
 from bintu.rag.retrieval import RagRetrievalService
-
-
 from tests.rag.test_answer_citations import make_chunk
 
 

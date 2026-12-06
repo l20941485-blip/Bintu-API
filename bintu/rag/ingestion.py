@@ -99,6 +99,7 @@ class RagIngestionService:
             chunk_strategy=request.chunk_strategy,
             chunk_max_tokens=request.chunk_max_tokens,
             chunk_overlap_tokens=request.chunk_overlap_tokens,
+            source_text=request.source_text,
         )
 
         chunks = [self._to_rag_chunk(request, chunk) for chunk in request.chunks]
