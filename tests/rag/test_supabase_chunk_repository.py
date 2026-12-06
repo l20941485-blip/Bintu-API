@@ -34,6 +34,7 @@ def make_revision() -> DocumentRevision:
         content_fingerprint="sha256:content-fingerprint",
         extracted_at="2026-11-21T00:00:00+00:00",
         language="en",
+        source_text="# Guide\n\nIntroduction.\n\n## Authentication\n\nUse an API key.",
     )
 
 
@@ -149,6 +150,7 @@ class SupabaseChunkRepositoryTests(unittest.IsolatedAsyncioTestCase):
                     "chunk_strategy": None,
                     "chunk_max_tokens": None,
                     "chunk_overlap_tokens": None,
+                    "source_text": "# Guide\n\nIntroduction.\n\n## Authentication\n\nUse an API key.",
                 },
                 "p_chunks": [
                     expected_chunk_payload(chunk) for chunk in chunks

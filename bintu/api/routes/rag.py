@@ -47,6 +47,7 @@ from bintu.rag.supabase import (
     SupabaseDocumentDeletionRepository,
     SupabaseDocumentDetailRepository,
     SupabaseDocumentRepository,
+    SupabaseRevisionSourceRepository,
 )
 from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 from bintu.security.auth import (
@@ -122,6 +123,7 @@ async def answer_question(
     retrieval = RagRetrievalService(repository)
     answer_service = RagAnswerService(
         retrieval,
+        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
         observer=LoggingRagAnswerObserver(),
     )
 
@@ -149,6 +151,7 @@ async def answer_question(
                 char_end=citation.char_end,
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
+                verification_status=citation.verification_status,
             )
             for citation in answer.citations
         ],
@@ -203,6 +206,7 @@ async def mobile_answer_question(
     retrieval = RagRetrievalService(repository)
     answer_service = RagAnswerService(
         retrieval,
+        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
         observer=LoggingRagAnswerObserver(),
     )
 
@@ -230,6 +234,7 @@ async def mobile_answer_question(
                 char_end=citation.char_end,
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
+                verification_status=citation.verification_status,
             )
             for citation in answer.citations
         ],
@@ -343,6 +348,7 @@ async def answer_documentation_question(
     retrieval = RagRetrievalService(repository)
     answer_service = RagAnswerService(
         retrieval,
+        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
         observer=LoggingRagAnswerObserver(),
     )
 
@@ -374,6 +380,7 @@ async def answer_documentation_question(
                 char_end=citation.char_end,
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
+                verification_status=citation.verification_status,
             )
             for citation in answer.citations
         ],

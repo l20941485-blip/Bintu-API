@@ -141,6 +141,13 @@ class RagDocsIngestRouteTests(unittest.TestCase):
             request.source_url,
             "https://docs.example.com/authentication",
         )
+        self.assertEqual(
+            request.final_url,
+            "https://docs.example.com/authentication",
+        )
+        self.assertEqual(request.source_text, "# Authentication\n\nUse an API key.")
+        self.assertEqual(request.access_context.role, "service")
+        self.assertEqual(request.access_context.permitted_access_labels, ("docs",))
 
 
 if __name__ == "__main__":
