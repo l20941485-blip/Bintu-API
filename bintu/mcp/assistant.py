@@ -689,6 +689,14 @@ async def call_chat_tool(
 
 
 def _extract_url(message: str) -> str | None:
+    markdown_match = re.search(
+        r"\[([^\]]+)\]\((https?://[^\s)]+)\)",
+        message,
+        flags=re.IGNORECASE,
+    )
+    if markdown_match:
+        return markdown_match.group(2).rstrip(".,;:!?")
+
     match = re.search(r"https?://[^\s<>()\"']+", message, flags=re.IGNORECASE)
     if not match:
         return None
