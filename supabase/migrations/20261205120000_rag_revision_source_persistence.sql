@@ -1,9 +1,6 @@
 alter table public.document_revisions
     add column if not exists source_text text;
 
-alter table public.rag_document_revisions
-    add column if not exists source_text text;
-
 alter function public.ingest_bintu_rag_revision(jsonb, jsonb, jsonb)
     rename to ingest_bintu_rag_revision_before_source_text;
 
@@ -83,39 +80,4 @@ $$;
 revoke execute on function public.get_authorized_revision_source_text(uuid, uuid, uuid[], text[], uuid)
     from anon, authenticated;
 grant execute on function public.get_authorized_revision_source_text(uuid, uuid, uuid[], text[], uuid)
-    to service_role;
-
-alter function public.ingest_rag_revision(jsonb, jsonb, jsonb)
-    rename to ingest_rag_revision_before_source_text;
-
-create or replace function public.ingest_rag_revision(
-    p_document jsonb,
-    p_revision jsonb,
-    p_chunks jsonb
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-    v_result jsonb;
-begin
-    v_result := public.ingest_rag_revision_before_source_text(
-        p_document,
-        p_revision,
-        p_chunks
-    );
-
-    update public.rag_document_revisions r
-    set source_text = p_revision->>'source_text'
-    where r.revision_id = nullif(v_result->>'revision_id', '')::uuid;
-
-    return v_result;
-end
-$$;
-
-revoke execute on function public.ingest_rag_revision(jsonb, jsonb, jsonb)
-    from anon, authenticated;
-grant execute on function public.ingest_rag_revision(jsonb, jsonb, jsonb)
     to service_role;
