@@ -22,7 +22,7 @@ export function useAskSource(sourceId: string | null) {
       setIsLoading(true);
 
       try {
-        const result = await answerService.askSource(sourceId, question);
+        const result = await answerService.askSourceQuestion(sourceId, question);
         setLastResult(result);
 
         const assistantMessage: ChatMessage = {

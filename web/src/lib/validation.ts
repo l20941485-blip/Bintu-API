@@ -14,5 +14,5 @@ export function validateUrl(input: string): { success: boolean; error?: string }
   if (result.success) {
     return { success: true };
   }
-  return { success: false, error: result.error.errors[0]?.message };
+  return { success: false, error: result.error.issues[0]?.message };
 }
