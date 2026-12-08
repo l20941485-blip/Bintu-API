@@ -112,7 +112,13 @@ export function ResearchPage() {
           role="tabpanel"
           className={`h-full overflow-y-auto ${mobileTab === 'details' ? 'block' : 'hidden'}`}
         >
-          <SourceDetailPanel source={selectedSource} />
+          <SourceDetailPanel
+            source={selectedSource}
+            onAsk={handleAskSource}
+            onDeleted={(deletedId) =>
+              setSelectedSource((prev) => (prev?.id === deletedId ? null : prev))
+            }
+          />
         </div>
       </div>
 
@@ -129,7 +135,13 @@ export function ResearchPage() {
           <ChatPanel selectedSource={selectedSource} />
         </div>
         <div className="col-span-3 border-l border-slate-200 overflow-y-auto">
-          <SourceDetailPanel source={selectedSource} />
+          <SourceDetailPanel
+            source={selectedSource}
+            onAsk={handleAskSource}
+            onDeleted={(deletedId) =>
+              setSelectedSource((prev) => (prev?.id === deletedId ? null : prev))
+            }
+          />
         </div>
       </div>
     </div>

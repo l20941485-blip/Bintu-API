@@ -32,13 +32,13 @@ export function SourceLibrary({ selectedSource, onSelectSource, onAskSource }: S
   }, [sources, searchQuery]);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-white">
       <div className="p-4 border-b border-slate-200">
-        <h2 className="text-sm font-semibold text-slate-700 mb-3">Source Library</h2>
+        <h2 className="text-sm font-semibold text-slate-800 mb-3">Source Library</h2>
         <AddSourceForm />
       </div>
 
-      <div className="p-3 border-b border-slate-200">
+      <div className="p-3 border-b border-slate-200 bg-slate-50/50">
         <Input
           placeholder="Filter sources…"
           value={searchQuery}
@@ -47,7 +47,7 @@ export function SourceLibrary({ selectedSource, onSelectSource, onAskSource }: S
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-3" role="list" aria-label="Sources">
+      <div className="flex-1 overflow-y-auto p-3 space-y-2.5" role="list" aria-label="Sources">
         {isLoading && (
           <>
             <CardSkeleton />
