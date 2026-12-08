@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { Source } from '../types/source';
+import { useSources } from '../hooks/useSources';
 import { SourceLibrary } from '../components/sources/SourceLibrary';
 import { ChatPanel } from '../components/chat/ChatPanel';
 import { SourceDetailPanel } from './SourceDetailPanel';
@@ -7,8 +9,26 @@ import { SourceDetailPanel } from './SourceDetailPanel';
 type MobileTab = 'sources' | 'chat' | 'details';
 
 export function ResearchPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { data: sources = [] } = useSources();
   const [selectedSource, setSelectedSource] = useState<Source | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>('chat');
+
+  useEffect(() => {
+    const requestedId = searchParams.get('sourceId');
+    if (!requestedId || sources.length === 0) {
+      return;
+    }
+
+    const matched = sources.find((item) => item.id === requestedId);
+    if (matched) {
+      setSelectedSource(matched);
+      setMobileTab('chat');
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('sourceId');
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams, sources]);
 
   const handleSelectSource = (source: Source) => {
     setSelectedSource(source);

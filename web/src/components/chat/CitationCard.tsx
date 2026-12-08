@@ -41,7 +41,11 @@ export function CitationCard({ citation }: CitationCardProps) {
             {citation.verificationStatus && (
               <Badge
                 variant={
-                  citation.verificationStatus === 'verified' ? 'success' : 'warning'
+                  citation.verificationStatus === 'verified'
+                    ? 'success'
+                    : citation.verificationStatus === 'unverified'
+                      ? 'error'
+                      : 'warning'
                 }
               >
                 {citation.verificationStatus}

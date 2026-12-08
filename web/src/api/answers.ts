@@ -1,33 +1,37 @@
+import { z } from 'zod';
 import type { AnswerResult } from '../types/chat';
 import type { Citation } from '../types/citation';
 import { apiRequest } from './client';
 
-interface BackendCitation {
-  chunk_id: string;
-  revision_id: string;
-  document_id: string;
-  source_url: string;
-  final_url?: string | null;
-  heading_path?: string[];
-  char_start?: number | null;
-  char_end?: number | null;
-  quote: string;
-  citation_origin: string;
-  verification_status: string;
-}
+const backendCitationSchema = z.object({
+  chunk_id: z.string(),
+  revision_id: z.string(),
+  document_id: z.string(),
+  source_url: z.string(),
+  final_url: z.string().nullable().optional(),
+  heading_path: z.array(z.string()).optional(),
+  char_start: z.number().int().nullable().optional(),
+  char_end: z.number().int().nullable().optional(),
+  verification_status: z.enum(['verified', 'source_unavailable', 'unverified']),
+  quote: z.string().optional().default(''),
+  citation_origin: z
+    .enum(['exact_source_span', 'chunk_evidence', 'bounded_excerpt'])
+    .optional()
+    .default('chunk_evidence'),
+});
 
-interface BackendAnswerResponse {
-  answer: string;
-  insufficient_evidence: boolean;
-  abstention_reason?: string | null;
-  citations: BackendCitation[];
-}
+const backendAnswerResponseSchema = z.object({
+  answer: z.string(),
+  insufficient_evidence: z.boolean(),
+  abstention_reason: z.string().nullable().optional(),
+  citations: z.array(backendCitationSchema),
+});
 
 export async function askSourceQuestion(
   sourceId: string,
   question: string
 ): Promise<AnswerResult> {
-  const result = await apiRequest<BackendAnswerResponse>(
+  const raw = await apiRequest<unknown>(
     '/api/v1/mobile/rag/answers',
     {
       method: 'POST',
@@ -38,6 +42,15 @@ export async function askSourceQuestion(
       }),
     }
   );
+
+  const parsed = backendAnswerResponseSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const path = issue?.path?.length ? issue.path.join('.') : 'root';
+    throw new Error(`Invalid answer response at ${path}: ${issue?.message ?? 'schema mismatch'}`);
+  }
+
+  const result = parsed.data;
 
   const citations: Citation[] = result.citations.map((citation, index) => {
     const resolvedUrl = citation.final_url || citation.source_url;

@@ -25,11 +25,10 @@ export function useAskSource(sourceId: string | null) {
         const result = await askSourceQuestion(sourceId, question);
         setLastResult(result);
 
-        const assistantContent = result.insufficientEvidence
-          ? result.abstentionReason ||
-            result.answer ||
-            'Insufficient evidence in this source to answer reliably.'
-          : result.answer;
+        const assistantContent =
+          result.answer ||
+          result.abstentionReason ||
+          'Insufficient evidence in this source to answer reliably.';
 
         const assistantMessage: ChatMessage = {
           id: `msg-${Date.now() + 1}`,

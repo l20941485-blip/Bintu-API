@@ -1,55 +1,106 @@
-import type { Source, SourceChunk } from '../types/source';
+import { z } from 'zod';
+import type { Source, SourceChunk, SourceStatus } from '../types/source';
 import { apiRequest } from './client';
 
-interface BackendDocument {
-  document_id: string;
-  canonical_url: string;
-  title?: string | null;
-  source_type: string;
-  created_at: string;
-  updated_at: string;
-  revision_count: number;
-}
+const backendDocumentSchema = z
+  .object({
+    id: z.string().optional(),
+    document_id: z.string().optional(),
+    canonical_url: z.string().optional(),
+    url: z.string().optional(),
+    title: z.string().nullable().optional(),
+    source_type: z.string().optional(),
+    status: z.string().optional(),
+    summary: z.string().nullable().optional(),
+    chunk_count: z.number().int().nonnegative().optional(),
+    created_at: z.string().optional(),
+    updated_at: z.string().optional(),
+    revision_count: z.number().int().nonnegative().optional(),
+  })
+  .passthrough();
 
-interface BackendDocumentList {
-  documents: BackendDocument[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+const backendDocumentListSchema = z.object({
+  documents: z.array(backendDocumentSchema),
+  total: z.number().int().nonnegative(),
+  limit: z.number().int().nonnegative(),
+  offset: z.number().int().nonnegative(),
+});
 
-interface BackendChunkPreview {
-  chunk_id: string;
-  chunk_index: number;
-  heading_path?: string[];
-  preview: string;
-}
+const backendChunkPreviewSchema = z.object({
+  chunk_id: z.string(),
+  chunk_index: z.number().int().nonnegative(),
+  heading_path: z.array(z.string()).optional(),
+  preview: z.string(),
+});
 
-interface BackendDocumentDetail {
-  document: BackendDocument;
-  revision: {
-    revision_id: string;
-    source_url: string;
-    final_url?: string | null;
-    extracted_at: string;
-    status: string;
-  };
-  chunk_count: number;
-  chunks: BackendChunkPreview[];
-}
+const backendDocumentDetailSchema = z.object({
+  document: backendDocumentSchema,
+  revision: z
+    .object({
+      revision_id: z.string().optional(),
+      source_url: z.string().optional(),
+      final_url: z.string().nullable().optional(),
+      extracted_at: z.string().optional(),
+      status: z.string().optional(),
+    })
+    .passthrough()
+    .optional(),
+  chunk_count: z.number().int().nonnegative().optional(),
+  chunks: z.array(backendChunkPreviewSchema).optional(),
+});
 
-interface BackendIngestResponse {
-  document_id: string;
-  revision_id: string;
-  chunk_count: number;
-  chunks: Array<{
-    chunk_id: string;
-    chunk_index: number;
-    chunk_sha256: string;
-  }>;
+const backendIngestResponseSchema = z.object({
+  document_id: z.string(),
+  revision_id: z.string(),
+  chunk_count: z.number().int().nonnegative(),
+  chunks: z
+    .array(
+      z
+        .object({
+          chunk_id: z.string().optional(),
+          chunk_index: z.number().int().nonnegative().optional(),
+          chunk_sha256: z.string().optional(),
+        })
+        .passthrough()
+    )
+    .optional()
+    .default([]),
+});
+
+const backendDeleteResponseSchema = z
+  .object({
+    document_id: z.string().optional(),
+    deleted: z.boolean().optional(),
+  })
+  .passthrough();
+
+export const askKnowledgeResponseSchema = z.object({
+  answer: z.string(),
+  insufficient_evidence: z.boolean(),
+  abstention_reason: z.string().nullable().optional().default(null),
+  citations: z.array(z.unknown()).optional().default([]),
+});
+
+export type BackendDocument = z.infer<typeof backendDocumentSchema>;
+export type IngestSourceResponse = z.infer<typeof backendIngestResponseSchema>;
+export type KnowledgeDocument = BackendDocument;
+export type ListSourcesResponse = z.infer<typeof backendDocumentListSchema>;
+export type AskKnowledgeResponse = z.infer<typeof askKnowledgeResponseSchema>;
+
+function parseWithSchema<T>(schema: z.ZodType<T>, payload: unknown, label: string): T {
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const path = issue?.path?.length ? issue.path.join('.') : 'root';
+    throw new Error(`Invalid ${label} response at ${path}: ${issue?.message ?? 'schema mismatch'}`);
+  }
+  return parsed.data;
 }
 
 function getDomain(url: string): string {
+  if (!url) {
+    return 'local';
+  }
   try {
     return new URL(url).hostname;
   } catch {
@@ -57,52 +108,100 @@ function getDomain(url: string): string {
   }
 }
 
-function toDateOnly(value: string): string {
+function toDateOnly(value: string | undefined): string {
+  if (!value) {
+    return new Date().toISOString().slice(0, 10);
+  }
   return value.slice(0, 10);
 }
 
-function toSource(document: BackendDocument): Source {
-  const url = document.canonical_url;
+function normalizeSourceStatus(rawStatus: string | undefined): SourceStatus {
+  if (!rawStatus) {
+    return 'Ready';
+  }
+  const lower = rawStatus.toLowerCase();
+  if (lower === 'processing' || lower === 'pending') {
+    return 'Processing';
+  }
+  if (lower === 'failed' || lower === 'error') {
+    return 'Failed';
+  }
+  return 'Ready';
+}
+
+export function toSource(document: BackendDocument): Source {
+  const id = document.document_id ?? document.id ?? '';
+  const url = document.canonical_url ?? document.url ?? '';
+  const domain = getDomain(url);
+  const title =
+    document.title && document.title.trim()
+      ? document.title.trim()
+      : url
+        ? domain
+        : 'Untitled source';
+  const chunkCount =
+    typeof document.chunk_count === 'number'
+      ? document.chunk_count
+      : typeof document.revision_count === 'number'
+        ? document.revision_count
+        : 0;
 
   return {
-    id: document.document_id,
-    title: document.title || getDomain(url),
+    id,
+    title,
     url,
-    domain: getDomain(url),
-    status: 'Ready',
+    domain,
+    status: normalizeSourceStatus(document.status),
     addedDate: toDateOnly(document.created_at),
-    documentId: document.document_id,
-    chunkCount: document.revision_count,
-    summary: '',
+    documentId: id || null,
+    chunkCount,
+    summary: typeof document.summary === 'string' ? document.summary : '',
   };
 }
 
-export async function fetchSources(): Promise<Source[]> {
-  const result = await apiRequest<BackendDocumentList>(
-    '/api/v1/mobile/rag/documents?limit=100&offset=0'
+export async function listSources(
+  limit = 100,
+  offset = 0
+): Promise<ListSourcesResponse> {
+  const query = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+
+  const raw = await apiRequest<unknown>(
+    `/api/v1/mobile/rag/documents?${query.toString()}`
   );
 
+  return parseWithSchema(backendDocumentListSchema, raw, 'document list');
+}
+
+export async function fetchSources(): Promise<Source[]> {
+  const result = await listSources(100, 0);
   return result.documents.map(toSource);
 }
 
+export async function ingestSource(url: string): Promise<IngestSourceResponse> {
+  const raw = await apiRequest<unknown>('/api/v1/mobile/rag/ingest', {
+    method: 'POST',
+    body: JSON.stringify({
+      url,
+      max_tokens: 1000,
+      overlap_tokens: 0,
+    }),
+  });
+
+  return parseWithSchema(backendIngestResponseSchema, raw, 'ingest');
+}
+
 export async function addSource(url: string): Promise<Source> {
-  const result = await apiRequest<BackendIngestResponse>(
-    '/api/v1/mobile/rag/ingest',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        url,
-        max_tokens: 1000,
-        overlap_tokens: 0,
-      }),
-    }
-  );
+  const result = await ingestSource(url);
+  const domain = getDomain(url);
 
   return {
     id: result.document_id,
-    title: getDomain(url),
+    title: domain,
     url,
-    domain: getDomain(url),
+    domain,
     status: 'Ready',
     addedDate: new Date().toISOString().slice(0, 10),
     documentId: result.document_id,
@@ -112,16 +211,17 @@ export async function addSource(url: string): Promise<Source> {
 }
 
 export async function deleteSource(sourceId: string): Promise<void> {
-  await apiRequest<{ document_id: string; deleted: boolean }>(
+  const raw = await apiRequest<unknown>(
     `/api/v1/mobile/rag/documents/${encodeURIComponent(sourceId)}`,
     {
       method: 'DELETE',
     }
   );
+  parseWithSchema(backendDeleteResponseSchema, raw, 'delete source');
 }
 
 export async function refreshSource(sourceId: string): Promise<Source> {
-  const result = await apiRequest<BackendIngestResponse>(
+  const raw = await apiRequest<unknown>(
     `/api/v1/mobile/rag/documents/${encodeURIComponent(sourceId)}/refresh`,
     {
       method: 'POST',
@@ -131,15 +231,15 @@ export async function refreshSource(sourceId: string): Promise<Source> {
       }),
     }
   );
-
+  const result = parseWithSchema(backendIngestResponseSchema, raw, 'refresh source');
   const detail = await fetchSourceById(sourceId);
 
   return {
     ...(detail ?? {
       id: sourceId,
-      title: '',
+      title: 'Untitled source',
       url: '',
-      domain: '',
+      domain: 'local',
       status: 'Ready' as const,
       addedDate: new Date().toISOString().slice(0, 10),
       documentId: sourceId,
@@ -154,11 +254,12 @@ export async function refreshSource(sourceId: string): Promise<Source> {
 export async function fetchSourceChunks(
   sourceId: string
 ): Promise<SourceChunk[]> {
-  const detail = await apiRequest<BackendDocumentDetail>(
+  const raw = await apiRequest<unknown>(
     `/api/v1/mobile/rag/documents/${encodeURIComponent(sourceId)}`
   );
+  const detail = parseWithSchema(backendDocumentDetailSchema, raw, 'source detail');
 
-  return detail.chunks.map((chunk) => ({
+  return (detail.chunks ?? []).map((chunk) => ({
     index: chunk.chunk_index,
     headingPath: (chunk.heading_path ?? []).join(' > '),
     excerpt: chunk.preview,
@@ -170,10 +271,10 @@ export async function fetchSourceById(
   sourceId: string
 ): Promise<Source | null> {
   try {
-    const detail = await apiRequest<BackendDocumentDetail>(
+    const raw = await apiRequest<unknown>(
       `/api/v1/mobile/rag/documents/${encodeURIComponent(sourceId)}`
     );
-
+    const detail = parseWithSchema(backendDocumentDetailSchema, raw, 'source detail');
     return toSource(detail.document);
   } catch (error) {
     if (error instanceof Error && 'status' in error && error.status === 404) {
@@ -184,61 +285,13 @@ export async function fetchSourceById(
   }
 }
 
-export type IngestSourceResponse = {
-  document_id: string;
-  revision_id: string;
-  chunk_count: number;
-  chunks: unknown[];
-};
-
-export type KnowledgeDocument = {
-  id: string;
-  title?: string;
-  url?: string;
-  created_at?: string;
-  [key: string]: unknown;
-};
-
-export type ListSourcesResponse = {
-  documents: KnowledgeDocument[];
-  total: number;
-  limit: number;
-  offset: number;
-};
-
-export type AskKnowledgeResponse = {
-  answer: string;
-  insufficient_evidence: boolean;
-  abstention_reason: string | null;
-  citations: unknown[];
-};
-
-export async function ingestSource(url: string): Promise<IngestSourceResponse> {
-  return apiRequest<IngestSourceResponse>("/api/v1/mobile/rag/ingest", {
-    method: "POST",
-    body: JSON.stringify({ url }),
-  });
-}
-
-export async function listSources(
-  limit = 20,
-  offset = 0,
-): Promise<ListSourcesResponse> {
-  const query = new URLSearchParams({
-    limit: String(limit),
-    offset: String(offset),
-  });
-
-  return apiRequest<ListSourcesResponse>(
-    `/api/v1/mobile/rag/documents?${query.toString()}`,
-  );
-}
-
 export async function askKnowledgeBase(
-  query: string,
+  query: string
 ): Promise<AskKnowledgeResponse> {
-  return apiRequest<AskKnowledgeResponse>("/api/v1/mobile/rag/answers", {
-    method: "POST",
+  const raw = await apiRequest<unknown>('/api/v1/mobile/rag/answers', {
+    method: 'POST',
     body: JSON.stringify({ query }),
   });
+
+  return parseWithSchema(askKnowledgeResponseSchema, raw, 'knowledge answer');
 }

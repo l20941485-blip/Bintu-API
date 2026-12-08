@@ -1,12 +1,27 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { AppShell } from './components/layout/AppShell';
 import { ResearchPage } from './pages/ResearchPage';
-import { SourceDetailPage } from './pages/SourceDetailPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { LoginPage } from './pages/LoginPage';
 import { supabase } from './lib/supabase';
+
+const SourceDetailPage = lazy(() =>
+  import('./pages/SourceDetailPage').then((m) => ({ default: m.SourceDetailPage }))
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[240px] items-center justify-center p-6 text-sm text-slate-500">
+      Loading view…
+    </div>
+  );
+}
 
 function ProtectedAppShell() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -23,9 +38,10 @@ function ProtectedAppShell() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) {
-        setSession(nextSession ?? null);
+      if (!active) {
+        return;
       }
+      setSession(nextSession ?? null);
     });
 
     return () => {
@@ -52,7 +68,11 @@ function ProtectedAppShell() {
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: <LoginPage />,
+    element: (
+      <Suspense fallback={<RouteFallback />}>
+        <LoginPage />
+      </Suspense>
+    ),
   },
   {
     element: <ProtectedAppShell />,
@@ -63,11 +83,19 @@ export const router = createBrowserRouter([
       },
       {
         path: '/sources/:sourceId',
-        element: <SourceDetailPage />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <SourceDetailPage />
+          </Suspense>
+        ),
       },
       {
         path: '/settings',
-        element: <SettingsPage />,
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <SettingsPage />
+          </Suspense>
+        ),
       },
     ],
   },

@@ -1,5 +1,11 @@
-import { useParams, Link } from 'react-router-dom';
-import { useSourceDetail, useSourceChunks } from '../hooks/useSources';
+import { useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import {
+  useSourceDetail,
+  useSourceChunks,
+  useRefreshSource,
+  useDeleteSource,
+} from '../hooks/useSources';
 import { SourceStatusBadge } from '../components/sources/SourceStatusBadge';
 import { Button } from '../components/common/Button';
 import { ErrorAlert } from '../components/common/ErrorAlert';
@@ -8,8 +14,14 @@ import { formatDate } from '../lib/format';
 
 export function SourceDetailPage() {
   const { sourceId } = useParams<{ sourceId: string }>();
-  const { data: source, isLoading, isError, refetch } = useSourceDetail(sourceId || '');
-  const { data: chunks } = useSourceChunks(sourceId || '');
+  const navigate = useNavigate();
+  const activeId = sourceId || '';
+
+  const { data: source, isLoading, isError, refetch } = useSourceDetail(activeId);
+  const { data: chunks } = useSourceChunks(activeId);
+  const refreshMutation = useRefreshSource();
+  const deleteMutation = useDeleteSource();
+  const [actionError, setActionError] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -36,6 +48,33 @@ export function SourceDetailPage() {
     );
   }
 
+  const handleAskAboutSource = () => {
+    navigate(`/?sourceId=${encodeURIComponent(source.id)}`);
+  };
+
+  const handleRefresh = async () => {
+    if (!source.id) return;
+    setActionError(null);
+    try {
+      await refreshMutation.mutateAsync(source.id);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to refresh source.');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!source.id) return;
+    setActionError(null);
+    try {
+      await deleteMutation.mutateAsync(source.id);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to delete source.');
+    }
+  };
+
+  const isBusy = refreshMutation.isPending || deleteMutation.isPending;
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <Link
@@ -60,6 +99,10 @@ export function SourceDetailPage() {
             {source.url}
           </a>
         </div>
+
+        {actionError && (
+          <ErrorAlert message={actionError} onRetry={() => setActionError(null)} />
+        )}
 
         <div className="grid grid-cols-2 gap-4 p-4 border border-slate-200 rounded-lg bg-slate-50">
           <div>
@@ -92,14 +135,27 @@ export function SourceDetailPage() {
         )}
 
         <div className="flex items-center gap-3">
-          <Button variant="primary" disabled={source.status !== 'Ready'}>
+          <Button
+            variant="primary"
+            disabled={source.status !== 'Ready' || isBusy}
+            onClick={handleAskAboutSource}
+          >
             Ask about this source
           </Button>
-          <Button variant="secondary" disabled={source.status === 'Processing'}>
-            Refresh
+          <Button
+            variant="secondary"
+            disabled={source.status === 'Processing' || isBusy}
+            onClick={handleRefresh}
+          >
+            {refreshMutation.isPending ? 'Refreshing…' : 'Refresh'}
           </Button>
-          <Button variant="ghost" className="text-red-600 hover:bg-red-50">
-            Delete
+          <Button
+            variant="ghost"
+            className="text-red-600 hover:bg-red-50"
+            disabled={isBusy}
+            onClick={handleDelete}
+          >
+            {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
           </Button>
         </div>
 

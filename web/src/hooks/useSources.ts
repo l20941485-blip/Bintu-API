@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
-import type { Source, SourceChunk, SourceStatus } from '../types/source';
+import type { Source, SourceChunk } from '../types/source';
 import {
-  listSources,
+  fetchSources,
   ingestSource,
   deleteSource,
   refreshSource,
   fetchSourceChunks,
-  type KnowledgeDocument,
+  fetchSourceById,
   type IngestSourceResponse,
 } from '../api/sources';
 import { supabase } from '../lib/supabase';
@@ -47,79 +47,12 @@ function useSession(): Session | null {
   return session;
 }
 
-function deriveDomain(rawUrl: string | undefined): string {
-  if (!rawUrl) {
-    return 'local';
-  }
-  try {
-    return new URL(rawUrl).hostname;
-  } catch {
-    return rawUrl;
-  }
-}
-
-function normalizeStatus(rawStatus: unknown): SourceStatus {
-  if (typeof rawStatus !== 'string') {
-    return 'Ready';
-  }
-  const lower = rawStatus.toLowerCase();
-  if (lower === 'processing' || lower === 'pending') {
-    return 'Processing';
-  }
-  if (lower === 'failed' || lower === 'error') {
-    return 'Failed';
-  }
-  return 'Ready';
-}
-
-function toSource(document: KnowledgeDocument): Source {
-  const url =
-    typeof document.url === 'string'
-      ? document.url
-      : typeof document.canonical_url === 'string'
-        ? document.canonical_url
-        : '';
-  const id =
-    typeof document.id === 'string'
-      ? document.id
-      : typeof document.document_id === 'string'
-        ? document.document_id
-        : '';
-  const chunkCount =
-    typeof document.chunk_count === 'number'
-      ? document.chunk_count
-      : typeof document.revision_count === 'number'
-        ? document.revision_count
-        : 0;
-
-  return {
-    id,
-    title:
-      typeof document.title === 'string' && document.title.trim()
-        ? document.title
-        : url || 'Untitled source',
-    url,
-    domain: deriveDomain(url),
-    status: normalizeStatus(document.status),
-    addedDate:
-      typeof document.created_at === 'string'
-        ? document.created_at
-        : new Date().toISOString(),
-    documentId: id || null,
-    chunkCount,
-    summary: typeof document.summary === 'string' ? document.summary : '',
-  };
-}
-
 export function useSources() {
   const session = useSession();
 
   return useQuery<Source[]>({
     queryKey: ['sources'],
-    queryFn: async () => {
-      const result = await listSources();
-      return result.documents.map(toSource);
-    },
+    queryFn: fetchSources,
     enabled: Boolean(session),
     refetchInterval: false,
   });
@@ -155,8 +88,10 @@ export function useDeleteSource() {
 
       await deleteSource(sourceId);
     },
-    onSuccess: () => {
+    onSuccess: (_data, sourceId) => {
       void queryClient.invalidateQueries({ queryKey: ['sources'] });
+      void queryClient.invalidateQueries({ queryKey: ['source', sourceId] });
+      void queryClient.invalidateQueries({ queryKey: ['chunks', sourceId] });
     },
   });
 }
@@ -166,15 +101,17 @@ export function useRefreshSource() {
   const session = useSession();
 
   return useMutation({
-    mutationFn: async (sourceId: string): Promise<unknown> => {
+    mutationFn: async (sourceId: string): Promise<Source> => {
       if (!session) {
         throw new Error('Sign in to refresh a source.');
       }
 
       return refreshSource(sourceId);
     },
-    onSuccess: () => {
+    onSuccess: (_data, sourceId) => {
       void queryClient.invalidateQueries({ queryKey: ['sources'] });
+      void queryClient.invalidateQueries({ queryKey: ['source', sourceId] });
+      void queryClient.invalidateQueries({ queryKey: ['chunks', sourceId] });
     },
   });
 }
@@ -184,13 +121,7 @@ export function useSourceDetail(sourceId: string) {
 
   return useQuery<Source | null>({
     queryKey: ['source', sourceId],
-    queryFn: async () => {
-      const result = await listSources();
-      const document = result.documents.find(
-        (item) => item.id === sourceId || item.document_id === sourceId,
-      );
-      return document ? toSource(document) : null;
-    },
+    queryFn: () => fetchSourceById(sourceId),
     enabled: Boolean(session) && Boolean(sourceId),
   });
 }
@@ -200,9 +131,7 @@ export function useSourceChunks(sourceId: string) {
 
   return useQuery<SourceChunk[]>({
     queryKey: ['chunks', sourceId],
-    queryFn: async () => {
-      return fetchSourceChunks(sourceId);
-    },
+    queryFn: () => fetchSourceChunks(sourceId),
     enabled: Boolean(session) && Boolean(sourceId),
   });
 }
