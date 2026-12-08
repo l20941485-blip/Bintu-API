@@ -39,6 +39,8 @@ const pythonAnswers: MockAnswerEntry[] = [
       ],
       confidence: 'high',
       hasRelevantInfo: true,
+      insufficientEvidence: false,
+      abstentionReason: null,
     },
   },
   {
@@ -74,6 +76,8 @@ const pythonAnswers: MockAnswerEntry[] = [
       ],
       confidence: 'high',
       hasRelevantInfo: true,
+      insufficientEvidence: false,
+      abstentionReason: null,
     },
   },
   {
@@ -109,6 +113,8 @@ const pythonAnswers: MockAnswerEntry[] = [
       ],
       confidence: 'high',
       hasRelevantInfo: true,
+      insufficientEvidence: false,
+      abstentionReason: null,
     },
   },
   {
@@ -144,6 +150,8 @@ const pythonAnswers: MockAnswerEntry[] = [
       ],
       confidence: 'high',
       hasRelevantInfo: true,
+      insufficientEvidence: false,
+      abstentionReason: null,
     },
   },
   {
@@ -179,6 +187,8 @@ const pythonAnswers: MockAnswerEntry[] = [
       ],
       confidence: 'high',
       hasRelevantInfo: true,
+      insufficientEvidence: false,
+      abstentionReason: null,
     },
   },
   {
@@ -214,6 +224,8 @@ const pythonAnswers: MockAnswerEntry[] = [
       ],
       confidence: 'high',
       hasRelevantInfo: true,
+      insufficientEvidence: false,
+      abstentionReason: null,
     },
   },
 ];
@@ -252,6 +264,8 @@ const ianaAnswers: MockAnswerEntry[] = [
       ],
       confidence: 'high',
       hasRelevantInfo: true,
+      insufficientEvidence: false,
+      abstentionReason: null,
     },
   },
   {
@@ -287,6 +301,8 @@ const ianaAnswers: MockAnswerEntry[] = [
       ],
       confidence: 'high',
       hasRelevantInfo: true,
+      insufficientEvidence: false,
+      abstentionReason: null,
     },
   },
 ];
@@ -307,6 +323,8 @@ export function findMockAnswer(
       citations: [],
       confidence: 'low',
       hasRelevantInfo: false,
+      insufficientEvidence: true,
+      abstentionReason: 'No sufficiently relevant passages found in selected sources.',
     };
   }
 
@@ -335,5 +353,7 @@ export function findMockAnswer(
     citations: [],
     confidence: 'low',
     hasRelevantInfo: false,
+      insufficientEvidence: true,
+      abstentionReason: 'No sufficiently relevant passages found in selected sources.',
   };
 }

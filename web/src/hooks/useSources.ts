@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
-import type { Source, SourceStatus } from '../types/source';
+import type { Source, SourceChunk, SourceStatus } from '../types/source';
+import { fetchSourceChunks } from '../api/sources';
 import {
   listSources,
   ingestSource,
@@ -199,14 +200,10 @@ export function useSourceDetail(sourceId: string) {
 export function useSourceChunks(sourceId: string) {
   const session = useSession();
 
-  return useQuery({
+  return useQuery<SourceChunk[]>({
     queryKey: ['chunks', sourceId],
     queryFn: async () => {
-      const result = await listSources();
-      const document = result.documents.find(
-        (item) => item.id === sourceId || item.document_id === sourceId,
-      );
-      return document ? [] : [];
+      return fetchSourceChunks(sourceId);
     },
     enabled: Boolean(session) && Boolean(sourceId),
   });
