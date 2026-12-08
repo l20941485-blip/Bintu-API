@@ -2,17 +2,15 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import type { Source, SourceChunk, SourceStatus } from '../types/source';
-import { fetchSourceChunks } from '../api/sources';
 import {
   listSources,
   ingestSource,
   deleteSource,
   refreshSource,
-} from '../api/knowledge';
-import type {
-  KnowledgeDocument,
-  IngestSourceResponse,
-} from '../api/knowledge';
+  fetchSourceChunks,
+  type KnowledgeDocument,
+  type IngestSourceResponse,
+} from '../api/sources';
 import { supabase } from '../lib/supabase';
 
 function useSession(): Session | null {
