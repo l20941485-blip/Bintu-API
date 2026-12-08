@@ -12,6 +12,7 @@ export function ResearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: sources = [] } = useSources();
   const [selectedSource, setSelectedSource] = useState<Source | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('chat');
 
   useEffect(() => {
@@ -32,6 +33,7 @@ export function ResearchPage() {
 
   const handleSelectSource = (source: Source) => {
     setSelectedSource(source);
+    setShowDetails(true);
     setMobileTab('details');
   };
 
@@ -41,7 +43,7 @@ export function ResearchPage() {
   };
 
   return (
-    <div className="h-[calc(100vh-3.5rem)]">
+    <div className="h-[calc(100vh-3.5rem)] bg-slate-50">
       {/* Mobile tabs */}
       <div className="lg:hidden border-b border-slate-200 bg-white">
         <div className="flex" role="tablist" aria-label="Workspace sections">
@@ -105,12 +107,16 @@ export function ResearchPage() {
           role="tabpanel"
           className={`h-full ${mobileTab === 'chat' ? 'block' : 'hidden'}`}
         >
-          <ChatPanel selectedSource={selectedSource} />
+          <ChatPanel
+            selectedSource={selectedSource}
+            isDetailsOpen={showDetails}
+            onToggleDetails={() => setShowDetails((prev) => !prev)}
+          />
         </div>
         <div
           id="panel-details"
           role="tabpanel"
-          className={`h-full overflow-y-auto ${mobileTab === 'details' ? 'block' : 'hidden'}`}
+          className={`h-full overflow-y-auto bg-white ${mobileTab === 'details' ? 'block' : 'hidden'}`}
         >
           <SourceDetailPanel
             source={selectedSource}
@@ -122,27 +128,37 @@ export function ResearchPage() {
         </div>
       </div>
 
-      {/* Desktop three-column layout */}
+      {/* Desktop rail + main workspace */}
       <div className="hidden lg:grid lg:grid-cols-12 lg:h-[calc(100vh-3.5rem)]">
-        <div className="col-span-3 border-r border-slate-200 overflow-y-auto">
+        <div className="col-span-3 border-r border-slate-200 bg-white overflow-y-auto">
           <SourceLibrary
             selectedSource={selectedSource}
             onSelectSource={handleSelectSource}
             onAskSource={handleAskSource}
           />
         </div>
-        <div className="col-span-6 overflow-hidden flex flex-col">
-          <ChatPanel selectedSource={selectedSource} />
-        </div>
-        <div className="col-span-3 border-l border-slate-200 overflow-y-auto">
-          <SourceDetailPanel
-            source={selectedSource}
-            onAsk={handleAskSource}
-            onDeleted={(deletedId) =>
-              setSelectedSource((prev) => (prev?.id === deletedId ? null : prev))
-            }
+        <div
+          className={`${
+            showDetails ? 'lg:col-span-6' : 'lg:col-span-9'
+          } overflow-hidden flex flex-col bg-slate-50`}
+        >
+          <ChatPanel
+            selectedSource={selectedSource}
+            isDetailsOpen={showDetails}
+            onToggleDetails={() => setShowDetails((prev) => !prev)}
           />
         </div>
+        {showDetails && (
+          <div className="lg:col-span-3 border-l border-slate-200 bg-white overflow-y-auto">
+            <SourceDetailPanel
+              source={selectedSource}
+              onAsk={handleAskSource}
+              onDeleted={(deletedId) =>
+                setSelectedSource((prev) => (prev?.id === deletedId ? null : prev))
+              }
+            />
+          </div>
+        )}
       </div>
     </div>
   );

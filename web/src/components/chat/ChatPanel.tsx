@@ -8,9 +8,15 @@ import { Button } from '../common/Button';
 
 interface ChatPanelProps {
   selectedSource: Source | null;
+  isDetailsOpen?: boolean;
+  onToggleDetails?: () => void;
 }
 
-export function ChatPanel({ selectedSource }: ChatPanelProps) {
+export function ChatPanel({
+  selectedSource,
+  isDetailsOpen = false,
+  onToggleDetails,
+}: ChatPanelProps) {
   const { messages, isLoading, lastResult, ask, clearConversation } =
     useAskSource(selectedSource?.id ?? null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -21,7 +27,7 @@ export function ChatPanel({ selectedSource }: ChatPanelProps) {
 
   if (!selectedSource) {
     return (
-      <div className="flex items-center justify-center h-full">
+      <div className="flex items-center justify-center h-full p-6">
         <EmptyState
           icon="💬"
           title="Select a source to begin"
@@ -33,8 +39,8 @@ export function ChatPanel({ selectedSource }: ChatPanelProps) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-slate-200">
-        <div className="flex items-center justify-between">
+      <div className="p-4 border-b border-slate-200 bg-white">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-slate-800 truncate">
               {selectedSource.title}
@@ -43,11 +49,23 @@ export function ChatPanel({ selectedSource }: ChatPanelProps) {
               {selectedSource.url}
             </p>
           </div>
-          {messages.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={clearConversation}>
-              Clear conversation
-            </Button>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {onToggleDetails && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={onToggleDetails}
+                aria-expanded={isDetailsOpen}
+              >
+                {isDetailsOpen ? 'Hide details' : 'Details'}
+              </Button>
+            )}
+            {messages.length > 0 && (
+              <Button size="sm" variant="ghost" onClick={clearConversation}>
+                Clear conversation
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -82,7 +100,7 @@ export function ChatPanel({ selectedSource }: ChatPanelProps) {
                     abstentionReason={msg.abstentionReason}
                   />
                 ) : (
-                  <div className="p-4 rounded-lg border border-slate-200">
+                  <div className="p-4 rounded-lg border border-slate-200 bg-white">
                     <p className="text-sm text-slate-700">{msg.content}</p>
                   </div>
                 )}
@@ -108,7 +126,7 @@ export function ChatPanel({ selectedSource }: ChatPanelProps) {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="p-4 border-t border-slate-200">
+      <div className="p-4 border-t border-slate-200 bg-white">
         <QuestionInput
           onAsk={ask}
           isLoading={isLoading}
