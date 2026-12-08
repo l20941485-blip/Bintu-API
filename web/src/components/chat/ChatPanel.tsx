@@ -68,12 +68,18 @@ export function ChatPanel({ selectedSource }: ChatPanelProps) {
               </div>
             ) : (
               <div className="w-full">
-                {msg.citations && msg.confidence ? (
+                {msg.isError ? (
+                  <div className="p-4 rounded-lg border border-red-200 bg-red-50">
+                    <p className="text-sm text-red-800">{msg.content}</p>
+                  </div>
+                ) : msg.citations && msg.confidence ? (
                   <AnswerCard
                     answer={msg.content}
                     citations={msg.citations}
                     confidence={msg.confidence}
-                    hasRelevantInfo={msg.citations.length > 0}
+                    hasRelevantInfo={!msg.insufficientEvidence}
+                    insufficientEvidence={msg.insufficientEvidence}
+                    abstentionReason={msg.abstentionReason}
                   />
                 ) : (
                   <div className="p-4 rounded-lg border border-slate-200">

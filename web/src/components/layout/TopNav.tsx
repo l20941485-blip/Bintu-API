@@ -1,9 +1,30 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { supabase } from '../../lib/supabase';
 
 export function TopNav() {
   const location = useLocation();
+  const navigate = useNavigate();
 
   const isActive = (path: string) => location.pathname === path;
+
+  async function handleSignOut() {
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/$/, '');
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+
+    if (token) {
+      await fetch(`${apiBase}/api/v1/auth/signout`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      }).catch(() => {});
+    }
+
+    await supabase.auth.signOut();
+    navigate('/login', { replace: true });
+  }
 
   return (
     <header className="border-b border-slate-200 bg-white">
@@ -45,12 +66,21 @@ export function TopNav() {
             </nav>
           </div>
 
-          <Link
-            to="/"
-            className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-          >
-            + New source
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+            >
+              + New source
+            </Link>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-50 transition-colors"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </div>
     </header>

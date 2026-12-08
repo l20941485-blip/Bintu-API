@@ -10,10 +10,11 @@ interface AnswerCardProps {
   citations: Citation[];
   confidence: Confidence;
   hasRelevantInfo: boolean;
+  insufficientEvidence?: boolean;
+  abstentionReason?: string | null;
 }
 
 function renderAnswerWithCitations(answer: string) {
-  // Split on citation markers like [1], [2], etc.
   const parts = answer.split(/(\[\d+\])/g);
 
   return parts.map((part, index) => {
@@ -45,15 +46,25 @@ function renderAnswerWithCitations(answer: string) {
   });
 }
 
-export function AnswerCard({ answer, citations, confidence, hasRelevantInfo }: AnswerCardProps) {
+export function AnswerCard({
+  answer,
+  citations,
+  confidence,
+  hasRelevantInfo,
+  insufficientEvidence = false,
+  abstentionReason = null,
+}: AnswerCardProps) {
   const { showToast } = useToast();
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(answer).then(() => {
-      showToast('Answer copied to clipboard.', 'success');
-    }).catch(() => {
-      showToast('Failed to copy.', 'error');
-    });
+    navigator.clipboard
+      .writeText(answer)
+      .then(() => {
+        showToast('Answer copied to clipboard.', 'success');
+      })
+      .catch(() => {
+        showToast('Failed to copy.', 'error');
+      });
   };
 
   const confidenceConfig = {
@@ -62,7 +73,31 @@ export function AnswerCard({ answer, citations, confidence, hasRelevantInfo }: A
     low: { variant: 'error' as const, label: 'Low confidence' },
   };
 
-  if (!hasRelevantInfo) {
+  if (insufficientEvidence) {
+    return (
+      <div className="p-4 rounded-lg border border-amber-200 bg-amber-50 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <Badge variant="warning">Insufficient evidence</Badge>
+          {answer && (
+            <Button size="sm" variant="ghost" onClick={handleCopy}>
+              Copy note
+            </Button>
+          )}
+        </div>
+        <p className="text-sm font-medium text-amber-900">
+          {answer || 'Abstained because verified evidence in the selected source was insufficient.'}
+        </p>
+        {abstentionReason && (
+          <p className="text-xs text-amber-800">
+            Reason: {abstentionReason}
+          </p>
+        )}
+        <CitationList citations={citations} />
+      </div>
+    );
+  }
+
+  if (!hasRelevantInfo && !answer) {
     return (
       <div className="p-4 rounded-lg border border-amber-200 bg-amber-50">
         <p className="text-sm text-amber-800">

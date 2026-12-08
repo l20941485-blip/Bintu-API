@@ -8,6 +8,9 @@ export interface ChatMessage {
   content: string;
   citations?: Citation[];
   confidence?: Confidence;
+  insufficientEvidence?: boolean;
+  abstentionReason?: string | null;
+  isError?: boolean;
   timestamp: string;
 }
 
@@ -16,4 +19,6 @@ export interface AnswerResult {
   citations: Citation[];
   confidence: Confidence;
   hasRelevantInfo: boolean;
+  insufficientEvidence: boolean;
+  abstentionReason: string | null;
 }

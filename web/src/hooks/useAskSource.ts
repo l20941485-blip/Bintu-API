@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { ChatMessage, AnswerResult } from '../types/chat';
-import * as answerService from '../services/mockAnswerService';
+import { askSourceQuestion } from '../api/answers';
 
 export function useAskSource(sourceId: string | null) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -22,26 +22,36 @@ export function useAskSource(sourceId: string | null) {
       setIsLoading(true);
 
       try {
-        const result = await answerService.askSourceQuestion(sourceId, question);
+        const result = await askSourceQuestion(sourceId, question);
         setLastResult(result);
+
+        const assistantContent = result.insufficientEvidence
+          ? result.abstentionReason ||
+            result.answer ||
+            'Insufficient evidence in this source to answer reliably.'
+          : result.answer;
 
         const assistantMessage: ChatMessage = {
           id: `msg-${Date.now() + 1}`,
           role: 'assistant',
-          content: result.hasRelevantInfo
-            ? result.answer
-            : 'No relevant information found in this source.',
+          content: assistantContent,
           citations: result.citations,
           confidence: result.confidence,
+          insufficientEvidence: result.insufficientEvidence,
+          abstentionReason: result.abstentionReason,
           timestamp: new Date().toISOString(),
         };
 
         setMessages((prev) => [...prev, assistantMessage]);
-      } catch {
+      } catch (err) {
         const errorMessage: ChatMessage = {
           id: `msg-${Date.now() + 1}`,
           role: 'assistant',
-          content: 'An error occurred while searching the source. Please try again.',
+          content:
+            err instanceof Error && err.message
+              ? err.message
+              : 'An error occurred while searching the source. Please try again.',
+          isError: true,
           timestamp: new Date().toISOString(),
         };
         setMessages((prev) => [...prev, errorMessage]);

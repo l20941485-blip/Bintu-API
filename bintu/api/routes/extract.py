@@ -26,6 +26,11 @@ from bintu.api.schemas import (
     MobileScrapeTextRequest,
     ScrapeTextResponse,
 )
+from bintu.api.dependencies import (
+    authenticate_principal,
+    authorize_access,
+    require_access_context,
+)
 from bintu.api.scrape_adapter import (
     _build_response,
 )
@@ -170,10 +175,9 @@ async def mobile_scrape_text(
     persist: bool = True,
 ) -> ScrapeTextResponse:
     settings = request.app.state.settings
-    user_id = await asyncio.to_thread(
-        verify_supabase_user,
-        request,
-        request.app.state.settings,
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(request, principal)
     )
 
     if payload.render_js and not settings.render_js_enabled:
@@ -192,7 +196,7 @@ async def mobile_scrape_text(
         payload.include_nav,
         payload.include_header,
         payload.include_footer,
-        f"supabase:{user_id}",
+        f"supabase:{access_context.user_id}",
         payload.main_content_only,
         payload.render_js,
         links,

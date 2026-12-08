@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
-import asyncio
+import inspect
 from datetime import UTC, datetime
 from typing import Any
+
+
+async def _exec(query: Any) -> Any:
+    result = query.execute()
+    if inspect.isawaitable(result):
+        return await result
+    return result
 
 
 class SupabaseAPIKeyRepository:
@@ -19,18 +26,14 @@ class SupabaseAPIKeyRepository:
         name: str,
         scopes: tuple[str, ...],
     ) -> str:
-        response = await asyncio.to_thread(
-            lambda: (
-                self._client.table("api_keys")
-                .insert(
-                    {
-                        "user_id": user_id,
-                        "key_hash": key_hash,
-                        "name": name,
-                        "scopes": list(scopes),
-                    }
-                )
-                .execute()
+        response = await _exec(
+            self._client.table("api_keys").insert(
+                {
+                    "user_id": user_id,
+                    "key_hash": key_hash,
+                    "name": name,
+                    "scopes": list(scopes),
+                }
             )
         )
         rows = response.data or []
@@ -40,26 +43,22 @@ class SupabaseAPIKeyRepository:
         return api_key_id
 
     async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool:
-        response = await asyncio.to_thread(
-            lambda: (
-                self._client.table("api_keys")
-                .update({"revoked_at": datetime.now(UTC).isoformat()})
-                .eq("user_id", user_id)
-                .eq("id", api_key_id)
-                .is_("revoked_at", "null")
-                .execute()
-            )
+        response = await _exec(
+            self._client.table("api_keys")
+            .update({"revoked_at": datetime.now(UTC).isoformat()})
+            .eq("user_id", user_id)
+            .eq("id", api_key_id)
+            .is_("revoked_at", "null")
         )
         return bool(response.data)
 
     async def find_api_key(self, *, key_hash: str) -> dict[str, object] | None:
-        response = (
-            await self._client.table("api_keys")
+        response = await _exec(
+            self._client.table("api_keys")
             .select("id,user_id,scopes,key_hash")
             .eq("key_hash", key_hash)
             .is_("revoked_at", "null")
             .maybe_single()
-            .execute()
         )
 
         if response is None:
@@ -67,13 +66,11 @@ class SupabaseAPIKeyRepository:
 
         key = response.data
         if isinstance(key, dict):
-            await (
+            await _exec(
                 self._client.table("api_keys")
                 .update({"last_used_at": datetime.now(UTC).isoformat()})
                 .eq("id", key["id"])
-                .execute()
             )
             return key
 
         return None
-

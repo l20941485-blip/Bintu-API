@@ -1,3 +1,19 @@
+FROM node:22-alpine AS web-builder
+WORKDIR /app/web
+
+COPY web/package*.json ./
+RUN npm ci
+
+COPY web/ ./
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+ARG VITE_API_BASE_URL=
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+
+RUN npm run build
+
 # Use a fixed Debian release instead of the volatile Debian testing image.
 # This avoids Playwright install failures caused by deprecated font packages in the trixie default.
 FROM python:3.12-slim-bookworm
@@ -48,6 +64,7 @@ RUN python -m playwright install chromium
 
 # Copy the application source after the dependency and browser steps are complete.
 COPY . .
+COPY --from=web-builder /app/web/dist ./web/dist
 
 # Document the default HTTP port; runtime PORT controls the listener.
 EXPOSE 10000
