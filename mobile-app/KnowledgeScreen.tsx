@@ -373,7 +373,6 @@ export function KnowledgeScreen({
         {
           query,
           limit: 5,
-          access_labels: [],
           ...(selectedDocumentId ? { document_id: selectedDocumentId } : {}),
         },
       );

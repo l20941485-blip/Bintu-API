@@ -13,18 +13,43 @@ async def _exec(query: Any) -> Any:
     return result
 
 
+def _extract_collection_ids(rows: list[Any]) -> list[str]:
+    return sorted(
+        {
+            row["collection_id"].strip()
+            for row in rows
+            if isinstance(row, dict)
+            and isinstance(row.get("collection_id"), str)
+            and row["collection_id"].strip()
+        }
+    )
+
+
 def _normalize_collections(rows: list[Any]) -> list[dict[str, object]]:
     seen_ids: set[str] = set()
     normalized: list[dict[str, object]] = []
     for row in rows:
         if not isinstance(row, dict):
             continue
-        collection_id = row.get("id")
-        if not isinstance(collection_id, str) or not collection_id or collection_id in seen_ids:
+        raw_id = row.get("id")
+        if not isinstance(raw_id, str):
+            continue
+        collection_id = raw_id.strip()
+        if not collection_id or collection_id in seen_ids:
             continue
         seen_ids.add(collection_id)
         raw_labels = row.get("access_labels")
-        labels = [item for item in raw_labels if isinstance(item, str)] if isinstance(raw_labels, list) else []
+        labels = (
+            sorted(
+                {
+                    item.strip()
+                    for item in raw_labels
+                    if isinstance(item, str) and item.strip()
+                }
+            )
+            if isinstance(raw_labels, list)
+            else []
+        )
         normalized.append(
             {
                 "collection_id": collection_id,
@@ -53,9 +78,12 @@ class SupabaseAccessRepository:
         )
         if response is None:
             return None
-        row = response.data
+        row = getattr(response, "data", None)
         role = row.get("role") if isinstance(row, dict) else None
-        return role if isinstance(role, str) else None
+        if not isinstance(role, str):
+            return None
+        cleaned = role.strip()
+        return cleaned or None
 
     async def list_accessible_collections(
         self,
@@ -76,12 +104,8 @@ class SupabaseAccessRepository:
                 .select("collection_id")
                 .eq("user_id", user_id)
             )
-            member_collection_ids = sorted(
-                {
-                    row["collection_id"]
-                    for row in (member_response.data or [])
-                    if isinstance(row, dict) and isinstance(row.get("collection_id"), str)
-                }
+            member_collection_ids = _extract_collection_ids(
+                getattr(member_response, "data", None) or []
             )
             shared_rows: list[Any] = []
             if member_collection_ids:
@@ -91,8 +115,10 @@ class SupabaseAccessRepository:
                     .in_("id", member_collection_ids)
                     .is_("organization_id", "null")
                 )
-                shared_rows = shared_response.data or []
-            return _normalize_collections((owned_response.data or []) + shared_rows)
+                shared_rows = getattr(shared_response, "data", None) or []
+            return _normalize_collections(
+                (getattr(owned_response, "data", None) or []) + shared_rows
+            )
 
         if organization_role in {"owner", "admin"}:
             response = await _exec(
@@ -100,19 +126,15 @@ class SupabaseAccessRepository:
                 .select("id,access_labels,owner_user_id,organization_id")
                 .eq("organization_id", organization_id)
             )
-            return _normalize_collections(response.data or [])
+            return _normalize_collections(getattr(response, "data", None) or [])
 
         membership_response = await _exec(
             self._client.table("collection_members")
             .select("collection_id")
             .eq("user_id", user_id)
         )
-        member_collection_ids = sorted(
-            {
-                row["collection_id"]
-                for row in (membership_response.data or [])
-                if isinstance(row, dict) and isinstance(row.get("collection_id"), str)
-            }
+        member_collection_ids = _extract_collection_ids(
+            getattr(membership_response, "data", None) or []
         )
         if not member_collection_ids:
             return []
@@ -120,7 +142,7 @@ class SupabaseAccessRepository:
         response = await _exec(
             self._client.table("collections")
             .select("id,access_labels,owner_user_id,organization_id")
-            .eq("organization_id", organization_id)
             .in_("id", member_collection_ids)
+            .eq("organization_id", organization_id)
         )
-        return _normalize_collections(response.data or [])
+        return _normalize_collections(getattr(response, "data", None) or [])
