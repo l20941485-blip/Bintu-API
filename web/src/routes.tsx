@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { Navigate, createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { AppShell } from './components/layout/AppShell';
+import { FloorPanel } from './components/FloorPanel';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { supabase } from './lib/supabase';
 
@@ -132,6 +133,10 @@ export const router = createBrowserRouter([
   {
     element: <ProtectedAppShell />,
     children: [
+      {
+        path: '/floor',
+        element: <FloorPanel />,
+      },
       {
         path: '/sources/:sourceId',
         element: (
