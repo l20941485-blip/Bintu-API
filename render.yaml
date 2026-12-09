@@ -34,7 +34,7 @@ services:
       - key: RENDER_JS_ENABLED
         value: "false"
       - key: VITE_API_BASE_URL
-        value: https://bintu-api.onrender.com
+        value: ""
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_ANON_KEY

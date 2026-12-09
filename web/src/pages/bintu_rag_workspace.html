@@ -1031,7 +1031,7 @@
         mobileNavOpen: false,
         activeIngestTab: "files",
         authMode: "signin", // "signin" | "signup"
-        apiBase: localStorage.getItem(STORAGE_KEYS.apiBase) || "http://127.0.0.1:8000",
+        apiBase: localStorage.getItem(STORAGE_KEYS.apiBase) || window.location.origin,
         token: localStorage.getItem(STORAGE_KEYS.token) || "",
         userEmail: localStorage.getItem(STORAGE_KEYS.userEmail) || "",
         sources: [],
@@ -2383,7 +2383,7 @@
       }
 
       async function runDiagnosticsProbe() {
-        const baseUrl = (document.getElementById("apiBaseInput")?.value || state.apiBase || "http://127.0.0.1:8000")
+        const baseUrl = (document.getElementById("apiBaseInput")?.value || state.apiBase || window.location.origin)
           .trim()
           .replace(/\/+$/, "");
         state.apiBase = baseUrl;
@@ -2549,7 +2549,7 @@ document.getElementById("railAuthBtn")?.addEventListener("click", () => openDraw
         if (apiInput) {
           apiInput.value = state.apiBase;
           apiInput.addEventListener("change", () => {
-            state.apiBase = apiInput.value.trim() || "http://127.0.0.1:8000";
+            state.apiBase = apiInput.value.trim() || window.location.origin;
             localStorage.setItem(STORAGE_KEYS.apiBase, state.apiBase);
           });
         }

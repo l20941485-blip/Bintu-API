@@ -181,6 +181,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "openapi.json",
             "metrics",
             "health",
+            "version",
         )
         resolved_dist = web_dist_dir.resolve()
 
