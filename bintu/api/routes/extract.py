@@ -21,6 +21,11 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query, Request, Security
 
 from bintu.api import scrape_adapter as routes_common
+from bintu.api.dependencies import (
+    authenticate_principal,
+    authorize_access,
+    require_access_context,
+)
 from bintu.api.schemas import (
     ErrorResponse,
     MobileScrapeTextRequest,
@@ -37,7 +42,6 @@ from bintu.scraper.fetcher import _compute_approx_tokens
 from bintu.security.auth import (
     api_key_scheme,
     bearer_scheme,
-    verify_supabase_user,
 )
 
 router = APIRouter(tags=["Extraction"])
@@ -170,10 +174,9 @@ async def mobile_scrape_text(
     persist: bool = True,
 ) -> ScrapeTextResponse:
     settings = request.app.state.settings
-    user_id = await asyncio.to_thread(
-        verify_supabase_user,
-        request,
-        request.app.state.settings,
+    principal = await authenticate_principal(request)
+    access_context = require_access_context(
+        await authorize_access(request, principal)
     )
 
     if payload.render_js and not settings.render_js_enabled:
@@ -192,7 +195,7 @@ async def mobile_scrape_text(
         payload.include_nav,
         payload.include_header,
         payload.include_footer,
-        f"supabase:{user_id}",
+        f"supabase:{access_context.user_id}",
         payload.main_content_only,
         payload.render_js,
         links,
