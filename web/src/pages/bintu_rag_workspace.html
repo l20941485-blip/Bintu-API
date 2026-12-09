@@ -1,0 +1,2829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bintu RAG — Conversational Knowledge Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Optional client-side parsers for spreadsheets & ZIP/DOCX archives with graceful fallbacks -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            gemini: {
+              blue: '#1A73E8',
+              purple: '#9B72CB',
+              teal: '#0D9488',
+              surfaceLight: '#F8FAFD',
+              panelLight: '#F0F4F9',
+              surfaceDark: '#0F1115',
+              panelDark: '#161920',
+            },
+          },
+          boxShadow: {
+            soft: '0 10px 30px -12px rgba(15, 23, 42, 0.08)',
+            card: '0 4px 18px -6px rgba(15, 23, 42, 0.06)',
+            float: '0 18px 40px -14px rgba(15, 23, 42, 0.22)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbars for panes & inspector */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+
+    /* Shared gradient fill for custom geometric B emblem */
+    .bintu-b-fill {
+      fill: url(#bintuBrandGradient);
+    }
+
+    /* Subtle animated accent ring on active status */
+    .gemini-pulse {
+      box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.45);
+      animation: bintuPulse 2.4s infinite;
+    }
+    @keyframes bintuPulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.42);
+      }
+      70% {
+        box-shadow: 0 0 0 7px rgba(26, 115, 232, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(26, 115, 232, 0);
+      }
+    }
+
+    /* Smooth card entrance */
+    .card-enter {
+      animation: cardFadeUp 0.22s ease-out;
+    }
+    @keyframes cardFadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Highlighted chunk when selected from citation or inspector */
+    .chunk-active-highlight {
+      outline: 2px solid #1A73E8;
+      background-color: rgba(26, 115, 232, 0.08);
+    }
+
+    /* Print & Export PDF stylesheet */
+    @media print {
+      @page {
+        size: auto;
+        margin: 14mm;
+      }
+
+      html, body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        height: auto !important;
+        overflow: visible !important;
+        font-size: 11pt;
+      }
+
+      .no-print,
+      #leftRail,
+      #mobileNavBackdrop,
+      #composerBar,
+      #ingestionHubPanel,
+      #drawerBackdrop,
+      #authDrawer,
+      #diagDrawer,
+      #toastStack {
+        display: none !important;
+      }
+
+      #appShell {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      #topHeader {
+        position: static !important;
+        border-bottom: 1.5px solid #CBD5E1 !important;
+        background: #FFFFFF !important;
+        padding-bottom: 8pt !important;
+        margin-bottom: 12pt !important;
+      }
+
+      #workspaceGrid {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      #centerPane,
+      #rightInspector {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      #threadFeed {
+        overflow: visible !important;
+        padding: 0 !important;
+        max-width: none !important;
+      }
+
+      .print-section-break {
+        page-break-before: always;
+        break-before: page;
+        margin-top: 16pt;
+      }
+
+      .print-avoid-break,
+      article {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+      }
+
+      a {
+        color: #0F172A !important;
+        text-decoration: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFD] dark:bg-[#0F1115] text-[#0F172A] dark:text-[#E2E8F0] font-sans antialiased selection:bg-[#1A73E8]/15 selection:text-[#1A73E8]">
+  <!-- Shared SVG Gradient Definition for Custom Geometric 'B' Brand Mark -->
+  <svg width="0" height="0" class="sr-only" aria-hidden="true">
+    <defs>
+      <linearGradient id="bintuBrandGradient" x1="10%" y1="6%" x2="92%" y2="94%">
+        <stop offset="0%" stop-color="#1A73E8" />
+        <stop offset="52%" stop-color="#9B72CB" />
+        <stop offset="100%" stop-color="#0D9488" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Toast Notification Stack -->
+  <div id="toastStack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- App Shell -->
+  <div id="appShell" class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden">
+    <!-- Top Header Bar -->
+    <header
+      id="topHeader"
+      class="sticky top-0 z-30 shrink-0 bg-white/90 dark:bg-[#161920]/90 backdrop-blur-md border-b border-[#E2E8F0] dark:border-[#272C36] px-3 sm:px-5 py-2.5"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Left Brand & Left Rail Toggle -->
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            id="leftRailToggleBtn"
+            type="button"
+            title="Toggle left navigation rail ([ or Ctrl/Cmd+B)"
+            aria-label="Toggle left navigation rail"
+            class="no-print p-2.5 rounded-xl bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] text-[#334155] dark:text-[#CBD5E1] transition-colors shrink-0"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M9 3v18" />
+            </svg>
+          </button>
+
+          <a href="#top" class="flex items-center gap-2.5 min-w-0 group">
+            <div class="w-9 h-9 rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] flex items-center justify-center shrink-0 group-hover:scale-[1.03] transition-transform">
+              <!-- Custom Geometric B Brand Mark -->
+              <svg class="w-5 h-5" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <path
+                  class="bintu-b-fill"
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  d="M6.2 4.2H15.9C19.95 4.2 22.55 6.42 22.55 9.65C22.55 11.5 21.52 12.92 19.88 13.62C21.95 14.28 23.2 15.95 23.2 18.25C23.2 21.72 20.22 23.6 15.85 23.6H6.2V4.2ZM10.3 7.8V12.15H15.35C17.48 12.15 18.65 11.24 18.65 9.95C18.65 8.66 17.48 7.8 15.35 7.8H10.3ZM10.3 15.45V20.0H15.65C17.92 20.0 19.15 19.06 19.15 17.7C19.15 16.34 17.92 15.45 15.65 15.45H10.3Z"
+                />
+                <circle cx="23.4" cy="5.8" r="1.75" class="bintu-b-fill" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm sm:text-base tracking-tight truncate">Bintu RAG</span>
+                <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#1A73E8]/10 text-[#1A73E8] dark:bg-[#1A73E8]/20 dark:text-[#7FB2FA]">
+                  Grounded Workspace
+                </span>
+              </div>
+              <p class="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate hidden sm:block">
+                Multi-format ingestion, citation synthesis &amp; source provenance
+              </p>
+            </div>
+          </a>
+        </div>
+
+        <!-- Center / Right Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- API Base URL Input -->
+          <div class="no-print flex items-center bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] rounded-xl px-2.5 py-1.5 gap-1.5">
+            <label for="apiBaseInput" class="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] hidden xl:inline">
+              API
+            </label>
+            <input
+              id="apiBaseInput"
+              type="text"
+              value="http://127.0.0.1:8000"
+              aria-label="Backend API Base URL"
+              class="bg-transparent text-xs font-mono text-[#0F172A] dark:text-[#E2E8F0] w-36 sm:w-44 focus:outline-none"
+            />
+            <button
+              id="pingApiBtn"
+              type="button"
+              title="Test connection to backend API"
+              class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-white dark:bg-[#161920] hover:bg-[#E2E8F0] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+            >
+              Check
+            </button>
+          </div>
+
+          <!-- Connection Status Pill -->
+          <button
+            id="statusPillBtn"
+            type="button"
+            title="Open CORS & Latency Diagnostics"
+            class="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] hover:border-[#1A73E8]/50 transition-colors"
+          >
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="statusLabel">Checking API…</span>
+            <span id="statusLatency" class="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8]">—</span>
+          </button>
+
+          <!-- Auth Drawer Trigger -->
+          <button
+            id="openAuthBtn"
+            type="button"
+            class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+          >
+            <svg class="w-3.5 h-3.5 text-[#1A73E8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <span id="authHeaderLabel">Sign In</span>
+          </button>
+
+          <!-- Diagnostics Drawer Trigger -->
+          <button
+            id="openDiagBtn"
+            type="button"
+            class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+          >
+            <svg class="w-3.5 h-3.5 text-[#9B72CB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+            <span class="hidden sm:inline">Diagnostics</span>
+          </button>
+
+          <!-- Print / Export PDF Button -->
+          <button
+            id="printWorkspaceBtn"
+            type="button"
+            title="Print or Save Thread & Provenance as PDF"
+            class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#1A73E8] hover:bg-[#155EC0] text-white shadow-sm transition-colors"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            <span>Print / PDF</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button
+            id="themeToggleBtn"
+            type="button"
+            aria-label="Toggle light or dark mode"
+            title="Toggle light or dark mode"
+            class="no-print p-2 rounded-xl bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+          >
+            <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-[#334155]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Left Rail Backdrop -->
+    <div
+      id="mobileNavBackdrop"
+      class="no-print fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-[1px] hidden lg:hidden"
+    ></div>
+
+    <!-- Three-Pane Workspace -->
+    <div id="workspaceGrid" class="flex-1 min-h-0 flex flex-col lg:flex-row lg:overflow-hidden">
+      <!-- 1. Collapsible Left Navigation Rail -->
+      <aside
+        id="leftRail"
+        aria-label="Workspace Navigation"
+        class="no-print fixed lg:static inset-y-0 left-0 z-40 w-72 lg:w-72 shrink-0 bg-[#F0F4F9] dark:bg-[#161920] border-r border-[#E2E8F0] dark:border-[#272C36] flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0"
+      >
+        <div class="p-3 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between gap-2">
+          <button
+            id="newThreadBtn"
+            type="button"
+            class="rail-expandable flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-[#1E232D] hover:bg-[#F8FAFC] dark:hover:bg-[#262C39] border border-[#E2E8F0] dark:border-[#2C3240] text-xs font-semibold shadow-sm transition-colors"
+          >
+            <svg class="w-4 h-4 text-[#1A73E8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span class="rail-label truncate">New Thread</span>
+          </button>
+
+          <button
+            id="collapseRailBtn"
+            type="button"
+            title="Collapse rail ([)"
+            aria-label="Collapse left navigation rail"
+            class="p-2 rounded-xl hover:bg-white/70 dark:hover:bg-[#1E232D] text-[#475569] dark:text-[#94A3B8] transition-colors shrink-0"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-2.5 space-y-1 border-b border-[#E2E8F0] dark:border-[#272C36]">
+          <button
+            id="railIngestFilesBtn"
+            type="button"
+            title="Upload PDF, Word, or Spreadsheet files"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1E293B] dark:text-[#E2E8F0] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+          >
+            <svg class="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span class="rail-label truncate">Upload &amp; Ingest Hub</span>
+          </button>
+</div>
+
+        <div class="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-1.5">
+          <div class="rail-label px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+            Recent Threads
+          </div>
+          <div id="recentThreadsList" class="space-y-1"></div>
+        </div>
+
+        <div class="p-2.5 border-t border-[#E2E8F0] dark:border-[#272C36] space-y-1">
+          <button
+            id="railAuthBtn"
+            type="button"
+            title="Authentication & Bearer Session"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+          >
+            <svg class="w-4 h-4 text-[#1A73E8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span id="railAuthLabel" class="rail-label truncate">Auth &amp; Session</span>
+          </button>
+
+          <button
+            id="railDiagBtn"
+            type="button"
+            title="CORS & Latency Diagnostics"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+          >
+            <svg class="w-4 h-4 text-[#9B72CB] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            <span class="rail-label truncate">CORS &amp; Latency</span>
+          </button>
+
+          <button
+            id="railPrintBtn"
+            type="button"
+            title="Print or export conversation as PDF"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+          >
+            <svg class="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            <span class="rail-label truncate">Print Conversation</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- 2. Center Conversational RAG Pane -->
+      <main id="centerPane" class="flex-1 min-w-0 flex flex-col bg-[#F8FAFD] dark:bg-[#0F1115] lg:overflow-hidden">
+        <!-- Full Multi-Format File + URL + Batch URL + Raw Text Ingestion Hub -->
+        <section
+          id="ingestionHubPanel"
+          aria-label="Multi-Format File, URL, and Raw Text Ingestion"
+          class="no-print border-b border-[#E2E8F0] dark:border-[#272C36] bg-white dark:bg-[#161920] px-4 sm:px-6 py-3.5 shrink-0"
+        >
+          <div class="max-w-4xl mx-auto space-y-3">
+            <!-- Ingestion Mode Tabs -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] p-1 border border-[#E2E8F0] dark:border-[#2C3240]">
+                <button
+                  type="button"
+                  data-ingest-tab="files"
+                  class="ingest-tab-btn px-3 py-1 rounded-xl text-xs font-semibold bg-white dark:bg-[#161920] text-[#1A73E8] shadow-sm transition-colors"
+                >
+                  Files (PDF / Doc / Sheet)
+                </button>
+                <button
+                  type="button"
+                  data-ingest-tab="urls"
+                  class="ingest-tab-btn px-3 py-1 rounded-xl text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white transition-colors"
+                >
+                  URL &amp; Batch URLs
+                </button>
+                <button
+                  type="button"
+                  data-ingest-tab="raw"
+                  class="ingest-tab-btn px-3 py-1 rounded-xl text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white transition-colors"
+                >
+                  Raw Text / Markdown
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                <span id="activeJobsBadge" class="font-mono px-2 py-0.5 rounded-full bg-[#F0F4F9] dark:bg-[#1E232D]">0 active jobs</span>
+                <button
+                  id="clearQueueBtn"
+                  type="button"
+                  class="px-2.5 py-1 rounded-xl font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] text-[#475569] dark:text-[#CBD5E1] transition-colors"
+                >
+                  Clear Done
+                </button>
+              </div>
+            </div>
+
+            <!-- Tab 1: File Upload Dropzone -->
+            <div id="ingestTabFiles">
+              <div
+                id="dropzoneBox"
+                tabindex="0"
+                role="button"
+                aria-label="Drop PDF, Word, or Spreadsheet files here or click to browse"
+                class="border-2 border-dashed border-[#CBD5E1] dark:border-[#333B4D] hover:border-[#1A73E8] dark:hover:border-[#1A73E8] rounded-2xl p-3 sm:p-3.5 bg-[#F8FAFD] dark:bg-[#12151C] transition-all cursor-pointer"
+              >
+                <input
+                  id="filePickerInput"
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.csv,.tsv,.xls,.xlsx,.ods,.txt,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/csv,text/tab-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.oasis.opendocument.spreadsheet,text/plain,text/markdown"
+                  class="hidden"
+                />
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start sm:items-center gap-3">
+                    <div class="w-9 h-9 rounded-2xl bg-[#1A73E8]/10 text-[#1A73E8] flex items-center justify-center shrink-0">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p class="text-xs sm:text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        Drop files here or <span class="text-[#1A73E8] underline underline-offset-2">browse files</span> to ingest
+                      </p>
+                      <p class="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                        Supports <span class="font-mono">.pdf</span>, <span class="font-mono">.doc</span> / <span class="font-mono">.docx</span>,
+                        <span class="font-mono">.csv</span> / <span class="font-mono">.tsv</span>, <span class="font-mono">.xls</span> / <span class="font-mono">.xlsx</span> / <span class="font-mono">.ods</span>,
+                        and <span class="font-mono">.txt</span> / <span class="font-mono">.md</span>
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    id="browseFilesBtn"
+                    type="button"
+                    class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#1A73E8] hover:bg-[#155EC0] text-white transition-colors self-end sm:self-center shrink-0"
+                  >
+                    Select Files
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Single & Batch URL Ingestion -->
+            <div id="ingestTabUrls" class="hidden rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-3 space-y-2.5">
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="singleUrlInput"
+                  type="url"
+                  placeholder="https://example.com/documentation-or-article"
+                  aria-label="Single URL to ingest"
+                  class="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#161920] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                />
+                <button
+                  id="ingestSingleUrlBtn"
+                  type="button"
+                  class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white transition-colors shrink-0"
+                >
+                  Ingest URL
+                </button>
+              </div>
+              <div>
+                <label for="batchUrlsTextarea" class="block text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] mb-1">
+                  Batch URL Queue (one URL per line)
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <textarea
+                    id="batchUrlsTextarea"
+                    rows="2"
+                    placeholder="https://docs.example.com/overview&#10;https://docs.example.com/security"
+                    class="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#161920] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                  ></textarea>
+                  <button
+                    id="ingestBatchUrlsBtn"
+                    type="button"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors shrink-0 self-end sm:self-stretch"
+                  >
+                    Queue Batch
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 3: Raw Text / Markdown Paste Ingestion -->
+            <div id="ingestTabRaw" class="hidden rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-3 space-y-2.5">
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="rawTitleInput"
+                  type="text"
+                  placeholder="Source title (e.g., Architecture_Notes.md)"
+                  aria-label="Raw text source title"
+                  class="sm:w-64 px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-[#161920] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                />
+                <button
+                  id="ingestRawTextBtn"
+                  type="button"
+                  class="sm:ml-auto px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white transition-colors shrink-0"
+                >
+                  Ingest Text / Markdown
+                </button>
+              </div>
+              <textarea
+                id="rawTextTextarea"
+                rows="3"
+                placeholder="Paste raw notes, markdown sections, table rows, or specifications to chunk and index…"
+                aria-label="Raw text or markdown content"
+                class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#161920] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+              ></textarea>
+            </div>
+
+            <!-- Ingestion Job Progress & Status Queue -->
+            <div id="uploadQueueList" class="space-y-2 max-h-44 overflow-y-auto pr-0.5"></div>
+          </div>
+        </section>
+
+        <!-- Scrollable Conversation Feed -->
+        <div id="threadFeed" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6 space-y-6">
+          <div class="max-w-4xl mx-auto space-y-6">
+            <!-- Hero / Welcome Header -->
+            <div class="bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-3xl p-5 sm:p-6 shadow-card">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3.5">
+                  <div class="w-11 h-11 rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] flex items-center justify-center shrink-0">
+                    <!-- Custom Geometric B Brand Mark -->
+                    <svg class="w-6 h-6" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                      <path
+                        class="bintu-b-fill"
+                        fill-rule="evenodd"
+                        clip-rule="evenodd"
+                        d="M6.2 4.2H15.9C19.95 4.2 22.55 6.42 22.55 9.65C22.55 11.5 21.52 12.92 19.88 13.62C21.95 14.28 23.2 15.95 23.2 18.25C23.2 21.72 20.22 23.6 15.85 23.6H6.2V4.2ZM10.3 7.8V12.15H15.35C17.48 12.15 18.65 11.24 18.65 9.95C18.65 8.66 17.48 7.8 15.35 7.8H10.3ZM10.3 15.45V20.0H15.65C17.92 20.0 19.15 19.06 19.15 17.7C19.15 16.34 17.92 15.45 15.65 15.45H10.3Z"
+                      />
+                      <circle cx="23.4" cy="5.8" r="1.75" class="bintu-b-fill" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h1 class="text-lg sm:text-xl font-semibold tracking-tight">
+                      Ask Bintu across your ingested files, URLs &amp; spreadsheets
+                    </h1>
+                    <p class="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8] mt-1">
+                      Every claim links directly to verified source chunks—and when evidence is missing, Bintu abstains rather than guessing.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="no-print flex flex-wrap gap-2 shrink-0">
+                  <button
+                    type="button"
+                    data-starter-prompt="Summarize the Q4 revenue and retention figures from the uploaded spreadsheet and policy PDF."
+                    class="starter-prompt-btn px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors text-left"
+                  >
+                    Q4 metrics &amp; policy
+                  </button>
+                  <button
+                    type="button"
+                    data-starter-prompt="What is the exact SLA penalty for third-party subprocessor outages outside our indexed files?"
+                    class="starter-prompt-btn px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors text-left"
+                  >
+                    Test abstention guard
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic Conversation Turns -->
+            <div id="messagesContainer" class="space-y-5"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Composer Bar -->
+        <div
+          id="composerBar"
+          class="no-print shrink-0 border-t border-[#E2E8F0] dark:border-[#272C36] bg-white/95 dark:bg-[#161920]/95 backdrop-blur px-4 sm:px-6 py-3.5"
+        >
+          <form id="composerForm" class="max-w-4xl mx-auto">
+            <div class="flex items-end gap-2.5 bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2.5 shadow-sm transition-colors">
+              <textarea
+                id="promptInput"
+                rows="1"
+                placeholder="Ask a grounded question about your PDFs, Word docs, spreadsheets, or ingested URLs…"
+                aria-label="Ask a question about your indexed documents"
+                class="flex-1 bg-transparent resize-none max-h-36 text-sm text-[#0F172A] dark:text-[#F1F5F9] placeholder-[#64748B] focus:outline-none py-1"
+              ></textarea>
+              <button
+                id="sendPromptBtn"
+                type="submit"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#1A73E8] hover:bg-[#155EC0] disabled:opacity-50 text-white text-xs sm:text-sm font-medium shrink-0 transition-colors"
+              >
+                <span>Ask</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1.5 px-2">
+              <span>Press <kbd class="font-mono px-1.5 py-0.5 rounded bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240]">Enter</kbd> to send, <kbd class="font-mono px-1.5 py-0.5 rounded bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240]">Shift+Enter</kbd> for newline</span>
+              <span id="indexedCountBadge" class="font-mono">0 sources · 0 chunks</span>
+            </div>
+          </form>
+        </div>
+      </main>
+
+      <!-- 3. Right Bintu Bintu Provenance Inspector -->
+      <aside
+        id="rightInspector"
+        aria-label="Provenance and Chunk Inspector"
+        class="w-full lg:w-96 xl:w-[26rem] shrink-0 bg-white dark:bg-[#161920] border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-[#272C36] flex flex-col lg:overflow-hidden print-section-break"
+      >
+        <div class="px-4 sm:px-5 py-3.5 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between gap-2 shrink-0">
+          <div>
+            <h2 class="text-sm font-semibold tracking-tight">Bintu Bintu Provenance Inspector</h2>
+            <p class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+              Format metadata, chunk spans, refresh &amp; citations
+            </p>
+          </div>
+          <span id="inspectorModeTag" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#F0F4F9] dark:bg-[#1E232D] text-[#334155] dark:text-[#CBD5E1]">
+            Ready
+          </span>
+        </div>
+
+        <div id="inspectorBody" class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+          <!-- Selected Chunk / Format Metadata Card -->
+          <div id="activeChunkPanel" class="print-avoid-break rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#1A73E8]">
+                Active Citation &amp; Metadata
+              </span>
+              <span id="activeChunkScore" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-[#1A73E8]/10 text-[#1A73E8]">
+                —
+              </span>
+            </div>
+            <div id="activeChunkMeta" class="grid grid-cols-2 gap-2 text-[11px] bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-xl p-2.5">
+              <div>
+                <span class="text-[#64748B] dark:text-[#94A3B8] block">Source</span>
+                <span id="metaDocName" class="font-medium truncate block">None selected</span>
+              </div>
+              <div>
+                <span class="text-[#64748B] dark:text-[#94A3B8] block">Format</span>
+                <span id="metaDocFormat" class="font-mono font-medium block">—</span>
+              </div>
+              <div>
+                <span class="text-[#64748B] dark:text-[#94A3B8] block">Locator</span>
+                <span id="metaChunkLocator" class="font-mono font-medium truncate block">—</span>
+              </div>
+              <div>
+                <span class="text-[#64748B] dark:text-[#94A3B8] block">Chunk ID</span>
+                <span id="metaChunkId" class="font-mono font-medium truncate block">—</span>
+              </div>
+            </div>
+            <div id="activeChunkExcerpt" class="text-xs leading-relaxed text-[#1E293B] dark:text-[#E2E8F0] bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-xl p-3">
+              Click any citation badge (<span class="font-mono text-[#1A73E8]">[S1]</span>) in an answer card or choose a chunk below to inspect exact provenance.
+            </div>
+          </div>
+
+          <!-- Indexed Sources with Re-Ingest / Delete Actions -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                Ingested Sources
+              </h3>
+              <span id="sourceFilterLabel" class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Files, URLs &amp; Text</span>
+            </div>
+            <div id="indexedSourcesList" class="space-y-2"></div>
+          </div>
+
+          <!-- Chunk List for Active/Selected Source -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                Chunks
+              </h3>
+              <span id="chunkCountLabel" class="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8]">0 chunks</span>
+            </div>
+            <div id="chunkListContainer" class="space-y-2"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Drawer Backdrop -->
+  <div id="drawerBackdrop" class="no-print fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] hidden"></div>
+
+  <!-- Auth Sign-In / Sign-Up / Bearer Drawer -->
+  <section
+    id="authDrawer"
+    aria-label="Authentication and Bearer Token Drawer"
+    class="no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-[#161920] border-l border-[#E2E8F0] dark:border-[#272C36] shadow-float translate-x-full transition-transform duration-200 flex flex-col"
+  >
+    <div class="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] flex items-center justify-center">
+          <!-- Custom Geometric B Brand Mark -->
+          <svg class="w-4 h-4" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path
+              class="bintu-b-fill"
+              fill-rule="evenodd"
+              clip-rule="evenodd"
+              d="M6.2 4.2H15.9C19.95 4.2 22.55 6.42 22.55 9.65C22.55 11.5 21.52 12.92 19.88 13.62C21.95 14.28 23.2 15.95 23.2 18.25C23.2 21.72 20.22 23.6 15.85 23.6H6.2V4.2ZM10.3 7.8V12.15H15.35C17.48 12.15 18.65 11.24 18.65 9.95C18.65 8.66 17.48 7.8 15.35 7.8H10.3ZM10.3 15.45V20.0H15.65C17.92 20.0 19.15 19.06 19.15 17.7C19.15 16.34 17.92 15.45 15.65 15.45H10.3Z"
+            />
+            <circle cx="23.4" cy="5.8" r="1.75" class="bintu-b-fill" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-sm font-semibold">Bintu Authentication</h2>
+          <p class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Sign in or create an account via Bintu API</p>
+        </div>
+      </div>
+      <button type="button" data-close-drawers class="p-2 rounded-xl hover:bg-[#F0F4F9] dark:hover:bg-[#1E232D] text-[#64748B]">
+        ✕
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <div id="authSessionBanner" class="rounded-2xl p-3.5 text-xs bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240]">
+        <div class="font-semibold">Session Status: <span id="authStateText" class="text-amber-600 dark:text-amber-400">Guest / Unauthenticated</span></div>
+        <div id="authUserMeta" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1 font-mono break-all">No active bearer token</div>
+      </div>
+
+      <form id="signInForm" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 id="authFormHeading" class="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+            Email &amp; Password Sign In
+          </h3>
+          <button
+            id="toggleAuthModeBtn"
+            type="button"
+            class="text-[11px] font-medium text-[#1A73E8] hover:underline"
+          >
+            Need an account? Sign Up
+          </button>
+        </div>
+        <div>
+          <label for="authEmailInput" class="block text-xs font-medium mb-1">Email</label>
+          <input
+            id="authEmailInput"
+            type="email"
+            placeholder="analyst@example.com"
+            class="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFD] dark:bg-[#12151C] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+          />
+        </div>
+        <div>
+          <label for="authPasswordInput" class="block text-xs font-medium mb-1">Password</label>
+          <input
+            id="authPasswordInput"
+            type="password"
+            placeholder="••••••••••••"
+            class="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFD] dark:bg-[#12151C] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+          />
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button
+            id="signInSubmitBtn"
+            type="submit"
+            class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white transition-colors"
+          >
+            Sign In
+          </button>
+          <button
+            id="signOutBtn"
+            type="button"
+            class="py-2 px-3 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] transition-colors"
+          >
+            Sign Out
+          </button>
+        </div>
+      </form>
+
+      <div class="space-y-2.5 pt-3 border-t border-[#E2E8F0] dark:border-[#272C36]">
+        <label for="manualBearerInput" class="block text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+          Manual Bearer Token
+        </label>
+        <textarea
+          id="manualBearerInput"
+          rows="3"
+          placeholder="eyJhbGciOiJIUzI1NiIs..."
+          class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#F8FAFD] dark:bg-[#12151C] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+        ></textarea>
+        <div class="flex items-center gap-2">
+          <button
+            id="saveBearerBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors"
+          >
+            Apply Token
+          </button>
+          <button
+            id="verifySessionBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] transition-colors"
+          >
+            Verify /session
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CORS & Latency Diagnostics Drawer -->
+  <section
+    id="diagDrawer"
+    aria-label="CORS and Latency Diagnostics Drawer"
+    class="no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-[#161920] border-l border-[#E2E8F0] dark:border-[#272C36] shadow-float translate-x-full transition-transform duration-200 flex flex-col"
+  >
+    <div class="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-semibold">CORS &amp; Latency Diagnostics</h2>
+        <p class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+          Preflight probes, RTT timing &amp; Supabase reachability
+        </p>
+      </div>
+      <button type="button" data-close-drawers class="p-2 rounded-xl hover:bg-[#F0F4F9] dark:hover:bg-[#1E232D] text-[#64748B]">
+        ✕
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center gap-2">
+        <button
+          id="runDiagnosticsBtn"
+          type="button"
+          class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white transition-colors"
+        >
+          Run Health &amp; CORS Probe
+        </button>
+        <button
+          id="copyOriginBtn"
+          type="button"
+          class="py-2 px-3 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] transition-colors"
+        >
+          Copy Origin
+        </button>
+      </div>
+
+      <div class="rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-3.5 space-y-2 text-xs">
+        <div class="flex justify-between gap-2">
+          <span class="text-[#64748B] dark:text-[#94A3B8]">Page Origin</span>
+          <span id="diagPageOrigin" class="font-mono font-medium break-all text-right">—</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-[#64748B] dark:text-[#94A3B8]">Target API</span>
+          <span id="diagTargetApi" class="font-mono font-medium break-all text-right">—</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-[#64748B] dark:text-[#94A3B8]">Health Status</span>
+          <span id="diagHealthStatus" class="font-mono font-medium">—</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-[#64748B] dark:text-[#94A3B8]">OPTIONS Preflight</span>
+          <span id="diagPreflightStatus" class="font-mono font-medium">—</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-[#64748B] dark:text-[#94A3B8]">Supabase Auth RTT</span>
+          <span id="diagSupabaseStatus" class="font-mono font-medium">—</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-[#64748B] dark:text-[#94A3B8]">Last Measured RTT</span>
+          <span id="diagRttValue" class="font-mono font-medium">—</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 text-[11px] leading-relaxed text-amber-950 dark:text-amber-200 space-y-1.5">
+        <div class="font-semibold">Quick Troubleshooting Notes</div>
+        <p>• If preflight returns <code class="font-mono">400</code>, add your exact <code class="font-mono">scheme://host:port</code> origin to <code class="font-mono">CORS_ALLOWED_ORIGINS</code> in <code class="font-mono">.env</code> and restart Uvicorn.</p>
+        <p>• Bintu uses FastAPI and Supabase as the single source of truth for ingested sources, chunks, citations, and grounded answers.</p>
+      </div>
+
+      <div class="space-y-1.5">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+          Recent Probe Log
+        </h3>
+        <pre id="diagLogOutput" class="text-[11px] font-mono bg-[#F8FAFD] dark:bg-[#12151C] border border-[#E2E8F0] dark:border-[#272C36] rounded-2xl p-3 max-h-48 overflow-auto whitespace-pre-wrap">No diagnostic probes run yet.</pre>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const SUPABASE_AUTH_HEALTH_URL = "https://pqrrhavicbcvgaubayqi.supabase.co/auth/v1/health";
+
+      const STORAGE_KEYS = {
+        leftCollapsed: "bintu_rag_left_collapsed",
+        theme: "bintu_rag_theme",
+        apiBase: "bintu_rag_api_base",
+        token: "bintu_rag_bearer_token",
+        userEmail: "bintu_rag_user_email",
+        threads: "bintu_rag_threads_v1",
+        activeThreadId: "bintu_rag_active_thread_v1",
+      };
+
+      const SUPPORTED_EXTENSIONS = new Set([
+        "pdf", "doc", "docx", "csv", "tsv", "xls", "xlsx", "ods", "txt", "md",
+      ]);
+
+      // Helper for bounded fetch requests with clean timeout handling
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function createSampleSources() {
+        return [];
+      }
+
+      function createDefaultThreads() {
+        return [];
+      }
+
+      const state = {
+        leftCollapsed: localStorage.getItem(STORAGE_KEYS.leftCollapsed) === "true",
+        mobileNavOpen: false,
+        activeIngestTab: "files",
+        authMode: "signin", // "signin" | "signup"
+        apiBase: localStorage.getItem(STORAGE_KEYS.apiBase) || "http://127.0.0.1:8000",
+        token: localStorage.getItem(STORAGE_KEYS.token) || "",
+        userEmail: localStorage.getItem(STORAGE_KEYS.userEmail) || "",
+        sources: [],
+        threads: loadThreadsFromStorage(),
+        activeThreadId: localStorage.getItem(STORAGE_KEYS.activeThreadId) || "thread-1",
+        selectedSourceId: null,
+        selectedChunkId: null,
+        uploadQueue: [],
+        diagnostics: {
+          connected: false,
+          healthStatus: "Unchecked",
+          preflightStatus: "Unchecked",
+          supabaseStatus: "Unchecked",
+          rttMs: null,
+          logs: [],
+        },
+      };
+
+      function loadThreadsFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.threads);
+          if (!raw) return createDefaultThreads();
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) && parsed.length ? parsed : createDefaultThreads();
+        } catch (_err) {
+          return createDefaultThreads();
+        }
+      }
+
+      function saveThreads() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.threads, JSON.stringify(state.threads));
+          localStorage.setItem(STORAGE_KEYS.activeThreadId, state.activeThreadId);
+        } catch (_err) {
+          // Ignore quota errors
+        }
+      }
+
+      function getActiveThread() {
+        let thread = state.threads.find((t) => t.id === state.activeThreadId);
+        if (!thread) {
+          thread = state.threads[0];
+          if (thread) state.activeThreadId = thread.id;
+        }
+        return thread;
+      }
+
+      function showToast(message, tone = "info") {
+        const stack = document.getElementById("toastStack");
+        if (!stack) return;
+        const el = document.createElement("div");
+        const palette = {
+          info: "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 border-slate-700/40",
+          success: "bg-emerald-700 text-white border-emerald-500/40",
+          warn: "bg-amber-600 text-white border-amber-400/40",
+          error: "bg-rose-700 text-white border-rose-500/40",
+        };
+        el.className = `card-enter pointer-events-auto px-4 py-2.5 rounded-2xl border text-xs font-medium shadow-float ${palette[tone] || palette.info}`;
+        el.textContent = message;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.2s ease";
+          setTimeout(() => el.remove(), 220);
+        }, 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+        const units = ["B", "KB", "MB", "GB"];
+        const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        return `${(bytes / Math.pow(1024, idx)).toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
+      }
+
+      function detectFormat(fileName) {
+        const parts = (fileName || "").toLowerCase().split(".");
+        const ext = parts.length > 1 ? parts.pop() : "";
+        return SUPPORTED_EXTENSIONS.has(ext) ? ext.toUpperCase() : (ext || "FILE").toUpperCase();
+      }
+
+      function applyTheme(theme) {
+        const isDark = theme === "dark";
+        document.documentElement.classList.toggle("dark", isDark);
+        localStorage.setItem(STORAGE_KEYS.theme, isDark ? "dark" : "light");
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(STORAGE_KEYS.theme);
+        if (saved === "dark" || saved === "light") {
+          applyTheme(saved);
+        } else {
+          const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          applyTheme(prefersDark ? "dark" : "light");
+        }
+      }
+
+      function applyLeftRailState() {
+        const rail = document.getElementById("leftRail");
+        const backdrop = document.getElementById("mobileNavBackdrop");
+        const labels = rail ? rail.querySelectorAll(".rail-label") : [];
+        if (!rail) return;
+
+        if (state.leftCollapsed) {
+          rail.classList.remove("lg:w-72");
+          rail.classList.add("lg:w-[4.5rem]");
+          labels.forEach((lbl) => lbl.classList.add("lg:hidden"));
+        } else {
+          rail.classList.remove("lg:w-[4.5rem]");
+          rail.classList.add("lg:w-72");
+          labels.forEach((lbl) => lbl.classList.remove("lg:hidden"));
+        }
+
+        if (state.mobileNavOpen) {
+          rail.classList.remove("-translate-x-full");
+          rail.classList.add("translate-x-0");
+          backdrop?.classList.remove("hidden");
+        } else {
+          rail.classList.add("-translate-x-full");
+          rail.classList.remove("translate-x-0");
+          backdrop?.classList.add("hidden");
+        }
+
+        localStorage.setItem(STORAGE_KEYS.leftCollapsed, String(state.leftCollapsed));
+      }
+
+      function toggleLeftRail() {
+        if (window.innerWidth < 1024) {
+          state.mobileNavOpen = !state.mobileNavOpen;
+        } else {
+          state.leftCollapsed = !state.leftCollapsed;
+        }
+        applyLeftRailState();
+      }
+
+      function setIngestTab(tabName) {
+        state.activeIngestTab = tabName;
+        const map = {
+          files: "ingestTabFiles",
+          urls: "ingestTabUrls",
+          raw: "ingestTabRaw",
+        };
+        Object.entries(map).forEach(([key, id]) => {
+          document.getElementById(id)?.classList.toggle("hidden", key !== tabName);
+        });
+        document.querySelectorAll(".ingest-tab-btn").forEach((btn) => {
+          const active = btn.getAttribute("data-ingest-tab") === tabName;
+          btn.className = active
+            ? "ingest-tab-btn px-3 py-1 rounded-xl text-xs font-semibold bg-white dark:bg-[#161920] text-[#1A73E8] shadow-sm transition-colors"
+            : "ingest-tab-btn px-3 py-1 rounded-xl text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white transition-colors";
+        });
+      }
+
+      function openDrawer(drawerId) {
+        closeAllDrawers(false);
+        const backdrop = document.getElementById("drawerBackdrop");
+        const drawer = document.getElementById(drawerId);
+        backdrop?.classList.remove("hidden");
+        drawer?.classList.remove("translate-x-full");
+      }
+
+      function closeAllDrawers(hideBackdrop = true) {
+        ["authDrawer", "diagDrawer"].forEach((id) => {
+          document.getElementById(id)?.classList.add("translate-x-full");
+        });
+        if (hideBackdrop) {
+          document.getElementById("drawerBackdrop")?.classList.add("hidden");
+        }
+      }
+
+      function chunkTextSegments(text, docName, format, locatorPrefix = "Segment") {
+        const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+        if (!cleaned) {
+          return [
+            {
+              id: `chk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              locator: `${locatorPrefix} 1 · ${format}`,
+              score: 0.78,
+              text: `Indexed source "${docName}" (${format}). Ready for semantic retrieval and provenance inspection.`,
+            },
+          ];
+        }
+        const maxLen = 420;
+        const chunks = [];
+        let idx = 0;
+        let part = 1;
+        while (idx < cleaned.length) {
+          let end = Math.min(idx + maxLen, cleaned.length);
+          if (end < cleaned.length) {
+            const spaceIdx = cleaned.lastIndexOf(" ", end);
+            if (spaceIdx > idx + 140) end = spaceIdx;
+          }
+          const slice = cleaned.slice(idx, end).trim();
+          if (slice) {
+            chunks.push({
+              id: `chk-${Date.now()}-${part}-${Math.random().toString(36).slice(2, 6)}`,
+              locator: `${locatorPrefix} ${part} · ${format}`,
+              score: Number((0.91 - Math.min(part - 1, 5) * 0.03).toFixed(2)),
+              text: slice,
+            });
+            part += 1;
+          }
+          idx = end;
+        }
+        return chunks;
+      }
+
+      function htmlToReadableText(htmlString) {
+        try {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(htmlString, "text/html");
+          doc.querySelectorAll("script, style, noscript, svg").forEach((n) => n.remove());
+          return (doc.body?.textContent || "").replace(/\s+/g, " ").trim();
+        } catch (_err) {
+          return String(htmlString || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        }
+      }
+
+      async function parseFileToChunks(file) {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        const fmt = detectFormat(file.name);
+
+        if (["xlsx", "xls", "ods", "csv", "tsv"].includes(ext) && window.XLSX) {
+          try {
+            const buf = await file.arrayBuffer();
+            const wb = window.XLSX.read(buf, { type: "array" });
+            const chunks = [];
+            (wb.SheetNames || []).forEach((sheetName, sIdx) => {
+              const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
+              const nonEmpty = rows
+                .map((r) => r.map((c) => String(c ?? "").trim()).filter(Boolean).join(" | "))
+                .filter(Boolean);
+              if (nonEmpty.length) {
+                chunks.push(...chunkTextSegments(nonEmpty.join(" ; "), file.name, fmt, `Sheet "${sheetName}" · Block`));
+              } else {
+                chunks.push({
+                  id: `chk-${Date.now()}-${sIdx}-${Math.random().toString(36).slice(2, 6)}`,
+                  locator: `Sheet "${sheetName}" · Empty`,
+                  score: 0.72,
+                  text: `Empty or header-only worksheet "${sheetName}" in ${file.name}.`,
+                });
+              }
+            });
+            if (chunks.length) return chunks;
+          } catch (_err) {
+            // Fallback to text extraction
+          }
+        }
+
+        if (ext === "docx" && window.JSZip) {
+          try {
+            const buf = await file.arrayBuffer();
+            const zip = await window.JSZip.loadAsync(buf);
+            const docXml = await zip.file("word/document.xml")?.async("string");
+            if (docXml) {
+              return chunkTextSegments(docXml.replace(/<[^>]+>/g, " "), file.name, fmt, "Paragraph");
+            }
+          } catch (_err) {
+            // Fallback to text extraction
+          }
+        }
+
+        if (ext === "pdf") {
+          try {
+            const buf = await file.arrayBuffer();
+            const raw = new TextDecoder("latin1").decode(buf);
+            const parenTexts = [...raw.matchAll(/\(([^()\\]{3,240})\)/g)]
+              .map((m) => m[1])
+              .filter((s) => /[A-Za-z0-9]{3,}/.test(s) && !/PDF-|obj|endobj|stream/i.test(s));
+            if (parenTexts.length > 0) {
+              return chunkTextSegments(parenTexts.join(" "), file.name, fmt, "Page Stream");
+            }
+          } catch (_err) {
+            // Fallback
+          }
+        }
+
+        try {
+          const text = await file.text();
+          return chunkTextSegments(text.replace(/[^\x20-\x7E\n\r\t]/g, " "), file.name, fmt, "Section");
+        } catch (_err) {
+          return chunkTextSegments("", file.name, fmt, "Section");
+        }
+      }
+
+      function updateQueueItem(queueId, patch) {
+        const item = state.uploadQueue.find((u) => u.id === queueId);
+        if (item) {
+          Object.assign(item, patch);
+          renderUploadQueue();
+          updateActiveJobsBadge();
+        }
+      }
+
+      function updateActiveJobsBadge() {
+        const badge = document.getElementById("activeJobsBadge");
+        if (!badge) return;
+        const active = state.uploadQueue.filter((item) => item.progress < 100 && !item.error).length;
+        badge.textContent = `${active} active job${active === 1 ? "" : "s"}`;
+      }
+
+      function upsertSourceRecord(record, replaceExistingId = null) {
+        if (replaceExistingId) {
+          const idx = state.sources.findIndex((s) => s.id === replaceExistingId);
+          if (idx !== -1) {
+            state.sources[idx] = { ...record, id: replaceExistingId };
+            state.selectedSourceId = replaceExistingId;
+            state.selectedChunkId = state.sources[idx].chunks?.[0]?.id || null;
+            return state.sources[idx];
+          }
+        }
+        state.sources.unshift(record);
+        state.selectedSourceId = record.id;
+        state.selectedChunkId = record.chunks?.[0]?.id || null;
+        return record;
+      }
+
+      // Multi-format file ingestion backed by Bintu API & Supabase
+      async function ingestFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        for (const file of files) {
+          const queueId = `up-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          const fmt = detectFormat(file.name);
+          state.uploadQueue.unshift({
+            id: queueId,
+            name: file.name,
+            format: fmt,
+            sizeBytes: file.size,
+            progress: 18,
+            status: "Parsing locally…",
+            error: false,
+          });
+          renderUploadQueue();
+          updateActiveJobsBadge();
+
+          try {
+            const chunks = await parseFileToChunks(file);
+            updateQueueItem(queueId, { progress: 60, status: "Indexing…", error: false });
+
+            let remoteIndexed = false;
+            const baseUrl = state.apiBase.replace(/\/+$/, "");
+            const headers = {};
+            if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+
+            try {
+              const formData = new FormData();
+              formData.append("file", file);
+              const uploadRes = await fetchWithTimeout(
+                `${baseUrl}/api/v1/rag/docs/upload`,
+                { method: "POST", headers, body: formData },
+                8000
+              );
+              if (uploadRes.ok) {
+                remoteIndexed = true;
+              } else if (uploadRes.status === 404 || uploadRes.status === 405) {
+                const ingestRes = await fetchWithTimeout(
+                  `${baseUrl}/api/v1/rag/docs/ingest`,
+                  {
+                    method: "POST",
+                    headers: { ...headers, "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      filename: file.name,
+                      format: fmt,
+                      chunks: chunks.map((c, i) => ({ index: i, locator: c.locator, text: c.text })),
+                    }),
+                  },
+                  8000
+                );
+                if (ingestRes.ok) remoteIndexed = true;
+              }
+            } catch (_netErr) {
+              remoteIndexed = false;
+            }
+
+            const rawText = chunks.map((c) => c.text).join(" ");
+            upsertSourceRecord({
+              id: `src-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              name: file.name,
+              kind: "file",
+              format: fmt,
+              sizeBytes: file.size,
+              rawText,
+              uploadedAt: remoteIndexed ? "Indexed · API" : "Indexed · Local",
+              chunks,
+            });
+
+            updateQueueItem(queueId, {
+              progress: 100,
+              status: remoteIndexed ? `Indexed (${chunks.length} chunks · API)` : `Indexed (${chunks.length} chunks)`,
+              error: false,
+            });
+            renderInspector();
+            updateCountsBadge();
+            showToast(`${file.name} indexed (${chunks.length} chunks)`, "success");
+            if (state.token) await syncSourcesFromBackend();
+          } catch (err) {
+            updateQueueItem(queueId, {
+              progress: 100,
+              status: `Failed: ${err?.message || "parse error"}`,
+              error: true,
+            });
+            showToast(`Could not process ${file.name}`, "error");
+          }
+        }
+      }
+
+      // Single or batch URL ingestion via Bintu ingestion API
+      async function ingestUrlList(urls, replaceSourceId = null) {
+        const rawUrls = (urls || []).map((u) => String(u || "").trim()).filter(Boolean);
+          const cleanUrls = rawUrls.filter((u) => typeof isValidHttpUrl === "function" ? isValidHttpUrl(u) : /^https?:\/\//i.test(u));
+          if (rawUrls.length > cleanUrls.length) {
+            showToast("Skipped non-http(s) URL entries", "warn");
+          }
+        if (!cleanUrls.length) return;
+
+        for (const targetUrl of cleanUrls) {
+          const queueId = `url-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          state.uploadQueue.unshift({
+            id: queueId,
+            name: targetUrl,
+            format: "URL",
+            sizeBytes: targetUrl.length,
+            progress: 20,
+            status: "Fetching & ingesting URL…",
+            error: false,
+          });
+          renderUploadQueue();
+          updateActiveJobsBadge();
+
+          try {
+            let extractedText = "";
+            let apiChunks = null;
+            let remoteIndexed = false;
+            const baseUrl = state.apiBase.replace(/\/+$/, "");
+            const headers = { "Content-Type": "application/json" };
+            if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+
+            const useMobileEndpoint = Boolean(state.token);
+            const endpointUrl = useMobileEndpoint
+              ? `${baseUrl}/api/v1/mobile/rag/ingest`
+              : `${baseUrl}/api/v1/rag/docs/ingest`;
+            const ingestHeaders = { ...headers };
+            if (!useMobileEndpoint && state.apiKey) {
+              ingestHeaders["X-API-Key"] = state.apiKey;
+            }
+            const ingestPayload = useMobileEndpoint
+              ? { url: targetUrl }
+              : { url: targetUrl, source_url: targetUrl };
+
+            let backendStatus = null;
+            let backendErrorDetail = "";
+            try {
+              const res = await fetchWithTimeout(
+                endpointUrl,
+                {
+                  method: "POST",
+                  headers: ingestHeaders,
+                  body: JSON.stringify(ingestPayload),
+                },
+                15000
+              );
+              backendStatus = res.status;
+              if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                remoteIndexed = true;
+                if (Array.isArray(data.chunks) && data.chunks.length) {
+                  apiChunks = data.chunks.map((c, i) => ({
+                    id: c.id || c.chunk_id || `chk-url-${Date.now()}-${i}`,
+                    locator: c.locator || (Array.isArray(c.heading_path) ? c.heading_path.join(" > ") : "") || `URL Chunk ${i + 1}`,
+                    score: typeof c.score === "number" ? c.score : 0.9,
+                    text: c.text || c.content || "",
+                  }));
+                }
+                if (typeof data.text === "string" || typeof data.content === "string") {
+                  extractedText = data.text || data.content || "";
+                }
+              } else {
+                const errJson = await res.json().catch(() => null);
+                const errMsg =
+                  errJson?.detail?.message ||
+                  errJson?.detail ||
+                  errJson?.message ||
+                  (await res.text().catch(() => "")) ||
+                  res.statusText;
+                backendErrorDetail = `HTTP ${res.status}: ${typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg)}`;
+              }
+            } catch (epErr) {
+              backendErrorDetail = epErr?.name === "AbortError"
+                ? "Backend ingest request timed out"
+                : (epErr?.message || "Backend ingest request failed");
+            }
+
+            updateQueueItem(queueId, { progress: 60, status: "Extracting content…", error: false });
+
+            if (!apiChunks && !extractedText) {
+              try {
+                const directRes = await fetchWithTimeout(targetUrl, {}, 6000);
+                if (directRes.ok) {
+                  const bodyStr = await directRes.text();
+                  extractedText = htmlToReadableText(bodyStr);
+                } else {
+                  const reason = backendErrorDetail || (backendStatus ? `HTTP ${backendStatus}` : "unknown backend error");
+                  extractedText = `Backend ingestion failed (${reason}) and direct fetch returned HTTP ${directRes.status} for ${targetUrl}.`;
+                }
+              } catch (_corsOrNetErr) {
+                extractedText = backendErrorDetail
+                  ? `Backend ingestion failed (${backendErrorDetail}) for ${targetUrl}; browser direct fetch was also blocked by cross-origin/network rules.`
+                  : `Ingested URL reference ${targetUrl}. Direct browser fetch was restricted by cross-origin policy; queued for backend crawler/retriever.`;
+              }
+            }
+
+            const chunks = apiChunks && apiChunks.length
+              ? apiChunks
+              : chunkTextSegments(extractedText, targetUrl, "URL", "Section");
+
+            const parsedTitle = (() => {
+              try {
+                const u = new URL(targetUrl);
+                return `${u.hostname}${u.pathname === "/" ? "" : u.pathname}`;
+              } catch (_e) {
+                return targetUrl;
+              }
+            })();
+
+            upsertSourceRecord(
+              {
+                id: `src-url-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                name: parsedTitle,
+                url: targetUrl,
+                kind: "url",
+                format: "URL",
+                sizeBytes: extractedText.length || targetUrl.length,
+                rawText: extractedText,
+                uploadedAt: remoteIndexed ? "Bintu · Indexed" : "Bintu · Session",
+                chunks,
+              },
+              replaceSourceId
+            );
+
+            updateQueueItem(queueId, {
+              progress: 100,
+              status: remoteIndexed ? `Ingested (${chunks.length} chunks · API)` : `Ingested (${chunks.length} chunks)`,
+              error: false,
+            });
+            renderInspector();
+            updateCountsBadge();
+            showToast(`Ingested ${parsedTitle} (${chunks.length} chunks)`, "success");
+            if (state.token) await syncSourcesFromBackend();
+          } catch (err) {
+            updateQueueItem(queueId, {
+              progress: 100,
+              status: `Failed: ${err?.message || "ingest error"}`,
+              error: true,
+            });
+            showToast(`URL ingestion failed: ${targetUrl}`, "error");
+          }
+        }
+      }
+
+      // Raw text / markdown ingestion via Bintu ingestion API
+      async function ingestRawText(title, rawText, replaceSourceId = null) {
+        const text = String(rawText || "").trim();
+        if (!text) {
+          showToast("Enter text or markdown before ingesting", "warn");
+          return;
+        }
+        const cleanTitle = (title || "").trim() || `Raw_Snippet_${new Date().toLocaleTimeString()}.md`;
+        const queueId = `raw-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+        state.uploadQueue.unshift({
+          id: queueId,
+          name: cleanTitle,
+          format: "TEXT/MD",
+          sizeBytes: text.length,
+          progress: 35,
+          status: "Chunking text…",
+          error: false,
+        });
+        renderUploadQueue();
+        updateActiveJobsBadge();
+
+        const chunks = chunkTextSegments(text, cleanTitle, "MD", "Block");
+        let remoteIndexed = false;
+        const baseUrl = state.apiBase.replace(/\/+$/, "");
+        const headers = { "Content-Type": "application/json" };
+        if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+
+        try {
+          const res = await fetchWithTimeout(
+            `${baseUrl}/api/v1/rag/docs/ingest`,
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                title: cleanTitle,
+                format: "markdown",
+                text,
+                chunks: chunks.map((c, i) => ({ index: i, locator: c.locator, text: c.text })),
+              }),
+            },
+            8000
+          );
+          if (res.ok) remoteIndexed = true;
+        } catch (_err) {
+          remoteIndexed = false;
+        }
+
+        upsertSourceRecord(
+          {
+            id: `src-raw-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            name: cleanTitle,
+            kind: "raw",
+            format: "MD",
+            sizeBytes: text.length,
+            rawText: text,
+            uploadedAt: remoteIndexed ? "Bintu · Indexed" : "Bintu · Session",
+            chunks,
+          },
+          replaceSourceId
+        );
+
+        updateQueueItem(queueId, {
+          progress: 100,
+          status: remoteIndexed ? `Ingested (${chunks.length} chunks · API)` : `Ingested (${chunks.length} chunks)`,
+          error: false,
+        });
+        renderInspector();
+        updateCountsBadge();
+        showToast(`Ingested "${cleanTitle}" (${chunks.length} chunks)`, "success");
+            if (state.token) await syncSourcesFromBackend();
+      }
+
+      function isCasualGreeting(text) {
+        const cleaned = String(text || "").trim().toLowerCase();
+        return /^(hi|hello|hey|hiya|yo|sup|good (morning|afternoon|evening)|thanks|thank you)[!.?]*$/.test(cleaned);
+      }
+
+      async function fetchDocumentDetailFromBackend(docId) {
+        if (!state.token || !docId) return null;
+        const baseUrl = state.apiBase.replace(/\/+$/, "");
+        const res = await fetchWithTimeout(
+          `${baseUrl}/api/v1/mobile/rag/documents/${encodeURIComponent(docId)}`,
+          {
+            method: "GET",
+            headers: { Authorization: `Bearer ${state.token}` },
+          },
+          10000
+        );
+        if (!res.ok) return null;
+        return await res.json().catch(() => null);
+      }
+
+      async function ensureSourceChunksLoaded(sourceId) {
+        const src = state.sources.find((s) => s.id === sourceId);
+        if (!src || !state.token || src._chunksLoaded) return;
+        const detail = await fetchDocumentDetailFromBackend(sourceId);
+        if (!detail) return;
+        const mapped = Array.isArray(detail.chunks)
+          ? detail.chunks.map((c, i) => ({
+              id: c.chunk_id || `chk-${sourceId}-${i}`,
+              locator: Array.isArray(c.heading_path) && c.heading_path.length
+                ? c.heading_path.join(" > ")
+                : `Chunk ${(c.chunk_index ?? i) + 1}`,
+              score: 0.9,
+              text: c.preview || "",
+            }))
+          : [];
+        src.chunks = mapped;
+        src.rawText = mapped.map((m) => m.text).join("\n\n");
+        src._chunksLoaded = true;
+        if (!state.selectedChunkId || !mapped.some((m) => m.id === state.selectedChunkId)) {
+          state.selectedChunkId = mapped[0]?.id || null;
+        }
+      }
+
+      async function syncSourcesFromBackend() {
+        if (!state.token) {
+          state.sources = [];
+          state.selectedSourceId = null;
+          state.selectedChunkId = null;
+          renderInspector();
+          updateCountsBadge();
+          return;
+        }
+        const baseUrl = state.apiBase.replace(/\/+$/, "");
+        try {
+          const res = await fetchWithTimeout(
+            `${baseUrl}/api/v1/mobile/rag/documents?limit=50&offset=0`,
+            {
+              method: "GET",
+              headers: { Authorization: `Bearer ${state.token}` },
+            },
+            10000
+          );
+          if (!res.ok) return;
+          const data = await res.json().catch(() => ({}));
+          const docs = Array.isArray(data.documents) ? data.documents : [];
+          state.sources = docs.map((d) => ({
+            id: d.document_id,
+            name: d.title || d.canonical_url || d.document_id,
+            url: d.canonical_url || "",
+            kind: d.source_type === "web" || d.source_type === "url" ? "url" : "file",
+            format: (d.source_type || "DOC").toUpperCase(),
+            sizeBytes: 0,
+            rawText: "",
+            uploadedAt: d.updated_at ? `Backend · ${d.updated_at.slice(0, 10)}` : "Backend",
+            revisionCount: d.revision_count || 1,
+            chunks: [],
+            _chunksLoaded: false,
+          }));
+          const currentExists = state.sources.some((s) => s.id === state.selectedSourceId);
+          state.selectedSourceId = currentExists
+            ? state.selectedSourceId
+            : (state.sources[0]?.id || null);
+          state.selectedChunkId = null;
+          if (state.selectedSourceId) {
+            await ensureSourceChunksLoaded(state.selectedSourceId);
+          }
+          renderInspector();
+          updateCountsBadge();
+        } catch (_err) {
+          // Keep current state on transient network error
+        }
+      }
+
+      // Re-ingest / refresh & delete source actions backed by FastAPI
+      async function refreshSource(sourceId) {
+        const src = state.sources.find((s) => s.id === sourceId);
+        if (!src) return;
+        if (!state.token) {
+          showToast("Sign in to refresh backend documents", "warn");
+          return;
+        }
+        const baseUrl = state.apiBase.replace(/\/+$/, "");
+        try {
+          const res = await fetchWithTimeout(
+            `${baseUrl}/api/v1/mobile/rag/documents/${encodeURIComponent(sourceId)}/refresh`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${state.token}`,
+              },
+              body: JSON.stringify({}),
+            },
+            15000
+          );
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => null);
+            const msg = errJson?.detail?.message || errJson?.detail || `HTTP ${res.status}`;
+            showToast(`Refresh failed: ${typeof msg === "string" ? msg : JSON.stringify(msg)}`, "error");
+            return;
+          }
+          src._chunksLoaded = false;
+          await ensureSourceChunksLoaded(sourceId);
+          renderInspector();
+          updateCountsBadge();
+          showToast(`Refreshed ${src.name} from backend`, "success");
+        } catch (err) {
+          showToast(`Refresh error: ${err?.message || "network error"}`, "error");
+        }
+      }
+
+      async function deleteSource(sourceId) {
+        const idx = state.sources.findIndex((s) => s.id === sourceId);
+        if (idx === -1) return;
+        const removed = state.sources[idx];
+        if (state.token) {
+          const baseUrl = state.apiBase.replace(/\/+$/, "");
+          try {
+            const res = await fetchWithTimeout(
+              `${baseUrl}/api/v1/mobile/rag/documents/${encodeURIComponent(sourceId)}`,
+              {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${state.token}` },
+              },
+              10000
+            );
+            if (!res.ok) {
+              const errJson = await res.json().catch(() => null);
+              const msg = errJson?.detail?.message || errJson?.detail || `HTTP ${res.status}`;
+              showToast(`Delete failed: ${typeof msg === "string" ? msg : JSON.stringify(msg)}`, "error");
+              return;
+            }
+          } catch (err) {
+            showToast(`Delete error: ${err?.message || "network error"}`, "error");
+            return;
+          }
+        }
+        state.sources.splice(idx, 1);
+
+        if (state.selectedSourceId === sourceId) {
+          const next = state.sources[0] || null;
+          state.selectedSourceId = next ? next.id : null;
+          state.selectedChunkId = next?.chunks?.[0]?.id || null;
+          if (state.selectedSourceId) {
+            await ensureSourceChunksLoaded(state.selectedSourceId);
+          }
+        }
+        renderInspector();
+        updateCountsBadge();
+        showToast(`Removed source "${removed.name}"`, "info");
+      }
+
+      // Grounded / Abstention RAG Query Execution
+      function buildLocalGroundedResponse(query) {
+        if (!state.token) {
+          return {
+            abstained: true,
+            confidence: "Bintu Auth Required",
+            answer: "Sign in with your Bintu account or set a Bearer token in Authentication so Bintu can query your backend knowledge base.",
+            citations: [],
+          };
+        }
+        return {
+          abstained: true,
+          confidence: "Bintu Abstain · Backend Unavailable",
+          answer: `Bintu could not verify grounding for "${query}" because the backend RAG endpoint did not return a grounded response.`,
+          citations: [],
+        };
+      }
+
+      async function handleAskPrompt(promptText) {
+        const trimmed = (promptText || "").trim();
+        if (!trimmed) return;
+
+        const thread = getActiveThread();
+        if (!thread) return;
+
+        if (thread.messages.length === 0) {
+          thread.title = trimmed.slice(0, 42) + (trimmed.length > 42 ? "…" : "");
+        }
+        thread.updatedLabel = "Just now";
+
+        thread.messages.push({
+          id: `msg-u-${Date.now()}`,
+          role: "user",
+          text: trimmed,
+        });
+        saveThreads();
+        renderThreadsList();
+        renderMessages();
+
+        const sendBtn = document.getElementById("sendPromptBtn");
+        if (sendBtn) sendBtn.disabled = true;
+
+        if (isCasualGreeting(trimmed)) {
+          thread.messages.push({
+            id: `msg-a-${Date.now()}`,
+            role: "assistant",
+            text: "Hi! Ask me a question grounded in your indexed documents or URLs, or ingest a new source.",
+            confidence: "Conversational · Greeting",
+            abstained: false,
+            citations: [],
+          });
+          saveThreads();
+          renderThreadsList();
+          renderMessages();
+          if (sendBtn) sendBtn.disabled = false;
+          return;
+        }
+
+        let assistantPayload = null;
+        const baseUrl = state.apiBase.replace(/\/+$/, "");
+        const headers = { "Content-Type": "application/json" };
+        const endpointUrl = state.token
+          ? `${baseUrl}/api/v1/mobile/rag/answers`
+          : `${baseUrl}/api/v1/rag/query`;
+        if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+
+        try {
+          const res = await fetchWithTimeout(
+            endpointUrl,
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ query: trimmed }),
+            },
+            10000
+          );
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+              const isAbstained = Boolean(data.insufficient_evidence ?? data.abstained);
+              const rawCitations = Array.isArray(data.citations) ? data.citations : [];
+              const mappedCitations = rawCitations.map((c, idx) => {
+                const docId = c.document_id || c.source_id || "";
+                const matchedSource = state.sources.find((s) => s.id === docId) || null;
+                const chunkId = c.chunk_id || "";
+                const matchedChunk =
+                  matchedSource?.chunks?.find((chk) => chk.id === chunkId) || null;
+                const locator = Array.isArray(c.heading_path) && c.heading_path.length
+                  ? c.heading_path.join(" > ")
+                  : (c.locator || matchedChunk?.locator || (chunkId ? `Chunk ${chunkId}` : "Retrieved Chunk"));
+                const excerpt = matchedChunk?.text || c.excerpt || (
+                  typeof c.char_start === "number" && typeof c.char_end === "number"
+                    ? `Chars ${c.char_start}–${c.char_end} (${c.verification_status || "unverified"})`
+                    : ""
+                );
+                return {
+                  ref: `S${idx + 1}`,
+                  sourceId: matchedSource?.id || docId || "",
+                  chunkId: matchedChunk?.id || chunkId || "",
+                  docName: matchedSource?.name || c.final_url || c.source_url || docId || "Indexed Source",
+                  format: matchedSource?.format || "WEB",
+                  locator,
+                  score: typeof c.score === "number" ? c.score : 0.9,
+                  excerpt,
+                  sourceUrl: c.source_url || matchedSource?.url || "",
+                  finalUrl: c.final_url || "",
+                  verificationStatus: c.verification_status || "unverified",
+                };
+              });
+              const reasonSuffix = isAbstained && data.abstention_reason
+                ? ` (${data.abstention_reason})`
+                : "";
+              assistantPayload = {
+                abstained: isAbstained,
+                confidence: isAbstained ? `Bintu Abstain${reasonSuffix}` : "Bintu Grounded",
+                answer: data.answer || "No answer returned.",
+                citations: mappedCitations,
+              };
+            } else {
+              const detailMsg = data?.detail?.message || data?.detail || `HTTP ${res.status}`;
+              const errText = typeof detailMsg === "string" ? detailMsg : JSON.stringify(detailMsg);
+              if (state.token) {
+                assistantPayload = {
+                  abstained: true,
+                  confidence: `Error · HTTP ${res.status}`,
+                  answer: `Backend query failed: ${errText}`,
+                  citations: [],
+                };
+              }
+            }
+          } catch (err) {
+            if (state.token) {
+              assistantPayload = {
+                abstained: true,
+                confidence: "Error · Network",
+                answer: `Could not reach backend RAG endpoint: ${err?.message || "network error"}`,
+                citations: [],
+              };
+            }
+          }
+
+          if (!assistantPayload && !state.token) {
+          assistantPayload = buildLocalGroundedResponse(trimmed);
+        }
+
+        thread.messages.push({
+          id: `msg-a-${Date.now()}`,
+          role: "assistant",
+          ...assistantPayload,
+        });
+
+        if (assistantPayload.citations && assistantPayload.citations.length > 0) {
+          const first = assistantPayload.citations[0];
+          state.selectedSourceId = first.sourceId;
+          state.selectedChunkId = first.chunkId;
+          renderInspector();
+        }
+
+        saveThreads();
+        renderMessages();
+        if (sendBtn) sendBtn.disabled = false;
+      }
+
+      // Rendering Functions
+      function renderThreadsList() {
+        const list = document.getElementById("recentThreadsList");
+        if (!list) return;
+        list.innerHTML = state.threads
+          .map((t) => {
+            const active = t.id === state.activeThreadId;
+            return `
+              <button
+                type="button"
+                data-thread-id="${escapeHtml(t.id)}"
+                title="${escapeHtml(t.title)}"
+                class="thread-item-btn w-full text-left px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-between gap-2 ${
+                  active
+                    ? "bg-white dark:bg-[#1E232D] font-semibold text-[#1A73E8] shadow-sm border border-[#E2E8F0] dark:border-[#2C3240]"
+                    : "text-[#334155] dark:text-[#CBD5E1] hover:bg-white/70 dark:hover:bg-[#1E232D]/70"
+                }"
+              >
+                <span class="rail-label truncate">${escapeHtml(t.title)}</span>
+                <span class="rail-label text-[10px] text-[#64748B] dark:text-[#94A3B8] shrink-0">${escapeHtml(t.updatedLabel || "")}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        list.querySelectorAll(".thread-item-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.activeThreadId = btn.getAttribute("data-thread-id");
+            saveThreads();
+            renderThreadsList();
+            renderMessages();
+            if (window.innerWidth < 1024) {
+              state.mobileNavOpen = false;
+              applyLeftRailState();
+            }
+          });
+        });
+
+        applyLeftRailState();
+      }
+
+      function formatAnswerWithBadges(text, citations) {
+        let html = escapeHtml(text);
+        for (const c of citations || []) {
+          const badge = `<button type="button" data-cite-ref="${escapeHtml(c.ref)}" data-source-id="${escapeHtml(c.sourceId)}" data-chunk-id="${escapeHtml(c.chunkId)}" class="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-[11px] font-semibold bg-[#1A73E8]/12 text-[#1A73E8] dark:bg-[#1A73E8]/25 dark:text-[#8AB8FF] hover:bg-[#1A73E8] hover:text-white transition-colors cursor-pointer">[${escapeHtml(c.ref)}]</button>`;
+          const pattern = new RegExp(`\\[${escapeHtml(c.ref)}\\]`, "g");
+          html = html.replace(pattern, badge);
+        }
+        return html;
+      }
+
+      function renderMessages() {
+        const container = document.getElementById("messagesContainer");
+        const thread = getActiveThread();
+        if (!container || !thread) return;
+
+        if (!thread.messages.length) {
+          container.innerHTML = `
+            <div class="text-center py-10 px-4 rounded-3xl border border-dashed border-[#CBD5E1] dark:border-[#2C3240] bg-white/60 dark:bg-[#161920]/60">
+              <p class="text-sm font-medium">Start a grounded conversation</p>
+              <p class="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">Ingest files, URLs, or raw text above and ask a question below.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = thread.messages
+          .map((msg) => {
+            if (msg.role === "user") {
+              return `
+                <div class="card-enter print-avoid-break flex justify-end">
+                  <div class="max-w-2xl rounded-3xl rounded-tr-lg bg-[#1A73E8] text-white px-4 py-3 text-sm shadow-card">
+                    ${escapeHtml(msg.text)}
+                  </div>
+                </div>
+              `;
+            }
+
+            const abstained = Boolean(msg.abstained);
+            const citations = Array.isArray(msg.citations) ? msg.citations : [];
+            const citationChipsHtml = citations.length
+              ? `<div class="flex flex-wrap gap-1.5 pt-2 border-t border-[#E2E8F0] dark:border-[#272C36]">
+                  ${citations
+                    .map(
+                      (c) => `
+                    <button
+                      type="button"
+                      data-source-id="${escapeHtml(c.sourceId)}"
+                      data-chunk-id="${escapeHtml(c.chunkId)}"
+                      class="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+                    >
+                      <span class="font-mono font-semibold text-[#1A73E8]">[${escapeHtml(c.ref)}]</span>
+                      <span class="font-medium truncate max-w-[180px]">${escapeHtml(c.docName)}</span>
+                      <span class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-white dark:bg-[#161920] text-[#64748B]">${escapeHtml(c.format)}</span>
+                    </button>
+                  `
+                    )
+                    .join("")}
+                </div>`
+              : "";
+
+            return `
+              <article class="card-enter print-avoid-break bg-white dark:bg-[#161920] border ${
+                abstained
+                  ? "border-amber-300 dark:border-amber-700"
+                  : "border-[#E2E8F0] dark:border-[#272C36]"
+              } rounded-3xl p-4 sm:p-5 shadow-card space-y-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-8 h-8 rounded-2xl ${
+                    abstained
+                      ? "bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800"
+                      : "bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240]"
+                  } flex items-center justify-center shrink-0 mt-0.5">
+                    <!-- Custom Geometric B Brand Mark -->
+                    <svg class="w-4 h-4" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                      <path
+                        class="bintu-b-fill"
+                        fill-rule="evenodd"
+                        clip-rule="evenodd"
+                        d="M6.2 4.2H15.9C19.95 4.2 22.55 6.42 22.55 9.65C22.55 11.5 21.52 12.92 19.88 13.62C21.95 14.28 23.2 15.95 23.2 18.25C23.2 21.72 20.22 23.6 15.85 23.6H6.2V4.2ZM10.3 7.8V12.15H15.35C17.48 12.15 18.65 11.24 18.65 9.95C18.65 8.66 17.48 7.8 15.35 7.8H10.3ZM10.3 15.45V20.0H15.65C17.92 20.0 19.15 19.06 19.15 17.7C19.15 16.34 17.92 15.45 15.65 15.45H10.3Z"
+                      />
+                      <circle cx="23.4" cy="5.8" r="1.75" class="bintu-b-fill" />
+                    </svg>
+                  </div>
+
+                  <div class="min-w-0 flex-1 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-semibold">Bintu RAG</span>
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                        abstained
+                          ? "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300"
+                          : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      }">
+                        ${escapeHtml(msg.confidence || (abstained ? "Abstained" : "Grounded"))}
+                      </span>
+                    </div>
+
+                    <div class="text-sm leading-relaxed text-[#1E293B] dark:text-[#E2E8F0]">
+                      ${formatAnswerWithBadges(msg.answer, citations)}
+                    </div>
+
+                    ${citationChipsHtml}
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        container.querySelectorAll(".cite-badge, .inspect-citation-chip").forEach((el) => {
+          el.addEventListener("click", () => {
+            const srcId = el.getAttribute("data-source-id");
+            const chkId = el.getAttribute("data-chunk-id");
+            selectProvenance(srcId, chkId);
+          });
+        });
+
+        const feed = document.getElementById("threadFeed");
+        if (feed) feed.scrollTop = feed.scrollHeight;
+      }
+
+      function renderUploadQueue() {
+        const list = document.getElementById("uploadQueueList");
+        if (!list) return;
+        if (!state.uploadQueue.length) {
+          list.innerHTML = "";
+          return;
+        }
+        list.innerHTML = state.uploadQueue
+          .map(
+            (item) => `
+          <div class="rounded-xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#1A73E8]/12 text-[#1A73E8] shrink-0">${escapeHtml(item.format)}</span>
+                <span class="font-medium truncate">${escapeHtml(item.name)}</span>
+                <span class="text-[11px] text-[#64748B] shrink-0">${formatBytes(item.sizeBytes)}</span>
+              </div>
+              <span class="font-mono text-[11px] shrink-0 ${item.error ? "text-rose-600" : "text-[#0D9488] dark:text-teal-400"}">${escapeHtml(item.status)}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-[#E2E8F0] dark:bg-[#252B38] overflow-hidden">
+              <div class="h-full ${item.error ? "bg-rose-500" : "bg-[#1A73E8]"} transition-all duration-200" style="width: ${item.progress}%"></div>
+            </div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      function selectProvenance(sourceId, chunkId) {
+        const src = state.sources.find((s) => s.id === sourceId) || state.sources[0];
+        if (!src) return;
+        const chk = (src.chunks || []).find((c) => c.id === chunkId) || src.chunks?.[0] || null;
+        state.selectedSourceId = src.id;
+        state.selectedChunkId = chk ? chk.id : null;
+        renderInspector();
+      }
+
+      function renderInspector() {
+        const sourcesList = document.getElementById("indexedSourcesList");
+        const chunksList = document.getElementById("chunkListContainer");
+        const chunkCountLabel = document.getElementById("chunkCountLabel");
+
+        const activeSource = state.sources.find((s) => s.id === state.selectedSourceId) || state.sources[0] || null;
+        const activeChunk = activeSource
+          ? (activeSource.chunks || []).find((c) => c.id === state.selectedChunkId) || activeSource.chunks?.[0] || null
+          : null;
+
+        document.getElementById("metaDocName").textContent = activeSource ? activeSource.name : "None";
+        document.getElementById("metaDocFormat").textContent = activeSource ? activeSource.format : "—";
+        document.getElementById("metaChunkLocator").textContent = activeChunk ? activeChunk.locator : "—";
+        document.getElementById("metaChunkId").textContent = activeChunk ? activeChunk.id : "—";
+        document.getElementById("activeChunkScore").textContent =
+          activeChunk && typeof activeChunk.score === "number" ? `score ${activeChunk.score.toFixed(2)}` : "—";
+        document.getElementById("activeChunkExcerpt").textContent = activeChunk
+          ? activeChunk.text
+          : "No chunk content available.";
+
+        if (sourcesList) {
+          if (!state.sources.length) {
+            sourcesList.innerHTML = `<p class="text-xs text-[#64748B]">No sources ingested yet.</p>`;
+          } else {
+            sourcesList.innerHTML = state.sources
+              .map((src) => {
+                const isSelected = activeSource && src.id === activeSource.id;
+                return `
+                  <div
+                    data-src-id="${escapeHtml(src.id)}"
+                    class="inspector-src-card p-3 rounded-2xl border transition-colors cursor-pointer ${
+                      isSelected
+                        ? "border-[#1A73E8] bg-[#1A73E8]/5 dark:bg-[#1A73E8]/15"
+                        : "border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] hover:border-[#94A3B8]"
+                    }"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-semibold truncate">${escapeHtml(src.name)}</span>
+                      <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] shrink-0">${escapeHtml(src.format)}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1">
+                      <span>${(src.chunks || []).length} chunks · ${formatBytes(src.sizeBytes || 0)}</span>
+                      <span>${escapeHtml(src.uploadedAt || "")}</span>
+                    </div>
+                    <div class="no-print flex items-center justify-end gap-2 mt-2 pt-1.5 border-t border-[#E2E8F0]/70 dark:border-[#272C36]">
+                      <button
+                        type="button"
+                        data-refresh-src="${escapeHtml(src.id)}"
+                        class="refresh-src-btn text-[11px] font-medium text-[#1A73E8] hover:underline"
+                      >
+                        Re-ingest
+                      </button>
+                      <button
+                        type="button"
+                        data-delete-src="${escapeHtml(src.id)}"
+                        class="delete-src-btn text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("");
+
+            sourcesList.querySelectorAll(".inspector-src-card").forEach((card) => {
+              card.addEventListener("click", (e) => {
+                if (e.target.closest(".refresh-src-btn, .delete-src-btn")) return;
+                const id = card.getAttribute("data-src-id");
+                const s = state.sources.find((item) => item.id === id);
+                selectProvenance(id, s?.chunks?.[0]?.id || null);
+              });
+            });
+
+            sourcesList.querySelectorAll(".refresh-src-btn").forEach((btn) => {
+              btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                refreshSource(btn.getAttribute("data-refresh-src"));
+              });
+            });
+
+            sourcesList.querySelectorAll(".delete-src-btn").forEach((btn) => {
+              btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                deleteSource(btn.getAttribute("data-delete-src"));
+              });
+            });
+          }
+        }
+
+        const chunks = activeSource?.chunks || [];
+        if (chunkCountLabel) chunkCountLabel.textContent = `${chunks.length} chunks`;
+
+        if (chunksList) {
+          chunksList.innerHTML = chunks
+            .map((chk, i) => {
+              const highlighted = activeChunk && chk.id === activeChunk.id;
+              return `
+                <div
+                  data-chk-id="${escapeHtml(chk.id)}"
+                  class="inspector-chk-card print-avoid-break p-3 rounded-2xl border text-xs cursor-pointer transition-all ${
+                    highlighted
+                      ? "chunk-active-highlight border-[#1A73E8]"
+                      : "border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] hover:border-[#94A3B8]"
+                  }"
+                >
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="font-mono text-[11px] font-semibold text-[#1A73E8]">#${i + 1} · ${escapeHtml(chk.locator)}</span>
+                    <span class="font-mono text-[10px] text-[#64748B]">${typeof chk.score === "number" ? chk.score.toFixed(2) : ""}</span>
+                  </div>
+                  <p class="leading-relaxed text-[#1E293B] dark:text-[#E2E8F0]">${escapeHtml(chk.text)}</p>
+                </div>
+              `;
+            })
+            .join("");
+
+          chunksList.querySelectorAll(".inspector-chk-card").forEach((card) => {
+            card.addEventListener("click", () => {
+              const cid = card.getAttribute("data-chk-id");
+              if (activeSource) selectProvenance(activeSource.id, cid);
+            });
+          });
+        }
+      }
+
+      function updateCountsBadge() {
+        const badge = document.getElementById("indexedCountBadge");
+        const totalChunks = state.sources.reduce((acc, s) => acc + ((s.chunks && s.chunks.length) || 0), 0);
+        if (badge) {
+          badge.textContent = `${state.sources.length} sources · ${totalChunks} chunks`;
+        }
+      }
+
+      function renderAuthModeUI() {
+        const isSignup = state.authMode === "signup";
+        const heading = document.getElementById("authFormHeading");
+        const toggleBtn = document.getElementById("toggleAuthModeBtn");
+        const submitBtn = document.getElementById("signInSubmitBtn");
+        if (heading) {
+          heading.textContent = isSignup ? "Create Bintu Account (Sign Up)" : "Email & Password Sign In";
+        }
+        if (toggleBtn) {
+          toggleBtn.textContent = isSignup ? "Have an account? Sign In" : "Need an account? Sign Up";
+        }
+        if (submitBtn) {
+          submitBtn.textContent = isSignup ? "Create Account" : "Sign In";
+        }
+      }
+
+      function renderAuthStatus() {
+        const authed = Boolean(state.token);
+        document.getElementById("authHeaderLabel").textContent = authed ? (state.userEmail || "Signed In") : "Sign In";
+        document.getElementById("railAuthLabel").textContent = authed ? (state.userEmail || "Authenticated") : "Auth & Session";
+        const stateText = document.getElementById("authStateText");
+        const metaText = document.getElementById("authUserMeta");
+        if (stateText) {
+          stateText.textContent = authed ? "Authenticated Bearer Session" : "Guest / Unauthenticated";
+          stateText.className = authed
+            ? "text-emerald-600 dark:text-emerald-400"
+            : "text-amber-600 dark:text-amber-400";
+        }
+        if (metaText) {
+          metaText.textContent = authed
+            ? `${state.userEmail ? state.userEmail + " · " : ""}Token prefix: ${state.token.slice(0, 18)}…`
+            : "No active bearer token";
+        }
+      }
+
+      function appendDiagLog(line) {
+        const ts = new Date().toLocaleTimeString();
+        state.diagnostics.logs.unshift(`[${ts}] ${line}`);
+        state.diagnostics.logs = state.diagnostics.logs.slice(0, 30);
+        const logEl = document.getElementById("diagLogOutput");
+        if (logEl) logEl.textContent = state.diagnostics.logs.join("\n");
+      }
+
+      async function runDiagnosticsProbe() {
+        const baseUrl = (document.getElementById("apiBaseInput")?.value || state.apiBase || "http://127.0.0.1:8000")
+          .trim()
+          .replace(/\/+$/, "");
+        state.apiBase = baseUrl;
+        localStorage.setItem(STORAGE_KEYS.apiBase, baseUrl);
+
+        const dot = document.getElementById("statusDot");
+        const label = document.getElementById("statusLabel");
+        const latEl = document.getElementById("statusLatency");
+
+        document.getElementById("diagPageOrigin").textContent = window.location.origin || "file://";
+        document.getElementById("diagTargetApi").textContent = baseUrl;
+
+        if (label) label.textContent = "Probing…";
+        if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-500";
+
+        let preflightSummary = "—";
+        try {
+          const pRes = await fetchWithTimeout(
+            `${baseUrl}/api/v1/auth/signin`,
+            {
+              method: "OPTIONS",
+              headers: {
+                Origin: window.location.origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+              },
+            },
+            6000
+          );
+          const allowOrigin = pRes.headers.get("access-control-allow-origin") || "none";
+          preflightSummary = `${pRes.status} (ACAO: ${allowOrigin})`;
+          appendDiagLog(`OPTIONS /api/v1/auth/signin -> ${preflightSummary}`);
+        } catch (err) {
+          preflightSummary = err?.name === "AbortError" ? "Timeout (6s)" : `Error (${err?.message || "network"})`;
+          appendDiagLog(`OPTIONS preflight -> ${preflightSummary}`);
+        }
+        document.getElementById("diagPreflightStatus").textContent = preflightSummary;
+
+        // Probe Supabase Auth reachability & timing
+        const sbT0 = performance.now();
+        let sbSummary = "—";
+        try {
+          const sbRes = await fetchWithTimeout(SUPABASE_AUTH_HEALTH_URL, { method: "GET" }, 6000);
+          const sbMs = Math.round(performance.now() - sbT0);
+          sbSummary = `${sbRes.status} (${sbMs} ms)`;
+          appendDiagLog(`GET supabase /auth/v1/health -> ${sbSummary}`);
+        } catch (sbErr) {
+          const sbMs = Math.round(performance.now() - sbT0);
+          sbSummary = sbErr?.name === "AbortError" ? `Timeout (${sbMs} ms)` : `Err/CORS (${sbMs} ms)`;
+          appendDiagLog(`GET supabase /auth/v1/health -> ${sbSummary}`);
+        }
+        document.getElementById("diagSupabaseStatus").textContent = sbSummary;
+
+        // Probe Bintu backend health/OpenAPI
+        const t0 = performance.now();
+        try {
+          const hRes = await fetchWithTimeout(`${baseUrl}/openapi.json`, { method: "GET" }, 6000);
+          const rtt = Math.round(performance.now() - t0);
+          state.diagnostics.rttMs = rtt;
+          state.diagnostics.connected = hRes.ok;
+          state.diagnostics.healthStatus = `${hRes.status} ${hRes.statusText || ""}`.trim();
+
+          if (dot) {
+            dot.className = hRes.ok
+              ? "w-2 h-2 rounded-full bg-emerald-500 gemini-pulse"
+              : "w-2 h-2 rounded-full bg-amber-500";
+          }
+          if (label) label.textContent = hRes.ok ? "API Connected" : "API Degraded";
+          if (latEl) latEl.textContent = `${rtt}ms`;
+          document.getElementById("diagHealthStatus").textContent = state.diagnostics.healthStatus;
+          document.getElementById("diagRttValue").textContent = `${rtt} ms`;
+          appendDiagLog(`GET /openapi.json -> ${state.diagnostics.healthStatus} in ${rtt} ms`);
+        } catch (err) {
+          const rtt = Math.round(performance.now() - t0);
+          state.diagnostics.connected = false;
+          state.diagnostics.healthStatus = err?.name === "AbortError" ? "Timeout · Local Mode" : "Offline / Local Mode";
+          if (dot) dot.className = "w-2 h-2 rounded-full bg-slate-400";
+          if (label) label.textContent = "Local Mode";
+          if (latEl) latEl.textContent = `${rtt}ms`;
+          document.getElementById("diagHealthStatus").textContent = state.diagnostics.healthStatus;
+          document.getElementById("diagRttValue").textContent = `${rtt} ms`;
+          appendDiagLog(`Backend probe (${rtt} ms): ${state.diagnostics.healthStatus}`);
+        }
+      }
+
+      function bindEvents() {
+        document.getElementById("leftRailToggleBtn")?.addEventListener("click", toggleLeftRail);
+        document.getElementById("collapseRailBtn")?.addEventListener("click", () => {
+          state.leftCollapsed = !state.leftCollapsed;
+          applyLeftRailState();
+        });
+        document.getElementById("mobileNavBackdrop")?.addEventListener("click", () => {
+          state.mobileNavOpen = false;
+          applyLeftRailState();
+        });
+
+        document.addEventListener("keydown", (e) => {
+          const tag = document.activeElement?.tagName;
+          const typing = tag === "INPUT" || tag === "TEXTAREA";
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+            e.preventDefault();
+            toggleLeftRail();
+          } else if (!typing && e.key === "[") {
+            e.preventDefault();
+            toggleLeftRail();
+          } else if (e.key === "Escape") {
+            closeAllDrawers(true);
+            if (state.mobileNavOpen) {
+              state.mobileNavOpen = false;
+              applyLeftRailState();
+            }
+          }
+        });
+
+        document.querySelectorAll(".ingest-tab-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            setIngestTab(btn.getAttribute("data-ingest-tab") || "files");
+          });
+        });
+
+        document.getElementById("newThreadBtn")?.addEventListener("click", () => {
+          const id = `thread-${Date.now()}`;
+          state.threads.unshift({
+            id,
+            title: "New RAG Thread",
+            updatedLabel: "Now",
+            messages: [],
+          });
+          state.activeThreadId = id;
+          saveThreads();
+          renderThreadsList();
+          renderMessages();
+          document.getElementById("promptInput")?.focus();
+        });
+
+        document.getElementById("railIngestFilesBtn")?.addEventListener("click", () => {
+          setIngestTab("files");
+          document.getElementById("filePickerInput")?.click();
+        });
+document.getElementById("railAuthBtn")?.addEventListener("click", () => openDrawer("authDrawer"));
+        document.getElementById("openAuthBtn")?.addEventListener("click", () => openDrawer("authDrawer"));
+        document.getElementById("railDiagBtn")?.addEventListener("click", () => openDrawer("diagDrawer"));
+        document.getElementById("openDiagBtn")?.addEventListener("click", () => openDrawer("diagDrawer"));
+        document.getElementById("statusPillBtn")?.addEventListener("click", () => openDrawer("diagDrawer"));
+
+        document.querySelectorAll("[data-close-drawers]").forEach((btn) => {
+          btn.addEventListener("click", () => closeAllDrawers(true));
+        });
+        document.getElementById("drawerBackdrop")?.addEventListener("click", () => closeAllDrawers(true));
+
+        ["printWorkspaceBtn", "railPrintBtn"].forEach((btnId) => {
+          document.getElementById(btnId)?.addEventListener("click", () => {
+            window.print();
+          });
+        });
+
+        document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
+          const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+          applyTheme(next);
+        });
+
+        const apiInput = document.getElementById("apiBaseInput");
+        if (apiInput) {
+          apiInput.value = state.apiBase;
+          apiInput.addEventListener("change", () => {
+            state.apiBase = apiInput.value.trim() || "http://127.0.0.1:8000";
+            localStorage.setItem(STORAGE_KEYS.apiBase, state.apiBase);
+          });
+        }
+        document.getElementById("pingApiBtn")?.addEventListener("click", runDiagnosticsProbe);
+        document.getElementById("runDiagnosticsBtn")?.addEventListener("click", runDiagnosticsProbe);
+
+        document.getElementById("copyOriginBtn")?.addEventListener("click", () => {
+          const origin = window.location.origin || "";
+          const ta = document.createElement("textarea");
+          ta.value = origin;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            showToast(`Copied origin: ${origin}`, "success");
+          } catch (_err) {
+            showToast(`Origin: ${origin}`, "info");
+          } finally {
+            ta.remove();
+          }
+        });
+
+        // File dropzone & picker
+        const dropzone = document.getElementById("dropzoneBox");
+        const picker = document.getElementById("filePickerInput");
+
+        document.getElementById("browseFilesBtn")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          picker?.click();
+        });
+        dropzone?.addEventListener("click", () => picker?.click());
+        dropzone?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            picker?.click();
+          }
+        });
+        dropzone?.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          dropzone.classList.add("border-[#1A73E8]", "bg-[#1A73E8]/5");
+        });
+        dropzone?.addEventListener("dragleave", () => {
+          dropzone.classList.remove("border-[#1A73E8]", "bg-[#1A73E8]/5");
+        });
+        dropzone?.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("border-[#1A73E8]", "bg-[#1A73E8]/5");
+          if (e.dataTransfer?.files?.length) {
+            ingestFiles(e.dataTransfer.files);
+          }
+        });
+        picker?.addEventListener("change", () => {
+          if (picker.files?.length) {
+            ingestFiles(picker.files);
+            picker.value = "";
+          }
+        });
+
+        // Single URL & batch URL ingestion
+        document.getElementById("ingestSingleUrlBtn")?.addEventListener("click", async () => {
+          const input = document.getElementById("singleUrlInput");
+          const val = (input?.value || "").trim();
+          if (!val) {
+            showToast("Enter a URL to ingest", "warn");
+            return;
+          }
+          if (input) input.value = "";
+          await ingestUrlList([val]);
+        });
+
+        document.getElementById("ingestBatchUrlsBtn")?.addEventListener("click", async () => {
+          const area = document.getElementById("batchUrlsTextarea");
+          const lines = (area?.value || "")
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+          if (!lines.length) {
+            showToast("Paste one or more URLs into the batch queue", "warn");
+            return;
+          }
+          if (area) area.value = "";
+          await ingestUrlList(lines);
+        });
+
+        // Raw text / markdown ingestion
+        document.getElementById("ingestRawTextBtn")?.addEventListener("click", async () => {
+          const titleEl = document.getElementById("rawTitleInput");
+          const textEl = document.getElementById("rawTextTextarea");
+          const title = titleEl?.value || "";
+          const text = textEl?.value || "";
+          if (!text.trim()) {
+            showToast("Paste text or markdown to ingest", "warn");
+            return;
+          }
+          if (titleEl) titleEl.value = "";
+          if (textEl) textEl.value = "";
+          await ingestRawText(title, text);
+        });
+
+        document.getElementById("clearQueueBtn")?.addEventListener("click", () => {
+          state.uploadQueue = state.uploadQueue.filter((item) => item.progress < 100 && !item.error);
+          renderUploadQueue();
+          updateActiveJobsBadge();
+        });
+
+        document.querySelectorAll(".starter-prompt-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = btn.getAttribute("data-starter-prompt") || "";
+            handleAskPrompt(p);
+          });
+        });
+
+        const promptInput = document.getElementById("promptInput");
+        promptInput?.addEventListener("input", () => {
+          promptInput.style.height = "auto";
+          promptInput.style.height = `${Math.min(promptInput.scrollHeight, 144)}px`;
+        });
+        promptInput?.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            document.getElementById("composerForm")?.requestSubmit();
+          }
+        });
+        document.getElementById("composerForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const val = promptInput?.value || "";
+          if (!val.trim()) return;
+          promptInput.value = "";
+          promptInput.style.height = "auto";
+          await handleAskPrompt(val);
+        });
+
+        // Toggle Sign In / Sign Up mode
+        document.getElementById("toggleAuthModeBtn")?.addEventListener("click", () => {
+          state.authMode = state.authMode === "signin" ? "signup" : "signin";
+          renderAuthModeUI();
+        });
+
+        // Sign In or Sign Up via /api/v1/auth/signin or /api/v1/auth/signup
+        document.getElementById("signInForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = (document.getElementById("authEmailInput")?.value || "").trim();
+          const password = document.getElementById("authPasswordInput")?.value || "";
+          if (!email || !password) {
+            showToast("Enter both email and password", "warn");
+            return;
+          }
+          const btn = document.getElementById("signInSubmitBtn");
+          if (btn) btn.disabled = true;
+
+          const isSignup = state.authMode === "signup";
+          const endpoint = isSignup ? "/api/v1/auth/signup" : "/api/v1/auth/signin";
+          const baseUrl = state.apiBase.replace(/\/+$/, "");
+
+          try {
+            const res = await fetchWithTimeout(
+              `${baseUrl}${endpoint}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password }),
+              },
+              10000
+            );
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              throw new Error(data.detail || data.message || `${isSignup ? "Sign-up" : "Sign-in"} failed (${res.status})`);
+            }
+            const accessToken = data.access_token || data.session?.access_token || "";
+            state.userEmail = data.user?.email || email;
+            localStorage.setItem(STORAGE_KEYS.userEmail, state.userEmail);
+
+            if (accessToken) {
+              state.token = accessToken;
+              localStorage.setItem(STORAGE_KEYS.token, state.token);
+              renderAuthStatus();
+              showToast(isSignup ? `Account created & signed in as ${state.userEmail}` : `Signed in as ${state.userEmail}`, "success");
+            } else {
+              renderAuthStatus();
+              showToast("Account created — check your email to confirm before signing in", "info");
+              state.authMode = "signin";
+              renderAuthModeUI();
+            }
+          } catch (err) {
+            const msg = err?.name === "AbortError"
+              ? `${isSignup ? "Sign-up" : "Sign-in"} timed out after 10s`
+              : (err?.message || "Authentication request error");
+            showToast(msg, "error");
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+
+        // Sign Out via /api/v1/auth/signout + local session clear
+        document.getElementById("signOutBtn")?.addEventListener("click", async () => {
+          const baseUrl = state.apiBase.replace(/\/+$/, "");
+          if (state.token) {
+            try {
+              await fetchWithTimeout(
+                `${baseUrl}/api/v1/auth/signout`,
+                {
+                  method: "POST",
+                  headers: { Authorization: `Bearer ${state.token}` },
+                },
+                5000
+              );
+            } catch (_err) {
+              // Proceed with clearing local session state even if network call fails
+            }
+          }
+          state.token = "";
+          state.userEmail = "";
+          localStorage.removeItem(STORAGE_KEYS.token);
+          localStorage.removeItem(STORAGE_KEYS.userEmail);
+          renderAuthStatus();
+          showToast("Signed out", "info");
+        });
+
+        document.getElementById("saveBearerBtn")?.addEventListener("click", () => {
+          const raw = (document.getElementById("manualBearerInput")?.value || "").trim().replace(/^Bearer\s+/i, "");
+          state.token = raw;
+          localStorage.setItem(STORAGE_KEYS.token, raw);
+          renderAuthStatus();
+          showToast(raw ? "Bearer token applied" : "Bearer token cleared", "success");
+        });
+
+        document.getElementById("verifySessionBtn")?.addEventListener("click", async () => {
+          if (!state.token) {
+            showToast("No bearer token set", "warn");
+            return;
+          }
+          try {
+            const baseUrl = state.apiBase.replace(/\/+$/, "");
+            const res = await fetchWithTimeout(
+              `${baseUrl}/api/v1/auth/session`,
+              { headers: { Authorization: `Bearer ${state.token}` } },
+              6000
+            );
+            if (res.ok) {
+              const data = await res.json();
+              if (data.user?.email) {
+                state.userEmail = data.user.email;
+                localStorage.setItem(STORAGE_KEYS.userEmail, state.userEmail);
+                renderAuthStatus();
+              }
+              showToast("Session token verified", "success");
+            } else {
+              showToast(`Session check returned ${res.status}`, "warn");
+            }
+          } catch (err) {
+            const msg = err?.name === "AbortError" ? "Session verify timed out" : (err?.message || "network");
+            showToast(`Session verify failed: ${msg}`, "error");
+          }
+        });
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        initTheme();
+        bindEvents();
+        setIngestTab("files");
+        renderAuthModeUI();
+        applyLeftRailState();
+        renderAuthStatus();
+        renderThreadsList();
+        renderMessages();
+        renderUploadQueue();
+        updateActiveJobsBadge();
+        renderInspector();
+        updateCountsBadge();
+        runDiagnosticsProbe();
+      });
+    })();
+  </script>
+</body>
+</html>

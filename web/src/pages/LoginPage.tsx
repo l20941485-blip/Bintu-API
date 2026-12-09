@@ -63,7 +63,13 @@ export function LoginPage() {
         return;
       }
 
-      navigate('/', { replace: true });
+      try {
+        localStorage.setItem('bintu_rag_bearer_token', accessToken);
+        localStorage.setItem('bintu_rag_user_email', email.trim());
+      } catch {
+        // ignore storage errors
+      }
+      navigate('/workspace', { replace: true });
     } catch {
       setLoading(false);
       setError('Unable to reach authentication service.');

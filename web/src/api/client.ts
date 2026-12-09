@@ -59,7 +59,11 @@ async function resolveAuthHeaders(explicitApiKey?: string): Promise<Record<strin
     throw new ApiError(401, 'Unable to read your sign-in session.');
   }
 
-  const token = data.session?.access_token;
+  const storedBearer =
+    typeof window !== 'undefined'
+      ? (window.localStorage?.getItem('bintu_rag_bearer_token') || '').trim()
+      : '';
+  const token = data.session?.access_token || storedBearer;
   if (!token) {
     throw new ApiError(401, 'Authentication required. Sign in or set an API key.');
   }
