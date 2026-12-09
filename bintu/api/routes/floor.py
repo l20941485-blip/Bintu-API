@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -93,7 +93,7 @@ async def save_floor_kb(payload: FloorSaveRequest, request: Request) -> dict:
     client = _get_supabase_client(request)
     title = payload.title.strip()
     content = payload.content.strip()
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = datetime.now(UTC).isoformat()
     doc_id = str(uuid4())
     revision_id = str(uuid4())
     chunk_id = f"{doc_id}:0"
