@@ -21,15 +21,15 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query, Request, Security
 
 from bintu.api import scrape_adapter as routes_common
-from bintu.api.schemas import (
-    ErrorResponse,
-    MobileScrapeTextRequest,
-    ScrapeTextResponse,
-)
 from bintu.api.dependencies import (
     authenticate_principal,
     authorize_access,
     require_access_context,
+)
+from bintu.api.schemas import (
+    ErrorResponse,
+    MobileScrapeTextRequest,
+    ScrapeTextResponse,
 )
 from bintu.api.scrape_adapter import (
     _build_response,
@@ -42,7 +42,6 @@ from bintu.scraper.fetcher import _compute_approx_tokens
 from bintu.security.auth import (
     api_key_scheme,
     bearer_scheme,
-    verify_supabase_user,
 )
 
 router = APIRouter(tags=["Extraction"])
