@@ -91,9 +91,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!session && !hasToken) {
-    return <Navigate to="/login" replace />;
-  }
+  // Open directly to the app shell; sign in via /login or account actions when needed.
 
   return <>{children}</>;
 }
