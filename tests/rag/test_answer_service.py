@@ -277,6 +277,59 @@ class RagAnswerServiceTests(unittest.IsolatedAsyncioTestCase):
         )
 
 
+    def test_min_matches_required_scales_with_clause_size(self) -> None:
+        self.assertEqual(RagAnswerService._min_matches_required(frozenset({"api"})), 1)
+        self.assertEqual(RagAnswerService._min_matches_required(frozenset({"api", "key"})), 1)
+        self.assertEqual(
+            RagAnswerService._min_matches_required(
+                frozenset({"find", "document", "where", "can", "api", "key"})
+            ),
+            2,
+        )
+        self.assertEqual(
+            RagAnswerService._min_matches_required(
+                frozenset({"t1", "t2", "t3", "t4", "t5", "t6", "t7"})
+            ),
+            3,
+        )
+        self.assertEqual(
+            RagAnswerService._min_matches_required(
+                frozenset({"t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9"})
+            ),
+            4,
+        )
+
+    def test_has_distinctive_match_accepts_three_char_terms_and_gates_long_clauses(self) -> None:
+        short_distinctive = RagAnswerService._distinctive_terms(frozenset({"api", "key"}))
+        self.assertIn("api", short_distinctive)
+        self.assertIn("key", short_distinctive)
+
+        service = RagAnswerService(RagRetrievalService(FakeAnswerRepository(())))
+        self.assertTrue(
+            service._has_distinctive_match(
+                "Use an API key.",
+                ("Guide", "Authentication"),
+                frozenset({"api", "key", "document"}),
+            )
+        )
+
+        long_clause_terms = frozenset({"rate", "limit", "per", "minute"})
+        distinctive = RagAnswerService._distinctive_terms(long_clause_terms)
+        self.assertTrue(
+            service._has_distinctive_match(
+                "Requests are limited to 100 per minute.",
+                ("Guide", "Rate limits"),
+                distinctive,
+            )
+        )
+        self.assertFalse(
+            service._has_distinctive_match(
+                "Use an API key.",
+                ("Guide", "Authentication"),
+                distinctive,
+            )
+        )
+
 class OwnerIdentityAnswerRepository:
     def __init__(self) -> None:
         self.search_chunks = AsyncMock(return_value=[])
