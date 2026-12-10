@@ -1131,7 +1131,7 @@
   </div>
 
   <script>
-    const SOURCES = [
+    let SOURCES = [
       {
         id: 1,
         title: "Viewport & Overflow Layout Spec",
@@ -1547,21 +1547,47 @@
         : "";
       thread.messages.push({ role: "user", text: trimmed + attachedSummary });
 
-      const chosenCite = ((thread.messages.length - 1) % SOURCES.length) + 1;
-      const src = SOURCES[chosenCite - 1];
-      thread.messages.push({
-        role: "assistant",
-        model: els.modelSelect.value,
-        mode: state.mode,
-        citations: [chosenCite],
-        html: `
-          <h3 style="margin: 0 0 8px;">Research Synthesis</h3>
-          <p style="margin: 0 0 8px;">Grounded against <strong>${escapeHtml(src.title)}</strong> (${escapeHtml(src.origin)}) for: <em>${escapeHtml(trimmed)}</em> <button type="button" class="cite-pill" data-cite="${chosenCite}">[${chosenCite}]</button>.</p>
-          <p style="margin: 0;">${escapeHtml(src.snippet)}</p>
-        `
-      });
+      const requestId = "req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+      const isEmbedded = window.parent && window.parent !== window;
 
-      state.highlightedSourceId = chosenCite;
+      if (isEmbedded) {
+        thread.messages.push({
+          role: "assistant",
+          requestId,
+          pending: true,
+          model: els.modelSelect.value,
+          mode: state.mode,
+          citations: [],
+          html: `<p style="margin: 0; color: var(--text-muted);">Querying Bintu backend for: <em>${escapeHtml(trimmed)}</em>...</p>`
+        });
+        window.parent.postMessage({
+          type: "BINTU_ASK",
+          requestId,
+          prompt: trimmed,
+          mode: state.mode,
+          model: els.modelSelect.value,
+          sourceId: state.selectedSourceId || null
+        }, window.location.origin);
+      } else {
+        const chosenCite = ((thread.messages.length - 1) % Math.max(SOURCES.length, 1)) + 1;
+        const item = SOURCES[chosenCite - 1];
+        thread.messages.push({
+          role: "assistant",
+          requestId,
+          model: els.modelSelect.value,
+          mode: state.mode,
+          citations: item ? [chosenCite] : [],
+          html: item
+            ? `
+              <h3 style="margin: 0 0 8px;">Research Synthesis</h3>
+              <p style="margin: 0 0 8px;">Grounded against <strong>${escapeHtml(item.title || "")}</strong> (${escapeHtml(item.origin || item.domain || "")}) for: <em>${escapeHtml(trimmed)}</em> <button type="button" class="cite-pill" data-cite="${chosenCite}">[${chosenCite}]</button>.</p>
+              <p style="margin: 0;">${escapeHtml(item.snippet || item.summary || "")}</p>
+            `
+            : `<p style="margin: 0;">No local sources available for: <em>${escapeHtml(trimmed)}</em></p>`
+        });
+        if (item) state.highlightedSourceId = chosenCite;
+      }
+
       state.attachments = [];
       els.promptInput.value = "";
       els.promptInput.style.height = "auto";
@@ -1739,6 +1765,116 @@
     window.addEventListener("resize", syncDrawersAndBackdrop);
 
     renderAll();
+    function findMessageByRequestId(requestId) {
+      if (!requestId) return null;
+      for (const t of state.threads) {
+        const found = t.messages.find((m) => m.requestId === requestId);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function renderAnswerHtml(result) {
+      const citations = Array.isArray(result?.citations) ? result.citations : [];
+      const pills = citations
+        .map((c, idx) => {
+          const num = typeof c.number === "number" ? c.number : idx + 1;
+          return `<button type="button" class="cite-pill" data-cite="${num}">[${num}]</button>`;
+        })
+        .join(" ");
+      const formattedAnswer = escapeHtml(result?.answer || "").replace(/\n/g, "<br />");
+      const metaParts = [];
+      if (result?.confidence) metaParts.push(`Confidence: ${escapeHtml(String(result.confidence))}`);
+      if (result?.insufficientEvidence) {
+        metaParts.push(escapeHtml(result.abstentionReason || "Insufficient grounded evidence"));
+      }
+      const metaLine = metaParts.length
+        ? `<p style="margin: 8px 0 0; font-size: 12px; color: var(--text-muted);">${metaParts.join(" · ")}</p>`
+        : "";
+      return `
+        <h3 style="margin: 0 0 8px;">Grounded Research Answer</h3>
+        <p style="margin: 0;">${formattedAnswer}${pills ? " " + pills : ""}</p>
+        ${metaLine}
+      `;
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (!window.parent || window.parent === window || event.source !== window.parent) return;
+      const msg = event.data;
+      if (!msg || typeof msg.type !== "string") return;
+
+      if (msg.type === "BINTU_AUTH_STATE") {
+        const u = msg.user;
+        state.user = u
+          ? {
+              signedIn: true,
+              name: u.name || "Researcher",
+              email: u.email || "",
+              plan: "Authenticated"
+            }
+          : {
+              signedIn: false,
+              name: "Guest Researcher",
+              email: "",
+              plan: "Signed out"
+            };
+        if (typeof renderAccountUI === "function") renderAccountUI();
+        renderAll();
+        return;
+      }
+
+      if (msg.type === "BINTU_SOURCES" && Array.isArray(msg.sources)) {
+        SOURCES = msg.sources.map((s, idx) => ({
+          id: s.id || String(idx + 1),
+          title: s.title || s.domain || "Untitled Source",
+          origin: s.domain || s.url || "Knowledge Base",
+          domain: s.domain || "",
+          url: s.url || "",
+          status: s.status || "Ready",
+          snippet: s.summary || `${s.chunkCount ?? 0} indexed chunks`,
+          summary: s.summary || ""
+        }));
+        renderAll();
+        return;
+      }
+
+      if (msg.type === "BINTU_ANSWER") {
+        const target = findMessageByRequestId(msg.requestId);
+        const citations = Array.isArray(msg.result?.citations) ? msg.result.citations : [];
+        if (target) {
+          target.pending = false;
+          target.citations = citations.map((c, idx) =>
+            typeof c.number === "number" ? c.number : idx + 1
+          );
+          target.html = renderAnswerHtml(msg.result);
+        }
+        if (citations.length > 0) {
+          const first = citations[0];
+          const matchedIdx = SOURCES.findIndex(
+            (s) => (first.documentId && s.id === first.documentId) || (first.sourceUrl && s.url === first.sourceUrl)
+          );
+          if (matchedIdx >= 0) state.highlightedSourceId = matchedIdx + 1;
+        }
+        renderAll();
+        els.scrollStream.scrollTop = els.scrollStream.scrollHeight;
+        return;
+      }
+
+      if (msg.type === "BINTU_ERROR" || msg.type === "BINTU_SOURCES_ERROR") {
+        const target = findMessageByRequestId(msg.requestId);
+        const errText = escapeHtml(msg.message || "Backend request failed.");
+        if (target) {
+          target.pending = false;
+          target.html = `<p style="margin: 0; color: var(--danger, #b91c1c);">Error: ${errText}</p>`;
+        }
+        renderAll();
+      }
+    });
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "BINTU_READY" }, window.location.origin);
+    }
   </script>
 </body>
 </html>
