@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bintu — RAG &amp; Web Research Workspace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Subtle scrollbars for dense workspace rails and inspector panels */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.48);
+    }
+
+    @keyframes pulse-highlight {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .citation-focus-ring {
+      animation: pulse-highlight 1.1s ease-out;
+    }
+
+    /* Clean print stylesheet for research thread, citations, and telemetry */
+    @media print {
+      @page {
+        size: auto;
+        margin: 14mm;
+      }
+      html, body, #app {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+      }
+      .no-print,
+      #toast-container,
+      #add-source-modal,
+      #account-settings-modal,
+      #question-composer-form,
+      .left-pane-rail,
+      .floating-expand-btn {
+        display: none !important;
+      }
+      .print-only-header {
+        display: block !important;
+        margin-bottom: 12pt;
+        padding-bottom: 8pt;
+        border-bottom: 1px solid #cbd5e1;
+      }
+      .print-grid {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .print-scroll-reset {
+        overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
+      }
+      article, aside, .rounded-2xl, .rounded-xl {
+        break-inside: avoid;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+    }
+    .print-only-header {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden">
+  <div id="app" class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-150"></div>
+
+  <!-- Non-blocking status notification banner -->
+  <div id="toast-container" class="fixed bottom-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none no-print" aria-live="polite"></div>
+
+  <!-- Add Source Modal (Web URL + Document Upload: PDF, DOCX, DOC, MD, TXT) -->
+  <div id="add-source-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="add-source-title">
+    <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h2 id="add-source-title" class="text-base font-semibold text-slate-900 dark:text-slate-100">Ingest Source or Document</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Extract, chunk, and index Web URLs, PDFs, Word docs, Markdown, or text</p>
+        </div>
+        <button id="close-add-source-btn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Close modal">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="add-source-form" class="p-5 space-y-4">
+        <!-- Ingestion Mode Switcher -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <button type="button" id="mode-url-btn" data-ingest-mode="url" class="ingest-mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs">
+            Web URL
+          </button>
+          <button type="button" id="mode-file-btn" data-ingest-mode="file" class="ingest-mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
+            Upload Document (PDF, DOCX, MD)
+          </button>
+        </div>
+
+        <!-- URL Input Section -->
+        <div id="url-ingest-section" class="space-y-3">
+          <div>
+            <label for="source-url-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Source URL</label>
+            <input id="source-url-input" type="url" placeholder="https://docs.bintu.dev/architecture/grounding" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
+          </div>
+        </div>
+
+        <!-- File Upload & Drag-and-Drop Section -->
+        <div id="file-ingest-section" class="hidden space-y-3">
+          <div id="file-dropzone" class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500/70 bg-slate-50/80 dark:bg-slate-950/60 p-5 text-center transition-colors cursor-pointer">
+            <input id="source-file-input" type="file" accept=".pdf,.docx,.doc,.md,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/markdown,text/plain" class="hidden" />
+            <div class="mx-auto w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            </div>
+            <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">Click to choose a file or drag and drop here</p>
+            <p class="mt-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">Supported: PDF · DOCX · DOC · MD · TXT</p>
+            <div id="selected-file-preview" class="mt-3 hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-left text-xs font-mono text-emerald-700 dark:text-emerald-300"></div>
+          </div>
+        </div>
+
+        <!-- Optional Title Override -->
+        <div>
+          <label for="source-title-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Optional Title Override</label>
+          <input id="source-title-input" type="text" placeholder="Auto-detected from filename, HTML title, or metadata" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" />
+        </div>
+
+        <!-- Chunking & Summarization Options -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ingest-max-tokens" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">max_tokens</label>
+            <input id="ingest-max-tokens" type="number" min="128" max="8192" step="64" value="1000" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm font-mono text-slate-900 dark:text-slate-100 focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="ingest-overlap-tokens" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">overlap_tokens</label>
+            <input id="ingest-overlap-tokens" type="number" min="0" max="1024" step="16" value="64" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm font-mono text-slate-900 dark:text-slate-100 focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="ingest-chunk-strategy" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">chunk_strategy</label>
+            <select id="ingest-chunk-strategy" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-500 focus:outline-none">
+              <option value="semantic" selected>semantic (heading + span aware)</option>
+              <option value="sequential">sequential (fixed window)</option>
+            </select>
+          </div>
+          <div>
+            <label for="ingest-summary-mode" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">summary_mode</label>
+            <select id="ingest-summary-mode" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-500 focus:outline-none">
+              <option value="key_sentences" selected>key_sentences</option>
+              <option value="leading">leading</option>
+              <option value="none">none</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" id="cancel-add-source-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors cursor-pointer">Ingest &amp; Index</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Account & Settings Modal -->
+  <div id="account-settings-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="account-settings-title">
+    <div class="w-full max-w-3xl max-h-[88vh] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div>
+          <h2 id="account-settings-title" class="text-base font-semibold text-slate-900 dark:text-slate-100">Account &amp; Workspace Settings</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Manage profile, default RAG preferences, data privacy, and help documentation</p>
+        </div>
+        <button id="close-settings-btn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Close settings">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 min-h-0 flex flex-col sm:flex-row">
+        <div id="settings-nav-list" class="sm:w-52 shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200 dark:border-slate-800 p-2.5 flex sm:flex-col gap-1 overflow-x-auto bg-slate-50/70 dark:bg-slate-950/40"></div>
+        <div id="settings-body-container" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Bintu RAG & Web Research Workspace
+     * Self-contained workspace supporting Web URLs and uploaded documents (PDF, DOCX, DOC, MD, TXT),
+     * hideable left Sources rail ('[' shortcut), inline [1] citation linking, evidence & cache telemetry,
+     * Account & Settings (Account, Preferences, Data & Privacy, Help -> Help Center & Policy), and @media print.
+     */
+    (function () {
+      const state = {
+        theme: 'dark',
+        activeView: 'research', // 'research' | 'sources' | 'telemetry'
+        mobileTab: 'chat', // 'sources' | 'chat' | 'details'
+        sourcesPaneOpen: true,
+        inspectorOpen: true,
+        inspectorTab: 'citations', // 'citations' | 'chunks' | 'telemetry'
+        ingestMode: 'url', // 'url' | 'file'
+        pendingFileMeta: null,
+        settingsOpen: false,
+        settingsTab: 'account', // 'account' | 'preferences' | 'privacy' | 'help'
+        helpSubTab: 'help_center', // 'help_center' | 'policy'
+        searchQuery: '',
+        statusFilter: 'all', // 'all' | 'Ready' | 'Processing' | 'Failed'
+        formatFilter: 'all', // 'all' | 'URL' | 'PDF' | 'DOCX' | 'DOC' | 'MD' | 'TXT'
+        selectedSourceId: 'src-rag-spec',
+        highlightedCitationKey: null,
+        expandedBreakdowns: {},
+        refreshingSourceIds: {},
+        account: {
+          name: 'Bubacarr Jallow',
+          email: 'bubacarr@bintu.dev',
+          role: 'Workspace Lead · Pro RAG',
+          workspaceName: 'Bintu Research Core',
+          keyPrefix: 'bnt_live_94f2...e81c',
+          sessionActive: true,
+        },
+        preferences: {
+          defaultMaxTokens: 1000,
+          defaultOverlapTokens: 64,
+          defaultChunkStrategy: 'semantic',
+          defaultSummaryMode: 'key_sentences',
+          autoInspectCitation: true,
+        },
+        privacy: {
+          persistLocalCache: true,
+          shareAnonymizedTelemetry: false,
+          retentionDays: 30,
+        },
+        sources: [
+          {
+            id: 'src-rag-spec',
+            documentId: 'doc_bintu_spec_24',
+            title: 'Bintu Grounded Retrieval & Citation Protocol v2.4',
+            kind: 'URL',
+            domain: 'docs.bintu.dev',
+            canonicalUrl: 'https://docs.bintu.dev/protocol/grounded-citations',
+            finalUrl: 'https://docs.bintu.dev/en/v2.4/protocol/grounded-citations',
+            pageCount: null,
+            sectionCount: 6,
+            parserMode: 'html_readability',
+            status: 'Ready',
+            addedDate: '2026-12-08',
+            revisionId: 'rev_904b2e1',
+            chunkCount: 14,
+            approxTokens: 4820,
+            htmlTokens: 18640,
+            tokensSavedEstimate: 13820,
+            cacheLayer: 'persistent',
+            cacheHit: true,
+            revalidated: true,
+            truncated: false,
+            limitingFactor: 'none',
+            ingestOptions: {
+              maxTokens: 1000,
+              overlapTokens: 64,
+              chunkStrategy: 'semantic',
+              summaryMode: 'key_sentences',
+            },
+            summary: 'Defines support-gated citation selection, character-offset span verification, and deterministic abstention when evidence is missing.',
+            starters: [
+              'How does Bintu prevent unsupported claims and abstain?',
+              'Explain revision_id and character span verification across chunks',
+              'What happens when extraction hits token or character limits?',
+            ],
+            chunks: [
+              {
+                chunkId: 'chk_01_gate',
+                index: 1,
+                pageNumber: 1,
+                headingPath: ['Grounding & Support Gate', 'Abstention Rules'],
+                charStart: 120,
+                charEnd: 784,
+                approxTokens: 186,
+                containsCode: false,
+                containsTable: true,
+                containsLinks: true,
+                linkCount: 2,
+                excerpt: 'When retrieved spans do not directly entail a claim, Bintu sets insufficient_evidence=true and populates abstention_reason rather than synthesizing speculative prose.',
+              },
+              {
+                chunkId: 'chk_04_spans',
+                index: 4,
+                pageNumber: 3,
+                headingPath: ['Provenance & Citations', 'Span Offsets'],
+                charStart: 2190,
+                charEnd: 2945,
+                approxTokens: 212,
+                containsCode: true,
+                containsTable: false,
+                containsLinks: false,
+                linkCount: 0,
+                excerpt: 'Each verified citation binds chunk_id, revision_id, and character offsets [char_start, char_end] against normalized source text so UI clients can highlight exact evidence.',
+              },
+            ],
+            thread: [
+              {
+                id: 'msg-1',
+                role: 'user',
+                content: 'How does Bintu enforce grounded citations and handle missing evidence?',
+              },
+              {
+                id: 'msg-2',
+                role: 'assistant',
+                content: 'Bintu enforces support-gated grounding by tying every factual claim to an indexed chunk span [1] and binding it with chunk_id, revision_id, and character offsets [2]. If supporting evidence is absent, Bintu returns an explicit abstention instead of guessing.',
+                confidence: 'high',
+                insufficientEvidence: false,
+                abstentionReason: null,
+                citations: [
+                  {
+                    key: 'cit-1',
+                    num: 1,
+                    chunkId: 'chk_01_gate',
+                    revisionId: 'rev_904b2e1',
+                    documentId: 'doc_bintu_spec_24',
+                    verificationStatus: 'verified',
+                    citationOrigin: 'chunk_evidence',
+                    pageNumber: 1,
+                    headingPath: ['Grounding & Support Gate', 'Abstention Rules'],
+                    charStart: 120,
+                    charEnd: 784,
+                    sourceUrl: 'https://docs.bintu.dev/protocol/grounded-citations',
+                    finalUrl: 'https://docs.bintu.dev/en/v2.4/protocol/grounded-citations',
+                    quote: 'When retrieved spans do not directly entail a claim, Bintu sets insufficient_evidence=true and populates abstention_reason rather than synthesizing speculative prose.',
+                  },
+                  {
+                    key: 'cit-2',
+                    num: 2,
+                    chunkId: 'chk_04_spans',
+                    revisionId: 'rev_904b2e1',
+                    documentId: 'doc_bintu_spec_24',
+                    verificationStatus: 'verified',
+                    citationOrigin: 'chunk_evidence',
+                    pageNumber: 3,
+                    headingPath: ['Provenance & Citations', 'Span Offsets'],
+                    charStart: 2190,
+                    charEnd: 2945,
+                    sourceUrl: 'https://docs.bintu.dev/protocol/grounded-citations',
+                    finalUrl: 'https://docs.bintu.dev/en/v2.4/protocol/grounded-citations',
+                    quote: 'Each verified citation binds chunk_id, revision_id, and character offsets [char_start, char_end] against normalized source text so UI clients can highlight exact evidence.',
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'src-pdf-whitepaper',
+            documentId: 'doc_pdf_rag_eval_2026',
+            title: 'Enterprise RAG Evaluation & Span Attribution Report.pdf',
+            kind: 'PDF',
+            domain: 'local-upload · 2.4 MB',
+            canonicalUrl: 'file://uploads/Enterprise-RAG-Evaluation-Span-Attribution-Report.pdf',
+            finalUrl: 'file://uploads/Enterprise-RAG-Evaluation-Span-Attribution-Report.pdf#page=4',
+            pageCount: 18,
+            sectionCount: 8,
+            parserMode: 'pdf_layout_text',
+            status: 'Ready',
+            addedDate: '2026-12-09',
+            revisionId: 'rev_772c1a9',
+            chunkCount: 19,
+            approxTokens: 6410,
+            htmlTokens: 14200,
+            tokensSavedEstimate: 7790,
+            cacheLayer: 'persistent',
+            cacheHit: true,
+            revalidated: false,
+            truncated: false,
+            limitingFactor: 'none',
+            ingestOptions: {
+              maxTokens: 1000,
+              overlapTokens: 64,
+              chunkStrategy: 'semantic',
+              summaryMode: 'key_sentences',
+            },
+            summary: '18-page PDF benchmarking page-level span precision, table extraction fidelity, and abstention recall across technical manuals.',
+            starters: [
+              'What does the PDF report find about page-level citation precision?',
+              'How are multi-column tables handled during PDF extraction?',
+            ],
+            chunks: [
+              {
+                chunkId: 'chk_pdf_p4',
+                index: 1,
+                pageNumber: 4,
+                headingPath: ['Page 4 · Span Attribution', 'Citation Precision'],
+                charStart: 840,
+                charEnd: 1510,
+                approxTokens: 194,
+                containsCode: false,
+                containsTable: true,
+                containsLinks: false,
+                linkCount: 0,
+                excerpt: 'Preserving page_number alongside [char_start, char_end] reduces manual audit time when reviewers verify multi-page PDF claims.',
+              },
+            ],
+            thread: [],
+          },
+          {
+            id: 'src-docx-runbook',
+            documentId: 'doc_docx_ingest_runbook',
+            title: 'Incident & Ingestion Runbook v3.docx',
+            kind: 'DOCX',
+            domain: 'local-upload · 640 KB',
+            canonicalUrl: 'file://uploads/Incident-Ingestion-Runbook-v3.docx',
+            finalUrl: 'file://uploads/Incident-Ingestion-Runbook-v3.docx',
+            pageCount: 9,
+            sectionCount: 5,
+            parserMode: 'docx_xml_headings',
+            status: 'Ready',
+            addedDate: '2026-12-10',
+            revisionId: 'rev_419f8b3',
+            chunkCount: 11,
+            approxTokens: 3540,
+            htmlTokens: 7820,
+            tokensSavedEstimate: 4280,
+            cacheLayer: 'memory',
+            cacheHit: true,
+            revalidated: true,
+            truncated: true,
+            limitingFactor: 'token_budget',
+            ingestOptions: {
+              maxTokens: 800,
+              overlapTokens: 48,
+              chunkStrategy: 'semantic',
+              summaryMode: 'leading',
+            },
+            summary: 'Word runbook covering DOCX heading extraction, revalidation steps, and token_budget truncation thresholds.',
+            starters: [
+              'What steps are recommended when a source hits token_budget truncation?',
+              'How does DOCX heading hierarchy map to heading_path?',
+            ],
+            chunks: [
+              {
+                chunkId: 'chk_docx_s2',
+                index: 1,
+                pageNumber: 2,
+                headingPath: ['Section 2 · Chunking', 'Heading Hierarchy'],
+                charStart: 310,
+                charEnd: 920,
+                approxTokens: 168,
+                containsCode: true,
+                containsTable: false,
+                containsLinks: false,
+                linkCount: 0,
+                excerpt: 'Heading styles (Heading 1–3) in DOCX documents map directly into heading_path arrays to keep section context attached to every chunk.',
+              },
+            ],
+            thread: [
+              {
+                id: 'msg-d-1',
+                role: 'user',
+                content: 'What is the SLA guarantee for multi-region failover in this document?',
+              },
+              {
+                id: 'msg-d-2',
+                role: 'assistant',
+                content: 'I cannot verify a multi-region failover SLA guarantee from the indexed sections of this DOCX runbook.',
+                confidence: 'low',
+                insufficientEvidence: true,
+                abstentionReason: 'The indexed DOCX sections cover heading hierarchy and token_budget truncation, but contain no multi-region failover SLA figures.',
+                citations: [
+                  {
+                    key: 'cit-d-1',
+                    num: 1,
+                    chunkId: 'chk_docx_s2',
+                    revisionId: 'rev_419f8b3',
+                    documentId: 'doc_docx_ingest_runbook',
+                    verificationStatus: 'unverified',
+                    citationOrigin: 'abstention',
+                    pageNumber: 2,
+                    headingPath: ['Section 2 · Chunking', 'Heading Hierarchy'],
+                    charStart: 310,
+                    charEnd: 920,
+                    sourceUrl: 'file://uploads/Incident-Ingestion-Runbook-v3.docx',
+                    finalUrl: 'file://uploads/Incident-Ingestion-Runbook-v3.docx',
+                    quote: 'Heading styles (Heading 1–3) in DOCX documents map directly into heading_path arrays to keep section context attached to every chunk.',
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: 'src-md-notes',
+            documentId: 'doc_md_chunk_spec',
+            title: 'chunking-and-abstention-notes.md',
+            kind: 'MD',
+            domain: 'local-upload · 48 KB',
+            canonicalUrl: 'file://uploads/chunking-and-abstention-notes.md',
+            finalUrl: 'file://uploads/chunking-and-abstention-notes.md',
+            pageCount: null,
+            sectionCount: 4,
+            parserMode: 'markdown_ast',
+            status: 'Processing',
+            addedDate: '2026-12-10',
+            revisionId: 'rev_612a0d4',
+            chunkCount: 5,
+            approxTokens: 1420,
+            htmlTokens: 2100,
+            tokensSavedEstimate: 680,
+            cacheLayer: 'none',
+            cacheHit: false,
+            revalidated: false,
+            truncated: false,
+            limitingFactor: 'char_cap',
+            ingestOptions: {
+              maxTokens: 1000,
+              overlapTokens: 0,
+              chunkStrategy: 'sequential',
+              summaryMode: 'key_sentences',
+            },
+            summary: 'Markdown specification currently finalizing sequential span offsets.',
+            starters: [
+              'Summarize the Markdown chunking notes',
+            ],
+            chunks: [
+              {
+                chunkId: 'chk_md_1',
+                index: 1,
+                pageNumber: null,
+                headingPath: ['Markdown Notes', 'Sequential Spans'],
+                charStart: 0,
+                charEnd: 410,
+                approxTokens: 120,
+                containsCode: true,
+                containsTable: false,
+                containsLinks: false,
+                linkCount: 0,
+                excerpt: 'Markdown fenced code blocks and headings are parsed into structured sections prior to token windowing.',
+              },
+            ],
+            thread: [],
+          },
+        ],
+      };
+
+      function getSelectedSource() {
+        return state.sources.find((s) => s.id === state.selectedSourceId) || state.sources[0] || null;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(message, tone = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        const toneClasses =
+          tone === 'success'
+            ? 'border-emerald-500/40 bg-slate-900 text-emerald-200'
+            : tone === 'warn'
+              ? 'border-amber-500/40 bg-slate-900 text-amber-200'
+              : 'border-slate-700 bg-slate-900 text-slate-100';
+        el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition-all ${toneClasses}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(4px)';
+          setTimeout(() => el.remove(), 200);
+        }, 2800);
+      }
+
+      function applyTheme() {
+        const root = document.documentElement;
+        if (state.theme === 'dark') {
+          root.classList.add('dark');
+        } else {
+          root.classList.remove('dark');
+        }
+      }
+
+      function formatBadge(kind) {
+        const map = {
+          PDF: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30',
+          DOCX: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30',
+          DOC: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
+          MD: 'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/30',
+          TXT: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30',
+          URL: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30',
+        };
+        const cls = map[kind] || map.URL;
+        return `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${cls}">${escapeHtml(kind || 'URL')}</span>`;
+      }
+
+      function statusBadge(status) {
+        if (status === 'Ready') {
+          return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Ready</span>';
+        }
+        if (status === 'Processing') {
+          return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Processing</span>';
+        }
+        return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/25"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>Failed</span>';
+      }
+
+      function verificationBadge(vStatus) {
+        if (vStatus === 'verified') {
+          return '<span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wide bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">verified</span>';
+        }
+        if (vStatus === 'source_unavailable') {
+          return '<span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wide bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/25">source_unavailable</span>';
+        }
+        return '<span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wide bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">unverified</span>';
+      }
+
+      function formatAnswerWithCitations(text, citations) {
+        const safe = escapeHtml(text);
+        return safe.replace(/\[(\d+)\]/g, (match, numStr) => {
+          const num = Number(numStr);
+          const cit = citations.find((c) => c.num === num);
+          if (!cit) return match;
+          const isActive = state.highlightedCitationKey === cit.key;
+          return `<button type="button" data-citation-key="${escapeHtml(cit.key)}" class="inline-citation-btn inline-flex items-center justify-center align-baseline mx-0.5 px-1.5 py-0.2 text-[11px] font-mono font-semibold rounded-md border transition-colors cursor-pointer ${
+            isActive
+              ? 'bg-emerald-500 text-slate-950 border-emerald-400 ring-2 ring-emerald-400/40'
+              : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
+          }" title="Inspect citation [${num}] — ${escapeHtml(cit.chunkId)}">${num}</button>`;
+        });
+      }
+
+      function renderTopNav() {
+        return '';
+      }
+
+      function renderLeftNavAndActions() {
+        const isDark = state.theme === 'dark';
+        const compact = state.leftPaneCollapsed;
+
+        const navItems = [
+          {
+            id: 'research',
+            label: 'Research',
+            badge: '',
+            symbol: '✦',
+            title: 'Research Workspace',
+          },
+          {
+            id: 'sources',
+            label: 'Sources',
+            badge: String(state.sources.length),
+            symbol: '📚',
+            title: `Sources Library (${state.sources.length})`,
+          },
+          {
+            id: 'telemetry',
+            label: 'Telemetry',
+            badge: '',
+            symbol: '📊',
+            title: 'Extraction & Cache Telemetry',
+          },
+        ];
+
+        return `
+          <div class="${compact ? 'p-2' : 'p-3'} border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0">
+            <div class="flex items-center ${compact ? 'flex-col gap-2' : 'justify-between gap-2'}">
+              <button type="button" id="brand-home-btn" class="flex items-center ${compact ? 'justify-center' : 'gap-2'} min-w-0 text-left cursor-pointer" title="Bintu — RAG v2.4">
+                <span class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-indigo-600 flex items-center justify-center text-slate-950 font-black text-sm shadow-xs">B</span>
+                ${
+                  compact
+                    ? ''
+                    : `<div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <span class="font-semibold text-sm tracking-tight text-slate-900 dark:text-slate-100 truncate">Bintu</span>
+                          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">RAG v2.4</span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Web, PDF &amp; Docs</p>
+                      </div>`
+                }
+              </button>
+
+              <button type="button" id="collapse-left-pane-btn" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:border-emerald-500/40 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors cursor-pointer shrink-0" title="${compact ? 'Expand Left Pane ([)' : 'Collapse Left Pane ([)'}" aria-label="${compact ? 'Expand Left Pane' : 'Collapse Left Pane'}" aria-expanded="${!compact}">
+                <span class="font-mono text-xs font-bold leading-none">${compact ? '»' : '«'}</span>
+              </button>
+            </div>
+
+            <!-- Navigation Views with Symbols -->
+            <nav class="flex ${compact ? 'flex-col items-center gap-1' : 'flex-col gap-1'}" aria-label="Workspace navigation">
+              ${navItems
+                .map((item) => {
+                  const active = state.activeView === item.id;
+                  return `
+                    <button type="button" data-view="${item.id}" title="${escapeHtml(item.title)}" class="view-nav-btn w-full flex items-center ${
+                      compact ? 'justify-center px-0 py-2' : 'justify-between px-2.5 py-1.5'
+                    } rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                    }">
+                      <span class="flex items-center ${compact ? '' : 'gap-2'} min-w-0">
+                        <span class="text-sm leading-none shrink-0" aria-hidden="true">${item.symbol}</span>
+                        ${compact ? '' : `<span class="truncate">${escapeHtml(item.label)}</span>`}
+                      </span>
+                      ${
+                        !compact && item.badge
+                          ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
+                              active
+                                ? 'bg-white/20 dark:bg-slate-900/15'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                            }">${escapeHtml(item.badge)}</span>`
+                          : ''
+                      }
+                    </button>
+                  `;
+                })
+                .join('')}
+            </nav>
+
+            <!-- Action Controls with Symbols -->
+            <div class="pt-2 border-t border-slate-200/80 dark:border-slate-800/80 flex ${compact ? 'flex-col items-center gap-1.5' : 'flex-col gap-1.5'}">
+              <button type="button" id="open-add-source-btn" title="Add Source (URL, PDF, DOCX, MD, TXT)" class="w-full flex items-center ${
+                compact ? 'justify-center p-2' : 'gap-2 px-2.5 py-1.5'
+              } rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs transition-colors cursor-pointer">
+                <span class="text-sm font-bold leading-none" aria-hidden="true">+</span>
+                ${compact ? '' : '<span>Add Source</span>'}
+              </button>
+
+              <div class="${compact ? 'flex flex-col items-center gap-1.5 w-full' : 'grid grid-cols-3 gap-1'}">
+                <button type="button" id="print-page-btn" title="Print Page" aria-label="Print Page" class="flex items-center justify-center ${
+                  compact ? 'w-full p-2' : 'px-2 py-1.5'
+                } rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                  <span aria-hidden="true">🖨</span>
+                </button>
+
+                <button type="button" id="open-account-settings-btn" title="Account &amp; Settings" aria-label="Account & Settings" class="flex items-center justify-center ${
+                  compact ? 'w-full p-2' : 'px-2 py-1.5'
+                } rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:border-emerald-500/40 transition-colors cursor-pointer">
+                  <span aria-hidden="true">⚙</span>
+                </button>
+
+                <button type="button" id="theme-toggle-btn" title="Toggle Theme (${isDark ? 'Light' : 'Dark'})" aria-label="Toggle light or dark theme" class="flex items-center justify-center ${
+                  compact ? 'w-full p-2' : 'px-2 py-1.5'
+                } rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                  <span aria-hidden="true">${isDark ? '☀' : '☾'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSourcesRail() {
+        const compact = state.leftPaneCollapsed;
+        const q = state.searchQuery.trim().toLowerCase();
+        const filtered = state.sources.filter((s) => {
+          const matchesStatus = state.statusFilter === 'all' || s.status === state.statusFilter;
+          const matchesFormat = state.formatFilter === 'all' || s.kind === state.formatFilter;
+          const matchesQuery =
+            !q ||
+            s.title.toLowerCase().includes(q) ||
+            s.domain.toLowerCase().includes(q) ||
+            s.kind.toLowerCase().includes(q) ||
+            s.canonicalUrl.toLowerCase().includes(q);
+          return matchesStatus && matchesFormat && matchesQuery;
+        });
+
+        return `
+          <aside class="left-pane-rail flex flex-col h-full bg-white dark:bg-slate-900/70 border-r border-slate-200 dark:border-slate-800">
+            ${renderLeftNavAndActions()}
+
+            ${
+              compact
+                ? `
+                  <div class="flex-1 overflow-y-auto p-1.5 flex flex-col items-center gap-1.5">
+                    ${state.sources
+                      .map((src) => {
+                        const selected = src.id === state.selectedSourceId;
+                        return `
+                          <button type="button" data-source-id="${escapeHtml(src.id)}" title="${escapeHtml(src.title)} (${escapeHtml(src.kind)})" class="source-item-card w-10 h-10 rounded-xl border text-[10px] font-mono font-bold flex items-center justify-center transition-all cursor-pointer ${
+                            selected
+                              ? 'border-emerald-500 bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'
+                              : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-700'
+                          }">${escapeHtml(src.kind)}</button>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                `
+                : `
+                  <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sources &amp; Docs</span>
+                      <span class="text-[11px] font-mono text-slate-400">${filtered.length}/${state.sources.length}</span>
+                    </div>
+                    <div class="relative">
+                      <input id="source-search-input" type="search" value="${escapeHtml(state.searchQuery)}" placeholder="Search URL, PDF, DOCX, MD..." class="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none" />
+                      <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+
+                    <!-- Format Filter Chips -->
+                    <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+                      ${['all', 'URL', 'PDF', 'DOCX', 'MD']
+                        .map(
+                          (fmt) => `<button type="button" data-format-filter="${fmt}" class="format-filter-btn px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold transition-colors cursor-pointer ${
+                            state.formatFilter === fmt
+                              ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30'
+                              : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }">${fmt === 'all' ? 'ALL' : fmt}</button>`
+                        )
+                        .join('')}
+                    </div>
+
+                    <!-- Status Filter Chips -->
+                    <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+                      ${['all', 'Ready', 'Processing', 'Failed']
+                        .map(
+                          (st) => `<button type="button" data-status-filter="${st}" class="status-filter-btn px-2 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                            state.statusFilter === st
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
+                              : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }">${st === 'all' ? 'All' : st}</button>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+
+                  <div class="flex-1 overflow-y-auto p-2.5 space-y-2">
+                    ${
+                      filtered.length === 0
+                        ? `<div class="p-6 text-center text-xs text-slate-500 dark:text-slate-400">No matching sources or documents.</div>`
+                        : filtered
+                            .map((src) => {
+                              const selected = src.id === state.selectedSourceId;
+                              const isRefreshing = Boolean(state.refreshingSourceIds[src.id]);
+                              const metaCountText =
+                                typeof src.pageCount === 'number'
+                                  ? `${src.pageCount}p · ${src.chunkCount} ch`
+                                  : `${src.sectionCount || src.chunkCount} sec · ${src.chunkCount} ch`;
+                              return `
+                                <div data-source-id="${escapeHtml(src.id)}" class="source-item-card group rounded-xl border p-3 transition-all cursor-pointer ${
+                                  selected
+                                    ? 'border-emerald-500/50 bg-emerald-500/10 dark:bg-emerald-500/10 shadow-2xs'
+                                    : 'border-slate-200/80 dark:border-slate-800/90 bg-white dark:bg-slate-950/60 hover:border-slate-300 dark:hover:border-slate-700'
+                                }">
+                                  <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0 space-y-1">
+                                      <div class="flex items-center gap-1.5 flex-wrap">
+                                        ${formatBadge(src.kind)}
+                                        <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">${escapeHtml(metaCountText)}</span>
+                                      </div>
+                                      <h3 class="text-xs font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">${escapeHtml(src.title)}</h3>
+                                    </div>
+                                    ${statusBadge(src.status)}
+                                  </div>
+
+                                  <div class="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+                                    <span class="font-mono text-slate-500 dark:text-slate-400 truncate">${escapeHtml(src.domain)}</span>
+                                    <button type="button" data-refresh-source="${escapeHtml(src.id)}" class="refresh-source-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0" title="Refresh & revalidate source">
+                                      <svg class="w-3 h-3 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                      <span>${isRefreshing ? 'Syncing' : 'Refresh'}</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              `;
+                            })
+                            .join('')
+                    }
+                  </div>
+                `
+            }
+          </aside>
+        `;
+      }
+
+      function renderMessageItem(msg, source) {
+        if (msg.role === 'user') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] sm:max-w-[78%] rounded-2xl rounded-tr-sm px-4 py-2.5 bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 text-sm shadow-2xs">
+                <p class="leading-relaxed">${escapeHtml(msg.content)}</p>
+              </div>
+            </div>
+          `;
+        }
+
+        const citations = msg.citations || [];
+        const breakdownOpen = Boolean(state.expandedBreakdowns[msg.id]);
+
+        return `
+          <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4 sm:p-5 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 font-semibold">Bintu Synthesis</span>
+                ${formatBadge(source.kind)}
+                <span>rev ${escapeHtml(source.revisionId)}</span>
+              </div>
+              <div class="flex items-center gap-2 no-print">
+                <span>confidence: <strong class="text-slate-700 dark:text-slate-200">${escapeHtml(msg.confidence || 'medium')}</strong></span>
+                <button type="button" data-toggle-breakdown="${escapeHtml(msg.id)}" class="toggle-breakdown-btn px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                  ${breakdownOpen ? 'Hide Breakdown' : 'Evidence Breakdown'}
+                </button>
+              </div>
+            </div>
+
+            ${
+              msg.insufficientEvidence
+                ? `
+                  <div class="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Insufficient Evidence — Honest Abstention</span>
+                      <button type="button" data-refresh-source="${escapeHtml(source.id)}" class="refresh-source-btn no-print px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-800 dark:text-amber-200 transition-colors cursor-pointer">Re-ingest / Refresh</button>
+                    </div>
+                    <p class="text-sm text-amber-900 dark:text-amber-100 leading-relaxed">${escapeHtml(msg.content)}</p>
+                    ${
+                      msg.abstentionReason
+                        ? `<p class="text-xs text-amber-800/90 dark:text-amber-200/80 font-mono bg-amber-500/10 rounded-lg px-2.5 py-2">Reason: ${escapeHtml(msg.abstentionReason)}</p>`
+                        : ''
+                    }
+                  </div>
+                `
+                : `
+                  <div class="text-sm sm:text-[15px] leading-7 text-slate-800 dark:text-slate-100">
+                    ${formatAnswerWithCitations(msg.content, citations)}
+                  </div>
+                `
+            }
+
+            ${
+              breakdownOpen
+                ? `
+                  <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3 text-xs space-y-1.5">
+                    <div class="font-semibold text-slate-700 dark:text-slate-300">Retrieval &amp; Grounding Breakdown</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                      <div>doc_id: <span class="text-slate-900 dark:text-slate-200">${escapeHtml(source.documentId)}</span></div>
+                      <div>parser: <span class="text-slate-900 dark:text-slate-200">${escapeHtml(source.parserMode)}</span></div>
+                      <div>spans: <span class="text-slate-900 dark:text-slate-200">${citations.length}</span></div>
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+
+            ${
+              citations.length > 0
+                ? `
+                  <div class="pt-3 border-t border-slate-100 dark:border-slate-800/90">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Grounded Evidence Spans</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      ${citations
+                        .map((c) => {
+                          const active = state.highlightedCitationKey === c.key;
+                          const pagePart = typeof c.pageNumber === 'number' ? `Page ${c.pageNumber} · ` : '';
+                          return `
+                            <button type="button" data-citation-key="${escapeHtml(c.key)}" class="inline-citation-btn text-left rounded-xl border p-2.5 transition-all cursor-pointer ${
+                              active
+                                ? 'border-emerald-500 bg-emerald-500/15 citation-focus-ring'
+                                : 'border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 hover:border-emerald-500/40'
+                            }">
+                              <div class="flex items-center justify-between gap-1.5 mb-1">
+                                <span class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-300">[${c.num}] ${escapeHtml(c.chunkId)}</span>
+                                ${verificationBadge(c.verificationStatus)}
+                              </div>
+                              <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(pagePart + ((c.headingPath || []).join(' › ') || 'Document Root'))}</div>
+                              <div class="mt-1 text-[11px] text-slate-700 dark:text-slate-300 line-clamp-2 italic">“${escapeHtml(c.quote)}”</div>
+                            </button>
+                          `;
+                        })
+                        .join('')}
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+          </article>
+        `;
+      }
+
+      function renderChatColumn(source) {
+        if (!source) {
+          return `
+            <div class="flex-1 flex items-center justify-center p-6 text-center">
+              <div class="max-w-sm space-y-2">
+                <p class="text-sm font-semibold">No source selected</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Pick a source or document from the library, or ingest a new URL or file.</p>
+              </div>
+            </div>
+          `;
+        }
+
+        const starters = source.starters || [
+          'Summarize key findings with citations',
+          'List technical constraints or caveats',
+        ];
+
+        return `
+          <div class="flex flex-col h-full bg-slate-50 dark:bg-slate-950 print-scroll-reset">
+            <!-- Print-only document summary header -->
+            <div class="print-only-header">
+              <h1 style="font-size:16pt;font-weight:700;margin:0 0 4pt 0;">Bintu Research Export — ${escapeHtml(source.title)}</h1>
+              <div style="font-size:10pt;color:#475569;">Format: ${escapeHtml(source.kind)} · Revision: ${escapeHtml(source.revisionId)} · Doc ID: ${escapeHtml(source.documentId)} · Approx Tokens: ${source.approxTokens.toLocaleString()}</div>
+            </div>
+
+            <!-- Active Source Header Bar -->
+            <div class="shrink-0 px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 backdrop-blur-xs flex items-center justify-between gap-3 no-print">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  ${formatBadge(source.kind)}
+                  <h1 class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(source.title)}</h1>
+                  ${statusBadge(source.status)}
+                </div>
+                <div class="flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  <span>${escapeHtml(source.domain)}</span>
+                  <span>•</span>
+                  <span>~${source.approxTokens.toLocaleString()} tok</span>
+                  <span>•</span>
+                  <span>saved ${source.tokensSavedEstimate.toLocaleString()} tok</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${
+                  !state.sourcesPaneOpen
+                    ? `<button type="button" id="inline-show-sources-btn" class="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-500/40 transition-colors cursor-pointer">Sources</button>`
+                    : ''
+                }
+                ${
+                  source.thread.length > 0
+                    ? `<button type="button" id="clear-thread-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">Clear</button>`
+                    : ''
+                }
+                <button type="button" id="panel-toggle-inspector-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-500/40 transition-colors cursor-pointer">
+                  ${state.inspectorOpen ? 'Hide Evidence' : 'Evidence'}
+                </button>
+              </div>
+            </div>
+
+            <!-- Thread Stream -->
+            <div id="chat-thread-scroll" class="flex-1 overflow-y-auto px-4 py-6 print-scroll-reset">
+              <div class="max-w-3xl mx-auto space-y-5">
+                ${
+                  source.thread.length === 0
+                    ? `
+                      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 text-center space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20">
+                          <span>${escapeHtml(source.kind)} · ${escapeHtml(source.parserMode)}</span>
+                        </div>
+                        <div class="space-y-1">
+                          <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Ask anything about ${escapeHtml(source.title)}</h2>
+                          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto">${escapeHtml(source.summary)}</p>
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-2 pt-1 no-print">
+                          ${starters
+                            .map(
+                              (q) => `<button type="button" data-starter-question="${escapeHtml(q)}" class="starter-prompt-btn px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors cursor-pointer">${escapeHtml(q)}</button>`
+                            )
+                            .join('')}
+                        </div>
+                      </div>
+                    `
+                    : source.thread.map((msg) => renderMessageItem(msg, source)).join('')
+                }
+              </div>
+            </div>
+
+            <!-- Sticky Composer -->
+            <div id="question-composer-form" class="shrink-0 p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md no-print">
+              <form id="question-inner-form" class="max-w-3xl mx-auto">
+                <div class="flex items-end gap-2 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition-all">
+                  <textarea id="question-textarea" rows="1" placeholder="${
+                    source.status === 'Ready'
+                      ? 'Ask a grounded question… (Enter to send, Shift+Enter for newline)'
+                      : `Source is ${source.status} — refresh or choose a Ready source`
+                  }" ${source.status !== 'Ready' ? 'disabled' : ''} class="flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none disabled:opacity-50 max-h-36"></textarea>
+                  <button type="submit" id="ask-submit-btn" ${source.status !== 'Ready' ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white transition-colors shrink-0 cursor-pointer">Ask</button>
+                </div>
+                <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-400 px-1">
+                  <span>Try asking about <strong class="text-slate-600 dark:text-slate-300 font-normal">"SLA guarantee"</strong> to test abstention</span>
+                  <span class="font-mono">Enter ↵ send · Shift+Enter newline</span>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderInspectorDrawer(source) {
+        if (!source) return '';
+
+        const allCitations = source.thread.flatMap((m) => (m.role === 'assistant' ? m.citations || [] : []));
+
+        return `
+          <aside class="flex flex-col h-full bg-white dark:bg-slate-900/70 border-l border-slate-200 dark:border-slate-800 print-scroll-reset">
+            <div class="px-3.5 pt-3 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Evidence &amp; Telemetry</span>
+                <span class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">${escapeHtml(source.revisionId)}</span>
+              </div>
+              <div class="flex gap-1 no-print" role="tablist">
+                ${[
+                  { id: 'citations', label: `Citations (${allCitations.length})` },
+                  { id: 'chunks', label: `Chunks (${source.chunks.length})` },
+                  { id: 'telemetry', label: 'Telemetry' },
+                ]
+                  .map(
+                    (t) => `<button type="button" data-inspector-tab="${t.id}" class="inspector-tab-btn px-2.5 py-1.5 text-xs font-medium rounded-t-lg border-b-2 transition-colors cursor-pointer ${
+                      state.inspectorTab === t.id
+                        ? 'border-emerald-500 text-emerald-600 dark:text-emerald-300 bg-emerald-500/5'
+                        : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }">${t.label}</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-3.5 space-y-3 print-scroll-reset">
+              ${
+                state.inspectorTab === 'citations'
+                  ? allCitations.length === 0
+                    ? `<div class="p-6 text-center text-xs text-slate-500 dark:text-slate-400">No citations generated yet. Ask a question in the center stream.</div>`
+                    : allCitations
+                        .map((c) => {
+                          const focused = state.highlightedCitationKey === c.key;
+                          return `
+                            <div id="inspector-cit-${escapeHtml(c.key)}" class="rounded-xl border p-3 space-y-2 transition-all ${
+                              focused
+                                ? 'border-emerald-500 bg-emerald-500/10 citation-focus-ring'
+                                : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60'
+                            }">
+                              <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-300">[${c.num}] ${escapeHtml(c.chunkId)}</span>
+                                ${verificationBadge(c.verificationStatus)}
+                              </div>
+                              <div class="text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
+                                <div><strong class="font-medium text-slate-700 dark:text-slate-300">Doc / Rev:</strong> <span class="font-mono">${escapeHtml(c.documentId || source.documentId)}</span> · <span class="font-mono">${escapeHtml(c.revisionId)}</span></div>
+                                <div><strong class="font-medium text-slate-700 dark:text-slate-300">Origin:</strong> <span class="font-mono">${escapeHtml(c.citationOrigin)}</span>${typeof c.pageNumber === 'number' ? ` · <strong class="font-medium text-slate-700 dark:text-slate-300">Page:</strong> <span class="font-mono">${c.pageNumber}</span>` : ''}</div>
+                                <div><strong class="font-medium text-slate-700 dark:text-slate-300">Heading:</strong> ${escapeHtml((c.headingPath || []).join(' › ') || 'Root')}</div>
+                                <div><strong class="font-medium text-slate-700 dark:text-slate-300">Span:</strong> <span class="font-mono">${c.charStart}–${c.charEnd}</span></div>
+                              </div>
+                              <blockquote class="text-xs text-slate-700 dark:text-slate-200 border-l-2 border-emerald-500/60 pl-2.5 py-0.5 italic">“${escapeHtml(c.quote)}”</blockquote>
+                              <div class="text-[10px] font-mono text-slate-400 truncate" title="Source URL: ${escapeHtml(c.sourceUrl)}">src: ${escapeHtml(c.sourceUrl)}</div>
+                              <div class="text-[10px] font-mono text-slate-400 truncate" title="Final URL: ${escapeHtml(c.finalUrl)}">final: ${escapeHtml(c.finalUrl)}</div>
+                            </div>
+                          `;
+                        })
+                        .join('')
+                  : state.inspectorTab === 'chunks'
+                    ? source.chunks.length === 0
+                      ? `<div class="p-6 text-center text-xs text-slate-500 dark:text-slate-400">No indexed chunks available for this source.</div>`
+                      : source.chunks
+                          .map(
+                            (ch) => `
+                              <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3 space-y-1.5">
+                                <div class="flex items-center justify-between text-xs font-mono">
+                                  <span class="font-semibold text-slate-800 dark:text-slate-200">#${ch.index} · ${escapeHtml(ch.chunkId)}</span>
+                                  <span class="text-slate-500 dark:text-slate-400">~${ch.approxTokens} tok</span>
+                                </div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400">${typeof ch.pageNumber === 'number' ? `Page ${ch.pageNumber} · ` : ''}${escapeHtml((ch.headingPath || []).join(' › '))} · chars ${ch.charStart}–${ch.charEnd}</div>
+                                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">${escapeHtml(ch.excerpt)}</p>
+                                <div class="flex flex-wrap gap-1 pt-1">
+                                  ${ch.containsCode ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-indigo-500/15 text-indigo-400">code</span>' : ''}
+                                  ${ch.containsTable ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-teal-500/15 text-teal-400">table</span>' : ''}
+                                  ${ch.containsLinks ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-400">links (${ch.linkCount})</span>` : ''}
+                                </div>
+                              </div>
+                            `
+                          )
+                          .join('')
+                    : `
+                        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3 space-y-2 text-xs">
+                          <div class="font-semibold text-slate-800 dark:text-slate-200 mb-1">Ingestion &amp; Cache Telemetry</div>
+                          ${[
+                            ['Format', source.kind],
+                            ['Document ID', source.documentId],
+                            ['Parser Mode', source.parserMode],
+                            ['Source URL', source.canonicalUrl],
+                            ['Final URL', source.finalUrl],
+                            ['Cache Layer', `${source.cacheLayer} (${source.cacheHit ? 'hit' : 'miss'})${source.revalidated ? ', revalidated' : ''}`],
+                            ['Approx Tokens', source.approxTokens.toLocaleString()],
+                            ['HTML / Raw Tokens', source.htmlTokens.toLocaleString()],
+                            ['Tokens Saved Est.', source.tokensSavedEstimate.toLocaleString()],
+                            ['Truncated', source.truncated ? 'true' : 'false'],
+                            ['Limiting Factor', source.limitingFactor],
+                            ['Chunk Strategy', source.ingestOptions.chunkStrategy],
+                            ['Summary Mode', source.ingestOptions.summaryMode],
+                          ]
+                            .map(
+                              ([k, v]) => `
+                                <div class="flex items-start justify-between gap-2 py-1 border-b border-slate-200/60 dark:border-slate-800/80 last:border-0">
+                                  <span class="text-slate-500 dark:text-slate-400 shrink-0">${escapeHtml(k)}</span>
+                                  <span class="font-mono text-[11px] text-slate-800 dark:text-slate-200 text-right break-all">${escapeHtml(String(v))}</span>
+                                </div>
+                              `
+                            )
+                            .join('')}
+                        </div>
+                      `
+              }
+            </div>
+          </aside>
+        `;
+      }
+
+      function renderSourcesTableView() {
+        return `
+          <div class="flex-1 overflow-y-auto p-4 sm:p-6 max-w-6xl w-full mx-auto space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-lg font-semibold">Ingested Sources &amp; Documents</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Web URLs, PDFs, DOCX files, and Markdown notes indexed in Bintu.</p>
+              </div>
+              <button type="button" id="table-add-source-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">+ Add Source</button>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400">
+                    <th class="py-3 px-4">Format</th>
+                    <th class="py-3 px-4">Source / Document</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4">Tokens (Approx / Raw / Saved)</th>
+                    <th class="py-3 px-4">Cache &amp; Limit</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                  ${state.sources
+                    .map(
+                      (s) => `
+                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-950/50">
+                          <td class="py-3 px-4">${formatBadge(s.kind)}</td>
+                          <td class="py-3 px-4 max-w-xs">
+                            <div class="font-semibold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(s.title)}</div>
+                            <div class="font-mono text-[11px] text-slate-500 truncate">${escapeHtml(s.canonicalUrl)}</div>
+                          </td>
+                          <td class="py-3 px-4">${statusBadge(s.status)}</td>
+                          <td class="py-3 px-4 font-mono text-[11px]">${s.approxTokens.toLocaleString()} / ${s.htmlTokens.toLocaleString()} / <span class="text-emerald-600 dark:text-emerald-400">+${s.tokensSavedEstimate.toLocaleString()}</span></td>
+                          <td class="py-3 px-4 font-mono text-[11px]">${s.cacheLayer} (${s.cacheHit ? 'hit' : 'miss'})${s.revalidated ? ', reval' : ''} · ${s.truncated ? s.limitingFactor : 'ok'}</td>
+                          <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            <button type="button" data-open-research="${escapeHtml(s.id)}" class="open-research-btn px-2.5 py-1 rounded-lg font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 cursor-pointer">Research</button>
+                            <button type="button" data-refresh-source="${escapeHtml(s.id)}" class="refresh-source-btn px-2.5 py-1 rounded-lg font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Refresh</button>
+                          </td>
+                        </tr>
+                      `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderTelemetryOverviewView() {
+        const totalApprox = state.sources.reduce((acc, s) => acc + s.approxTokens, 0);
+        const totalSaved = state.sources.reduce((acc, s) => acc + s.tokensSavedEstimate, 0);
+        const totalChunks = state.sources.reduce((acc, s) => acc + s.chunkCount, 0);
+        const cacheHits = state.sources.filter((s) => s.cacheHit).length;
+
+        return `
+          <div class="flex-1 overflow-y-auto p-4 sm:p-6 max-w-6xl w-full mx-auto space-y-5">
+            <div>
+              <h1 class="text-lg font-semibold">Workspace Extraction &amp; Cache Telemetry</h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Aggregated across ${state.sources.length} URL and document sources.</p>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              ${[
+                ['Indexed Chunks', totalChunks.toLocaleString(), 'Across all sources'],
+                ['Approx Tokens', totalApprox.toLocaleString(), 'Post-extraction spans'],
+                ['Tokens Saved Est.', totalSaved.toLocaleString(), 'Boilerplate & raw stripped'],
+                ['Cache Hits', `${cacheHits} / ${state.sources.length}`, 'Memory & persistent'],
+              ]
+                .map(
+                  ([label, val, sub]) => `
+                    <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                      <div class="text-xs text-slate-500 dark:text-slate-400">${label}</div>
+                      <div class="mt-1 text-xl font-bold font-mono text-slate-900 dark:text-slate-100">${val}</div>
+                      <div class="mt-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">${sub}</div>
+                    </div>
+                  `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderResearchWorkspace() {
+        const source = getSelectedSource();
+        const leftWidthClass = state.leftPaneCollapsed ? 'lg:grid-cols-[64px_minmax(0,1fr)_345px]' : 'lg:grid-cols-[285px_minmax(0,1fr)_345px]';
+        const leftCollapsedOnlyClass = state.leftPaneCollapsed ? 'lg:grid-cols-[64px_minmax(0,1fr)]' : 'lg:grid-cols-[285px_minmax(0,1fr)]';
+        const desktopCols =
+          state.sourcesPaneOpen && state.inspectorOpen
+            ? leftWidthClass
+            : state.sourcesPaneOpen && !state.inspectorOpen
+              ? leftCollapsedOnlyClass
+              : !state.sourcesPaneOpen && state.inspectorOpen
+                ? 'lg:grid-cols-[minmax(0,1fr)_345px]'
+                : 'lg:grid-cols-[minmax(0,1fr)]';
+
+        return `
+          <div class="flex-1 flex flex-col min-h-0 h-screen print-grid">
+            <div class="lg:hidden flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 no-print px-2" role="tablist">
+              ${[
+                ['sources', `📚 Sources (${state.sources.length})`],
+                ['chat', '✦ Thread'],
+                ['details', '🔎 Evidence'],
+              ]
+                .map(
+                  ([tab, label]) => `<button type="button" data-mobile-tab="${tab}" class="mobile-tab-btn flex-1 py-2.5 text-xs font-medium border-b-2 transition-colors ${
+                    state.mobileTab === tab
+                      ? 'border-emerald-500 text-emerald-600 dark:text-emerald-300'
+                      : 'border-transparent text-slate-500 dark:text-slate-400'
+                  }">${label}</button>`
+                )
+                .join('')}
+              <button type="button" id="mobile-open-settings-btn" title="Account &amp; Settings" class="p-2 text-slate-600 dark:text-slate-300 cursor-pointer">⚙</button>
+            </div>
+
+            <div class="lg:hidden flex-1 min-h-0 overflow-hidden">
+              ${
+                state.mobileTab === 'sources'
+                  ? renderSourcesRail()
+                  : state.mobileTab === 'details'
+                    ? renderInspectorDrawer(source)
+                    : renderChatColumn(source)
+              }
+            </div>
+
+            <div class="hidden lg:grid ${desktopCols} flex-1 min-h-0 overflow-hidden print-grid">
+              ${state.sourcesPaneOpen ? `<div class="min-h-0 overflow-hidden no-print">${renderSourcesRail()}</div>` : ''}
+              <div class="min-h-0 overflow-hidden flex flex-col print-scroll-reset">${renderChatColumn(source)}</div>
+              ${state.inspectorOpen ? `<div class="min-h-0 overflow-hidden print-scroll-reset">${renderInspectorDrawer(source)}</div>` : ''}
+            </div>
+
+            ${
+              !state.sourcesPaneOpen
+                ? `<button type="button" id="floating-reopen-left-btn" title="Expand Left Navigation &amp; Sources ([)" aria-label="Expand Left Navigation and Sources" class="floating-expand-btn fixed bottom-5 left-4 z-30 w-10 h-10 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 border border-slate-700 dark:border-slate-300 shadow-lg flex items-center justify-center text-sm font-bold hover:scale-105 transition-transform cursor-pointer">»</button>`
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      function renderSettingsModalContent() {
+        const navList = document.getElementById('settings-nav-list');
+        const bodyContainer = document.getElementById('settings-body-container');
+        if (!navList || !bodyContainer) return;
+
+        const tabs = [
+          { id: 'account', label: 'Account' },
+          { id: 'preferences', label: 'Preferences' },
+          { id: 'privacy', label: 'Data and Privacy' },
+          { id: 'help', label: 'Help' },
+        ];
+
+        navList.innerHTML = tabs
+          .map(
+            (t) => `<button type="button" data-settings-tab="${t.id}" class="settings-tab-btn px-3 py-2 rounded-xl text-xs font-medium text-left whitespace-nowrap transition-colors cursor-pointer ${
+              state.settingsTab === t.id
+                ? 'bg-emerald-600 text-white shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+            }">${t.label}</button>`
+          )
+          .join('');
+
+        if (state.settingsTab === 'account') {
+          bodyContainer.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-3 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 font-bold flex items-center justify-center text-base">${escapeHtml((state.account.name || 'B').slice(0, 1).toUpperCase())}</div>
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(state.account.name)}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(state.account.email)} · <span class="font-mono">${escapeHtml(state.account.role)}</span></div>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-mono ${
+                  state.account.sessionActive
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30'
+                }">${state.account.sessionActive ? 'Session Active' : 'Signed Out'}</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="acct-name-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Display Name</label>
+                  <input id="acct-name-input" type="text" value="${escapeHtml(state.account.name)}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label for="acct-workspace-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Workspace</label>
+                  <input id="acct-workspace-input" type="text" value="${escapeHtml(state.account.workspaceName)}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-emerald-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <div class="font-medium text-slate-800 dark:text-slate-200">API Key Token</div>
+                  <div class="font-mono text-slate-500 dark:text-slate-400">${escapeHtml(state.account.keyPrefix)}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="save-account-btn" class="px-3 py-1.5 rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Save Profile</button>
+                  <button type="button" id="toggle-session-btn" class="px-3 py-1.5 rounded-lg font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">${state.account.sessionActive ? 'Sign Out' : 'Sign In'}</button>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (state.settingsTab === 'preferences') {
+          bodyContainer.innerHTML = `
+            <div class="space-y-4 text-xs">
+              <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                <div>
+                  <div class="font-semibold text-slate-900 dark:text-slate-100">Appearance Theme</div>
+                  <div class="text-slate-500 dark:text-slate-400">Switch between Dark and Light workspace surfaces</div>
+                </div>
+                <button type="button" id="pref-theme-btn" class="px-3 py-1.5 rounded-lg font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Current: ${state.theme === 'dark' ? 'Dark' : 'Light'}</button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="pref-max-tokens" class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Default max_tokens</label>
+                  <input id="pref-max-tokens" type="number" min="128" max="8192" step="64" value="${state.preferences.defaultMaxTokens}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-sm" />
+                </div>
+                <div>
+                  <label for="pref-overlap-tokens" class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Default overlap_tokens</label>
+                  <input id="pref-overlap-tokens" type="number" min="0" max="1024" step="16" value="${state.preferences.defaultOverlapTokens}" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-sm" />
+                </div>
+                <div>
+                  <label for="pref-chunk-strategy" class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Default chunk_strategy</label>
+                  <select id="pref-chunk-strategy" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm">
+                    <option value="semantic" ${state.preferences.defaultChunkStrategy === 'semantic' ? 'selected' : ''}>semantic</option>
+                    <option value="sequential" ${state.preferences.defaultChunkStrategy === 'sequential' ? 'selected' : ''}>sequential</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pref-summary-mode" class="block font-medium text-slate-700 dark:text-slate-300 mb-1">Default summary_mode</label>
+                  <select id="pref-summary-mode" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm">
+                    <option value="key_sentences" ${state.preferences.defaultSummaryMode === 'key_sentences' ? 'selected' : ''}>key_sentences</option>
+                    <option value="leading" ${state.preferences.defaultSummaryMode === 'leading' ? 'selected' : ''}>leading</option>
+                    <option value="none" ${state.preferences.defaultSummaryMode === 'none' ? 'selected' : ''}>none</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <div>
+                  <div class="font-semibold text-slate-900 dark:text-slate-100">Auto-open Evidence Inspector on Citation Click</div>
+                  <div class="text-slate-500 dark:text-slate-400">Automatically reveal chunk offsets, page numbers, and verification badges when clicking [n]</div>
+                </div>
+                <input id="pref-auto-inspect" type="checkbox" ${state.preferences.autoInspectCitation ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+              </label>
+
+              <div class="flex justify-end">
+                <button type="button" id="save-preferences-btn" class="px-4 py-2 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Apply Preferences</button>
+              </div>
+            </div>
+          `;
+        } else if (state.settingsTab === 'privacy') {
+          bodyContainer.innerHTML = `
+            <div class="space-y-4 text-xs">
+              <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <div>
+                  <div class="font-semibold text-slate-900 dark:text-slate-100">Persist Local Research Session</div>
+                  <div class="text-slate-500 dark:text-slate-400">Keep conversation threads and citation highlights in active workspace memory</div>
+                </div>
+                <input id="priv-local-cache" type="checkbox" ${state.privacy.persistLocalCache ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+              </label>
+
+              <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <div>
+                  <div class="font-semibold text-slate-900 dark:text-slate-100">Anonymized Extraction Diagnostics</div>
+                  <div class="text-slate-500 dark:text-slate-400">Share aggregate cache hit and token savings metrics (no document content)</div>
+                </div>
+                <input id="priv-telemetry" type="checkbox" ${state.privacy.shareAnonymizedTelemetry ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+              </label>
+
+              <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="font-semibold text-slate-900 dark:text-slate-100">Thread Retention Window</div>
+                  <div class="text-slate-500 dark:text-slate-400">Retain local source history for ${state.privacy.retentionDays} days</div>
+                </div>
+                <select id="priv-retention-days" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 font-mono text-xs">
+                  <option value="7" ${state.privacy.retentionDays === 7 ? 'selected' : ''}>7 days</option>
+                  <option value="30" ${state.privacy.retentionDays === 30 ? 'selected' : ''}>30 days</option>
+                  <option value="90" ${state.privacy.retentionDays === 90 ? 'selected' : ''}>90 days</option>
+                </select>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" id="save-privacy-btn" class="px-3.5 py-2 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Save Privacy Settings</button>
+                <button type="button" id="clear-all-threads-btn" class="px-3.5 py-2 rounded-xl font-medium border border-rose-500/40 text-rose-600 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer">Clear All Thread History</button>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyContainer.innerHTML = `
+            <div class="space-y-4 text-xs">
+              <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <button type="button" data-help-sub="help_center" class="help-sub-btn px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                  state.helpSubTab === 'help_center'
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
+                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }">Help Center</button>
+                <button type="button" data-help-sub="policy" class="help-sub-btn px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                  state.helpSubTab === 'policy'
+                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
+                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }">Policy</button>
+              </div>
+
+              ${
+                state.helpSubTab === 'help_center'
+                  ? `
+                    <div class="space-y-3">
+                      <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-1">
+                        <div class="font-semibold text-slate-900 dark:text-slate-100">1. Web URL &amp; Document Ingestion (PDF, DOCX, MD, TXT)</div>
+                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed">Click <strong>Add Source</strong> to ingest a Web URL or upload a <strong>PDF</strong>, <strong>DOCX</strong>, <strong>DOC</strong>, <strong>MD</strong>, or <strong>TXT</strong> file with custom <span class="font-mono">max_tokens</span>, <span class="font-mono">overlap_tokens</span>, <span class="font-mono">chunk_strategy</span>, and <span class="font-mono">summary_mode</span>.</p>
+                      </div>
+                      <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-1">
+                        <div class="font-semibold text-slate-900 dark:text-slate-100">2. Collapsible Sources Pane &amp; Print View</div>
+                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed">Press <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[11px]">[</kbd> or click <strong>Hide Sources</strong> / <strong>Show Sources</strong> to toggle the left library. Click <strong>Print Page</strong> in the header for a clean printed research thread, citations, and telemetry sheet.</p>
+                      </div>
+                      <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-1">
+                        <div class="font-semibold text-slate-900 dark:text-slate-100">3. Inline Citations &amp; Honest Abstention</div>
+                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed">Click inline <span class="font-mono text-emerald-600 dark:text-emerald-300">[1]</span> badges to inspect chunk IDs, revision IDs, page numbers, and character spans. When evidence is missing, Bintu abstains explicitly with <span class="font-mono">abstention_reason</span>.</p>
+                      </div>
+                    </div>
+                  `
+                  : `
+                    <div class="space-y-3">
+                      <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-1">
+                        <div class="font-semibold text-slate-900 dark:text-slate-100">Privacy Policy</div>
+                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed">Uploaded documents, ingested URLs, and query threads belong to your active Bintu workspace. No uploaded document text or personal browsing history is sold or shared with third-party advertisers.</p>
+                      </div>
+                      <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-1">
+                        <div class="font-semibold text-slate-900 dark:text-slate-100">Acceptable Use &amp; Grounding Policy</div>
+                        <p class="text-slate-600 dark:text-slate-400 leading-relaxed">Only ingest URLs and documents you have rights to process. Always verify citation provenance badges (<span class="font-mono">verified</span>, <span class="font-mono">unverified</span>, <span class="font-mono">source_unavailable</span>) before relying on outputs in critical workflows.</p>
+                      </div>
+                    </div>
+                  `
+              }
+            </div>
+          `;
+        }
+
+        bindSettingsInnerEvents();
+      }
+
+      function openAccountSettingsModal(tab = 'account') {
+        state.settingsTab = tab;
+        state.settingsOpen = true;
+        const modal = document.getElementById('account-settings-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        renderSettingsModalContent();
+      }
+
+      function closeAccountSettingsModal() {
+        state.settingsOpen = false;
+        const modal = document.getElementById('account-settings-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function bindSettingsInnerEvents() {
+        document.querySelectorAll('.settings-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.settingsTab = btn.getAttribute('data-settings-tab') || 'account';
+            renderSettingsModalContent();
+          });
+        });
+
+        const saveAcctBtn = document.getElementById('save-account-btn');
+        if (saveAcctBtn) {
+          saveAcctBtn.addEventListener('click', () => {
+            const nameVal = document.getElementById('acct-name-input')?.value?.trim();
+            const wsVal = document.getElementById('acct-workspace-input')?.value?.trim();
+            if (nameVal) state.account.name = nameVal;
+            if (wsVal) state.account.workspaceName = wsVal;
+            render();
+            openAccountSettingsModal('account');
+            showToast('Account profile updated', 'success');
+          });
+        }
+
+        const toggleSessBtn = document.getElementById('toggle-session-btn');
+        if (toggleSessBtn) {
+          toggleSessBtn.addEventListener('click', () => {
+            state.account.sessionActive = !state.account.sessionActive;
+            render();
+            openAccountSettingsModal('account');
+            showToast(state.account.sessionActive ? 'Session restored' : 'Signed out of active session', 'info');
+          });
+        }
+
+        const prefThemeBtn = document.getElementById('pref-theme-btn');
+        if (prefThemeBtn) {
+          prefThemeBtn.addEventListener('click', () => {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            render();
+            openAccountSettingsModal('preferences');
+          });
+        }
+
+        const savePrefBtn = document.getElementById('save-preferences-btn');
+        if (savePrefBtn) {
+          savePrefBtn.addEventListener('click', () => {
+            state.preferences.defaultMaxTokens = Number(document.getElementById('pref-max-tokens')?.value || 1000);
+            state.preferences.defaultOverlapTokens = Number(document.getElementById('pref-overlap-tokens')?.value || 64);
+            state.preferences.defaultChunkStrategy = document.getElementById('pref-chunk-strategy')?.value || 'semantic';
+            state.preferences.defaultSummaryMode = document.getElementById('pref-summary-mode')?.value || 'key_sentences';
+            state.preferences.autoInspectCitation = Boolean(document.getElementById('pref-auto-inspect')?.checked);
+            openAccountSettingsModal('preferences');
+            showToast('Workspace preferences saved', 'success');
+          });
+        }
+
+        const savePrivBtn = document.getElementById('save-privacy-btn');
+        if (savePrivBtn) {
+          savePrivBtn.addEventListener('click', () => {
+            state.privacy.persistLocalCache = Boolean(document.getElementById('priv-local-cache')?.checked);
+            state.privacy.shareAnonymizedTelemetry = Boolean(document.getElementById('priv-telemetry')?.checked);
+            state.privacy.retentionDays = Number(document.getElementById('priv-retention-days')?.value || 30);
+            openAccountSettingsModal('privacy');
+            showToast('Data & privacy settings saved', 'success');
+          });
+        }
+
+        const clearAllBtn = document.getElementById('clear-all-threads-btn');
+        if (clearAllBtn) {
+          clearAllBtn.addEventListener('click', () => {
+            state.sources.forEach((s) => {
+              s.thread = [];
+            });
+            state.highlightedCitationKey = null;
+            render();
+            openAccountSettingsModal('privacy');
+            showToast('Cleared all conversation threads', 'warn');
+          });
+        }
+
+        document.querySelectorAll('.help-sub-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.helpSubTab = btn.getAttribute('data-help-sub') || 'help_center';
+            renderSettingsModalContent();
+          });
+        });
+      }
+
+      function render() {
+        applyTheme();
+        const root = document.getElementById('app');
+        if (!root) return;
+
+        if (state.activeView === 'research') {
+          root.innerHTML = renderResearchWorkspace();
+        } else {
+          const leftCol = state.leftPaneCollapsed ? 'lg:grid-cols-[64px_minmax(0,1fr)]' : 'lg:grid-cols-[285px_minmax(0,1fr)]';
+          root.innerHTML = `
+            <div class="flex-1 flex flex-col min-h-0 h-screen">
+              <div class="grid grid-cols-1 ${leftCol} flex-1 min-h-0 overflow-hidden">
+                <div class="min-h-0 overflow-hidden no-print">${renderSourcesRail()}</div>
+                <div class="min-h-0 overflow-hidden flex flex-col">
+                  ${state.activeView === 'sources' ? renderSourcesTableView() : renderTelemetryOverviewView()}
+                </div>
+              </div>
+              ${
+                !state.sourcesPaneOpen
+                  ? `<button type="button" id="floating-reopen-left-btn" title="Expand Left Navigation &amp; Sources ([)" aria-label="Expand Left Navigation and Sources" class="floating-expand-btn fixed bottom-5 left-4 z-30 w-10 h-10 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 border border-slate-700 dark:border-slate-300 shadow-lg flex items-center justify-center text-sm font-bold hover:scale-105 transition-transform cursor-pointer">»</button>`
+                  : ''
+              }
+            </div>
+          `;
+        }
+
+        bindEvents();
+      }
+
+      function generateGroundedResponse(source, question) {
+        const lower = question.toLowerCase();
+        const wantsAbstention =
+          lower.includes('unverified') ||
+          lower.includes('sla') ||
+          lower.includes('pricing') ||
+          lower.includes('guarantee') ||
+          lower.includes('secret');
+
+        if (wantsAbstention) {
+          return {
+            id: `msg-${Date.now()}`,
+            role: 'assistant',
+            content: `I cannot verify "${question}" from the indexed spans of ${source.title}.`,
+            confidence: 'low',
+            insufficientEvidence: true,
+            abstentionReason: `No indexed span in ${source.revisionId} (${source.documentId}) directly supports "${question}". Refresh the source or ask about indexed sections.`,
+            citations: source.chunks.slice(0, 1).map((ch, idx) => ({
+              key: `cit-${Date.now()}-${idx}`,
+              num: idx + 1,
+              chunkId: ch.chunkId,
+              revisionId: source.revisionId,
+              documentId: source.documentId,
+              verificationStatus: 'unverified',
+              citationOrigin: 'abstention',
+              pageNumber: ch.pageNumber ?? null,
+              headingPath: ch.headingPath,
+              charStart: ch.charStart,
+              charEnd: ch.charEnd,
+              sourceUrl: source.canonicalUrl,
+              finalUrl: source.finalUrl,
+              quote: ch.excerpt,
+            })),
+          };
+        }
+
+        const primaryChunk = source.chunks[0] || {
+          chunkId: 'chk_00_root',
+          pageNumber: 1,
+          headingPath: ['Overview'],
+          charStart: 0,
+          charEnd: 240,
+          excerpt: source.summary,
+        };
+        const secondaryChunk = source.chunks[1] || primaryChunk;
+
+        const citations = [
+          {
+            key: `cit-${Date.now()}-1`,
+            num: 1,
+            chunkId: primaryChunk.chunkId,
+            revisionId: source.revisionId,
+            documentId: source.documentId,
+            verificationStatus: 'verified',
+            citationOrigin: 'chunk_evidence',
+            pageNumber: primaryChunk.pageNumber ?? null,
+            headingPath: primaryChunk.headingPath,
+            charStart: primaryChunk.charStart,
+            charEnd: primaryChunk.charEnd,
+            sourceUrl: source.canonicalUrl,
+            finalUrl: source.finalUrl,
+            quote: primaryChunk.excerpt,
+          },
+          {
+            key: `cit-${Date.now()}-2`,
+            num: 2,
+            chunkId: secondaryChunk.chunkId,
+            revisionId: source.revisionId,
+            documentId: source.documentId,
+            verificationStatus: 'verified',
+            citationOrigin: 'chunk_evidence',
+            pageNumber: secondaryChunk.pageNumber ?? null,
+            headingPath: secondaryChunk.headingPath,
+            charStart: secondaryChunk.charStart,
+            charEnd: secondaryChunk.charEnd,
+            sourceUrl: source.canonicalUrl,
+            finalUrl: source.finalUrl,
+            quote: secondaryChunk.excerpt,
+          },
+        ];
+
+        return {
+          id: `msg-${Date.now()}`,
+          role: 'assistant',
+          content: `From ${source.title} (${source.kind}), here is the grounded summary for "${question}": ${primaryChunk.excerpt} [1] Supporting context in ${secondaryChunk.chunkId} adds: ${secondaryChunk.excerpt} [2]`,
+          confidence: 'high',
+          insufficientEvidence: false,
+          abstentionReason: null,
+          citations,
+        };
+      }
+
+      function handleAsk(question) {
+        const source = getSelectedSource();
+        if (!source || source.status !== 'Ready') return;
+
+        const trimmed = question.trim();
+        if (!trimmed) return;
+
+        source.thread.push({
+          id: `msg-u-${Date.now()}`,
+          role: 'user',
+          content: trimmed,
+        });
+
+        const assistantMsg = generateGroundedResponse(source, trimmed);
+        source.thread.push(assistantMsg);
+        if (assistantMsg.citations && assistantMsg.citations[0]) {
+          state.highlightedCitationKey = assistantMsg.citations[0].key;
+        }
+        render();
+
+        const scroller = document.getElementById('chat-thread-scroll');
+        if (scroller) {
+          scroller.scrollTop = scroller.scrollHeight;
+        }
+      }
+
+      function handleRefreshSource(sourceId) {
+        const src = state.sources.find((s) => s.id === sourceId);
+        if (!src) return;
+        state.refreshingSourceIds[sourceId] = true;
+        render();
+
+        setTimeout(() => {
+          delete state.refreshingSourceIds[sourceId];
+          src.status = 'Ready';
+          src.cacheLayer = 'persistent';
+          src.cacheHit = true;
+          src.revalidated = true;
+          src.chunkCount = Math.max(src.chunkCount, 6);
+          if (src.approxTokens === 0) {
+            src.approxTokens = 2480;
+            src.htmlTokens = 9400;
+            src.tokensSavedEstimate = 6920;
+          }
+          showToast(`Refreshed ${src.title} (${src.cacheLayer}, revalidated)`, 'success');
+          render();
+        }, 450);
+      }
+
+      function detectFormatFromFile(file) {
+        const name = (file?.name || '').toLowerCase();
+        if (name.endsWith('.pdf')) return { kind: 'PDF', parserMode: 'pdf_layout_text', pageCount: 8 };
+        if (name.endsWith('.docx')) return { kind: 'DOCX', parserMode: 'docx_xml_headings', pageCount: 5 };
+        if (name.endsWith('.doc')) return { kind: 'DOC', parserMode: 'doc_legacy_parser', pageCount: 4 };
+        if (name.endsWith('.md')) return { kind: 'MD', parserMode: 'markdown_ast', pageCount: null };
+        return { kind: 'TXT', parserMode: 'plain_text_utf8', pageCount: null };
+      }
+
+      function setIngestMode(mode) {
+        state.ingestMode = mode === 'file' ? 'file' : 'url';
+        const urlBtn = document.getElementById('mode-url-btn');
+        const fileBtn = document.getElementById('mode-file-btn');
+        const urlSec = document.getElementById('url-ingest-section');
+        const fileSec = document.getElementById('file-ingest-section');
+        const urlInput = document.getElementById('source-url-input');
+
+        if (state.ingestMode === 'file') {
+          if (fileBtn) fileBtn.className = 'ingest-mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs';
+          if (urlBtn) urlBtn.className = 'ingest-mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+          if (urlSec) urlSec.classList.add('hidden');
+          if (fileSec) fileSec.classList.remove('hidden');
+          if (urlInput) urlInput.required = false;
+        } else {
+          if (urlBtn) urlBtn.className = 'ingest-mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs';
+          if (fileBtn) fileBtn.className = 'ingest-mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+          if (fileSec) fileSec.classList.add('hidden');
+          if (urlSec) urlSec.classList.remove('hidden');
+          if (urlInput) urlInput.required = true;
+        }
+      }
+
+      function openAddSourceModal() {
+        const modal = document.getElementById('add-source-modal');
+        if (!modal) return;
+        state.pendingFileMeta = null;
+        const preview = document.getElementById('selected-file-preview');
+        if (preview) {
+          preview.classList.add('hidden');
+          preview.textContent = '';
+        }
+        const maxEl = document.getElementById('ingest-max-tokens');
+        const ovEl = document.getElementById('ingest-overlap-tokens');
+        const stratEl = document.getElementById('ingest-chunk-strategy');
+        const sumEl = document.getElementById('ingest-summary-mode');
+        if (maxEl) maxEl.value = String(state.preferences.defaultMaxTokens);
+        if (ovEl) ovEl.value = String(state.preferences.defaultOverlapTokens);
+        if (stratEl) stratEl.value = state.preferences.defaultChunkStrategy;
+        if (sumEl) sumEl.value = state.preferences.defaultSummaryMode;
+        setIngestMode(state.ingestMode);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeAddSourceModal() {
+        const modal = document.getElementById('add-source-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function bindEvents() {
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        if (themeBtn) {
+          themeBtn.onclick = () => {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            render();
+          };
+        }
+
+        const printBtn = document.getElementById('print-page-btn');
+        if (printBtn) {
+          printBtn.onclick = () => {
+            window.print();
+          };
+        }
+
+        document.querySelectorAll('.view-nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeView = btn.getAttribute('data-view') || 'research';
+            render();
+          });
+        });
+
+        const brandHome = document.getElementById('brand-home-btn');
+        if (brandHome) {
+          brandHome.addEventListener('click', () => {
+            state.activeView = 'research';
+            render();
+          });
+        }
+
+        ['toggle-inspector-btn', 'panel-toggle-inspector-btn'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('click', () => {
+              state.inspectorOpen = !state.inspectorOpen;
+              render();
+            });
+          }
+        });
+
+        ['toggle-sources-pane-btn', 'inline-show-sources-btn'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('click', () => {
+              state.sourcesPaneOpen = !state.sourcesPaneOpen;
+              render();
+            });
+          }
+        });
+
+        const collapseLeftBtn = document.getElementById('collapse-left-pane-btn');
+        if (collapseLeftBtn) {
+          collapseLeftBtn.addEventListener('click', () => {
+            state.leftPaneCollapsed = !state.leftPaneCollapsed;
+            render();
+          });
+        }
+
+        const floatingReopenBtn = document.getElementById('floating-reopen-left-btn');
+        if (floatingReopenBtn) {
+          floatingReopenBtn.addEventListener('click', () => {
+            state.sourcesPaneOpen = true;
+            state.leftPaneCollapsed = false;
+            render();
+          });
+        }
+
+        const mobileSettingsBtn = document.getElementById('mobile-open-settings-btn');
+        if (mobileSettingsBtn) {
+          mobileSettingsBtn.addEventListener('click', () => {
+            openAccountSettingsModal(state.settingsTab);
+          });
+        }
+
+        const openSettingsBtn = document.getElementById('open-account-settings-btn');
+        if (openSettingsBtn) {
+          openSettingsBtn.addEventListener('click', () => {
+            openAccountSettingsModal(state.settingsTab);
+          });
+        }
+
+        document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.mobileTab = btn.getAttribute('data-mobile-tab') || 'chat';
+            render();
+          });
+        });
+
+        const searchInput = document.getElementById('source-search-input');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            render();
+            const nextInput = document.getElementById('source-search-input');
+            if (nextInput) {
+              nextInput.focus();
+              nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
+            }
+          });
+        }
+
+        document.querySelectorAll('.format-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.formatFilter = btn.getAttribute('data-format-filter') || 'all';
+            render();
+          });
+        });
+
+        document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.statusFilter = btn.getAttribute('data-status-filter') || 'all';
+            render();
+          });
+        });
+
+        document.querySelectorAll('.source-item-card').forEach((card) => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.refresh-source-btn')) return;
+            const id = card.getAttribute('data-source-id');
+            if (id) {
+              state.selectedSourceId = id;
+              state.highlightedCitationKey = null;
+              state.mobileTab = 'chat';
+              render();
+            }
+          });
+        });
+
+        document.querySelectorAll('.refresh-source-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.getAttribute('data-refresh-source');
+            if (id) handleRefreshSource(id);
+          });
+        });
+
+        document.querySelectorAll('.open-research-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-open-research');
+            if (id) {
+              state.selectedSourceId = id;
+              state.activeView = 'research';
+              state.mobileTab = 'chat';
+              render();
+            }
+          });
+        });
+
+        document.querySelectorAll('.starter-prompt-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const q = btn.getAttribute('data-starter-question');
+            if (q) handleAsk(q);
+          });
+        });
+
+        document.querySelectorAll('.toggle-breakdown-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const msgId = btn.getAttribute('data-toggle-breakdown');
+            if (!msgId) return;
+            state.expandedBreakdowns[msgId] = !state.expandedBreakdowns[msgId];
+            render();
+          });
+        });
+
+        const clearBtn = document.getElementById('clear-thread-btn');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            const src = getSelectedSource();
+            if (src) {
+              src.thread = [];
+              state.highlightedCitationKey = null;
+              render();
+              showToast('Cleared conversation thread');
+            }
+          });
+        }
+
+        const innerForm = document.getElementById('question-inner-form');
+        const textarea = document.getElementById('question-textarea');
+        if (innerForm && textarea) {
+          textarea.addEventListener('input', () => {
+            textarea.style.height = 'auto';
+            textarea.style.height = `${Math.min(textarea.scrollHeight, 144)}px`;
+          });
+          textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleAsk(textarea.value);
+            }
+          });
+          innerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            handleAsk(textarea.value);
+          });
+        }
+
+        document.querySelectorAll('.inline-citation-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-citation-key');
+            if (!key) return;
+            state.highlightedCitationKey = key;
+            state.inspectorTab = 'citations';
+            if (state.preferences.autoInspectCitation) {
+              state.inspectorOpen = true;
+            }
+            state.mobileTab = 'details';
+            render();
+            const target = document.getElementById(`inspector-cit-${key}`);
+            if (target) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          });
+        });
+
+        document.querySelectorAll('.inspector-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.inspectorTab = btn.getAttribute('data-inspector-tab') || 'citations';
+            render();
+          });
+        });
+
+        ['open-add-source-btn', 'table-add-source-btn'].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (btn) btn.addEventListener('click', openAddSourceModal);
+        });
+      }
+
+      // Modal & file picker static bindings
+      const modeUrlBtn = document.getElementById('mode-url-btn');
+      const modeFileBtn = document.getElementById('mode-file-btn');
+      const dropzone = document.getElementById('file-dropzone');
+      const fileInput = document.getElementById('source-file-input');
+      const closeModalBtn = document.getElementById('close-add-source-btn');
+      const cancelModalBtn = document.getElementById('cancel-add-source-btn');
+      const addSourceForm = document.getElementById('add-source-form');
+      const closeSettingsBtn = document.getElementById('close-settings-btn');
+      const accountSettingsModal = document.getElementById('account-settings-modal');
+
+      if (modeUrlBtn) modeUrlBtn.addEventListener('click', () => setIngestMode('url'));
+      if (modeFileBtn) modeFileBtn.addEventListener('click', () => setIngestMode('file'));
+
+      function handlePickedFile(file) {
+        if (!file) return;
+        const fmt = detectFormatFromFile(file);
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        state.pendingFileMeta = {
+          name: file.name,
+          sizeKb: kb,
+          ...fmt,
+        };
+        const preview = document.getElementById('selected-file-preview');
+        if (preview) {
+          preview.classList.remove('hidden');
+          preview.textContent = `${file.name} (${fmt.kind} · ${kb} KB · parser: ${fmt.parserMode})`;
+        }
+        const titleInput = document.getElementById('source-title-input');
+        if (titleInput && !titleInput.value.trim()) {
+          titleInput.value = file.name;
+        }
+      }
+
+      if (dropzone && fileInput) {
+        dropzone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) handlePickedFile(f);
+        });
+        dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropzone.classList.add('border-emerald-500');
+        });
+        dropzone.addEventListener('dragleave', () => {
+          dropzone.classList.remove('border-emerald-500');
+        });
+        dropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('border-emerald-500');
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) handlePickedFile(f);
+        });
+      }
+
+      if (closeModalBtn) closeModalBtn.addEventListener('click', closeAddSourceModal);
+      if (cancelModalBtn) cancelModalBtn.addEventListener('click', closeAddSourceModal);
+      if (closeSettingsBtn) closeSettingsBtn.addEventListener('click', closeAccountSettingsModal);
+      if (accountSettingsModal) {
+        accountSettingsModal.addEventListener('click', (e) => {
+          if (e.target === accountSettingsModal) closeAccountSettingsModal();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        if (e.key === 'Escape' && state.settingsOpen) {
+          closeAccountSettingsModal();
+          return;
+        }
+        if (!isTyping && e.key === '[' && state.activeView === 'research') {
+          e.preventDefault();
+          state.leftPaneCollapsed = !state.leftPaneCollapsed;
+          render();
+        }
+      });
+
+      if (addSourceForm) {
+        addSourceForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const titleVal = document.getElementById('source-title-input')?.value?.trim() || '';
+          const maxTokens = Number(document.getElementById('ingest-max-tokens')?.value || 1000);
+          const overlapTokens = Number(document.getElementById('ingest-overlap-tokens')?.value || 64);
+          const chunkStrategy = document.getElementById('ingest-chunk-strategy')?.value || 'semantic';
+          const summaryMode = document.getElementById('ingest-summary-mode')?.value || 'key_sentences';
+
+          let kind = 'URL';
+          let domain = 'web.source';
+          let canonicalUrl = '';
+          let finalUrl = '';
+          let parserMode = 'html_readability';
+          let pageCount = null;
+          let sectionCount = 4;
+
+          if (state.ingestMode === 'file') {
+            const meta = state.pendingFileMeta || {
+              name: 'uploaded-document.pdf',
+              sizeKb: 512,
+              kind: 'PDF',
+              parserMode: 'pdf_layout_text',
+              pageCount: 6,
+            };
+            kind = meta.kind;
+            domain = `local-upload · ${meta.sizeKb} KB`;
+            canonicalUrl = `file://uploads/${meta.name}`;
+            finalUrl = canonicalUrl;
+            parserMode = meta.parserMode;
+            pageCount = meta.pageCount;
+          } else {
+            canonicalUrl = document.getElementById('source-url-input')?.value?.trim() || '';
+            if (!canonicalUrl) return;
+            finalUrl = canonicalUrl;
+            try {
+              domain = new URL(canonicalUrl).hostname;
+            } catch (_) {
+              domain = 'web.source';
+            }
+          }
+
+          const newId = `src-${Date.now()}`;
+          const newDocId = `doc_${Math.random().toString(16).slice(2, 10)}`;
+          const newSource = {
+            id: newId,
+            documentId: newDocId,
+            title: titleVal || (state.ingestMode === 'file' ? state.pendingFileMeta?.name || `${domain} Document` : `${domain} — Indexed Page`),
+            kind,
+            domain,
+            canonicalUrl,
+            finalUrl,
+            pageCount,
+            sectionCount,
+            parserMode,
+            status: 'Ready',
+            addedDate: '2026-12-10',
+            revisionId: `rev_${Math.random().toString(16).slice(2, 9)}`,
+            chunkCount: 6,
+            approxTokens: Math.min(maxTokens * 2, 2600),
+            htmlTokens: Math.min(maxTokens * 5, 7800),
+            tokensSavedEstimate: Math.min(maxTokens * 3, 5200),
+            cacheLayer: 'persistent',
+            cacheHit: false,
+            revalidated: false,
+            truncated: false,
+            limitingFactor: 'none',
+            ingestOptions: {
+              maxTokens,
+              overlapTokens,
+              chunkStrategy,
+              summaryMode,
+            },
+            summary: `Ingested (${kind}, ${parserMode}) with ${chunkStrategy} chunking (${maxTokens} max_tokens, ${overlapTokens} overlap) and ${summaryMode} summary mode.`,
+            starters: [
+              `Summarize key points from ${titleVal || domain}`,
+              `What technical details or constraints are in this ${kind} source?`,
+            ],
+            chunks: [
+              {
+                chunkId: 'chk_n1_intro',
+                index: 1,
+                pageNumber: pageCount ? 1 : null,
+                headingPath: [kind, 'Extracted Section 1'],
+                charStart: 0,
+                charEnd: 460,
+                approxTokens: 145,
+                containsCode: false,
+                containsTable: false,
+                containsLinks: kind === 'URL',
+                linkCount: kind === 'URL' ? 1 : 0,
+                excerpt: `Normalized content extracted from ${canonicalUrl} using ${parserMode} and ${chunkStrategy} chunking.`,
+              },
+            ],
+            thread: [],
+          };
+
+          state.sources.unshift(newSource);
+          state.selectedSourceId = newId;
+          state.activeView = 'research';
+          state.mobileTab = 'chat';
+          addSourceForm.reset();
+          state.pendingFileMeta = null;
+          closeAddSourceModal();
+          render();
+          showToast(`Ingested ${newSource.title} (${kind})`, 'success');
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
