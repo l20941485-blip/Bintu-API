@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { AppShell } from './components/layout/AppShell';
 import { FloorPanel } from './components/FloorPanel';
 import { WorkspacePage } from './pages/WorkspacePage';
+import { getStoredBearerToken, persistAuthSession } from './api/client';
 import { supabase } from './lib/supabase';
 
 const SourceDetailPage = lazy(() =>
@@ -16,14 +17,8 @@ const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
 
-const BEARER_TOKEN_KEY = 'bintu_rag_bearer_token';
-
 function hasStoredBearerToken(): boolean {
-  try {
-    return Boolean((localStorage.getItem(BEARER_TOKEN_KEY) || '').trim());
-  } catch {
-    return false;
-  }
+  return Boolean(getStoredBearerToken());
 }
 
 function RouteFallback() {
@@ -52,7 +47,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
         setSession(data.session ?? null);
         if (data.session?.access_token) {
           try {
-            localStorage.setItem(BEARER_TOKEN_KEY, data.session.access_token);
+            persistAuthSession(data.session.access_token);
           } catch {
             // ignore storage errors
           }
@@ -68,7 +63,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
       setSession(nextSession ?? null);
       if (nextSession?.access_token) {
         try {
-          localStorage.setItem(BEARER_TOKEN_KEY, nextSession.access_token);
+          persistAuthSession(nextSession.access_token);
         } catch {
           // ignore storage errors
         }
@@ -115,24 +110,16 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: '/',
-    element: (
-      <RequireAuth>
-        <WorkspacePage />
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/workspace',
-    element: (
-      <RequireAuth>
-        <WorkspacePage />
-      </RequireAuth>
-    ),
-  },
-  {
     element: <ProtectedAppShell />,
     children: [
+      {
+        path: '/',
+        element: <WorkspacePage />,
+      },
+      {
+        path: '/workspace',
+        element: <WorkspacePage />,
+      },
       {
         path: '/floor',
         element: <FloorPanel />,

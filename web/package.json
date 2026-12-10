@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm run build",
+    "sync:api": "node --input-type=module -e \"import fs from 'fs'; import path from 'path'; import openapiTS, { astToString } from 'openapi-typescript'; fs.mkdirSync(path.join('src','generated'), { recursive: true }); const ast = await openapiTS(new URL('../openapi.json', import.meta.url)); fs.writeFileSync(path.join('src','generated','openapi.d.ts'), astToString(ast));\""
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
@@ -31,6 +33,7 @@
     "@types/react-dom": "^18.2.0",
     "@types/uuid": "^9.0.7",
     "@vitejs/plugin-react": "^4.3.4",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.1.7",
     "typescript": "^5.7.0",
     "vite": "^6.3.5"

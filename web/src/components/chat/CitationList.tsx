@@ -15,7 +15,7 @@ export function CitationList({ citations }: CitationListProps) {
       </h4>
       <div className="space-y-2">
         {citations.map((citation) => (
-          <CitationCard key={citation.number} citation={citation} />
+          <CitationCard key={`${citation.number}-${citation.chunkId ?? ''}-${citation.revisionId ?? ''}`} citation={citation} />
         ))}
       </div>
     </div>

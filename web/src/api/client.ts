@@ -18,6 +18,47 @@ export interface ApiRequestOptions extends RequestInit {
   apiKey?: string;
 }
 
+const BEARER_TOKEN_STORAGE_KEY = 'bintu_rag_bearer_token';
+const USER_EMAIL_STORAGE_KEY = 'bintu_rag_user_email';
+
+export function getStoredBearerToken(): string | null {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return null;
+  }
+  const value = window.localStorage.getItem(BEARER_TOKEN_STORAGE_KEY)?.trim();
+  return value || null;
+}
+
+export function persistAuthSession(accessToken: string, email?: string): void {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
+  try {
+    const trimmedToken = accessToken.trim();
+    if (trimmedToken) {
+      window.localStorage.setItem(BEARER_TOKEN_STORAGE_KEY, trimmedToken);
+    }
+    if (typeof email === 'string' && email.trim()) {
+      window.localStorage.setItem(USER_EMAIL_STORAGE_KEY, email.trim());
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearStoredAuthState(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage?.removeItem(BEARER_TOKEN_STORAGE_KEY);
+    window.localStorage?.removeItem(USER_EMAIL_STORAGE_KEY);
+    window.sessionStorage?.removeItem(API_KEY_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL?.trim();
   if (configured) {
@@ -61,7 +102,7 @@ async function resolveAuthHeaders(explicitApiKey?: string): Promise<Record<strin
 
   const storedBearer =
     typeof window !== 'undefined'
-      ? (window.localStorage?.getItem('bintu_rag_bearer_token') || '').trim()
+      ? (getStoredBearerToken() || '')
       : '';
   const token = data.session?.access_token || storedBearer;
   if (!token) {

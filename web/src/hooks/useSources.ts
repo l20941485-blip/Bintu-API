@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
-import type { Source, SourceChunk } from '../types/source';
+import type { Source, SourceChunk, SourceIngestOptions } from '../types/source';
 import {
   fetchSources,
   ingestSource,
@@ -12,6 +12,16 @@ import {
   type IngestSourceResponse,
 } from '../api/sources';
 import { supabase } from '../lib/supabase';
+
+export interface AddSourceVariables {
+  url: string;
+  options?: SourceIngestOptions;
+}
+
+export interface RefreshSourceVariables {
+  sourceId: string;
+  options?: SourceIngestOptions;
+}
 
 function useSession(): Session | null {
   const queryClient = useQueryClient();
@@ -60,15 +70,14 @@ export function useSources() {
 
 export function useAddSource() {
   const queryClient = useQueryClient();
-  const session = useSession();
 
   return useMutation({
-    mutationFn: async (url: string): Promise<IngestSourceResponse> => {
-      if (!session) {
-        throw new Error('Sign in to add a source.');
-      }
-
-      return ingestSource(url);
+    mutationFn: async (
+      input: string | AddSourceVariables
+    ): Promise<IngestSourceResponse> => {
+      const { url, options } =
+        typeof input === 'string' ? { url: input, options: undefined } : input;
+      return ingestSource(url, options);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['sources'] });
@@ -78,14 +87,9 @@ export function useAddSource() {
 
 export function useDeleteSource() {
   const queryClient = useQueryClient();
-  const session = useSession();
 
   return useMutation({
     mutationFn: async (sourceId: string): Promise<void> => {
-      if (!session) {
-        throw new Error('Sign in to delete a source.');
-      }
-
       await deleteSource(sourceId);
     },
     onSuccess: (_data, sourceId) => {
@@ -98,17 +102,19 @@ export function useDeleteSource() {
 
 export function useRefreshSource() {
   const queryClient = useQueryClient();
-  const session = useSession();
 
   return useMutation({
-    mutationFn: async (sourceId: string): Promise<Source> => {
-      if (!session) {
-        throw new Error('Sign in to refresh a source.');
-      }
-
-      return refreshSource(sourceId);
+    mutationFn: async (
+      input: string | RefreshSourceVariables
+    ): Promise<Source> => {
+      const { sourceId, options } =
+        typeof input === 'string'
+          ? { sourceId: input, options: undefined }
+          : input;
+      return refreshSource(sourceId, options);
     },
-    onSuccess: (_data, sourceId) => {
+    onSuccess: (_data, variables) => {
+      const sourceId = typeof variables === 'string' ? variables : variables.sourceId;
       void queryClient.invalidateQueries({ queryKey: ['sources'] });
       void queryClient.invalidateQueries({ queryKey: ['source', sourceId] });
       void queryClient.invalidateQueries({ queryKey: ['chunks', sourceId] });

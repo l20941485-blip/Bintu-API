@@ -1,6 +1,24 @@
 import { z } from 'zod';
-import type { Source, SourceChunk, SourceStatus } from '../types/source';
+import {
+  backendAnswerResponseSchema,
+  type BackendAnswerResponsePayload,
+  mapAnswerResponseToResult,
+  parseAnswerResponse,
+} from './answers';
+import type {
+  CacheLayer,
+  LimitingFactor,
+  Source,
+  SourceChunk,
+  SourceIngestOptions,
+  SourceStatus,
+} from '../types/source';
 import { apiRequest } from './client';
+
+const cacheLayerSchema = z.enum(['none', 'memory', 'persistent']);
+const limitingFactorSchema = z.enum(['none', 'char_cap', 'token_budget']);
+const chunkStrategySchema = z.enum(['semantic', 'sequential']);
+const summaryModeSchema = z.enum(['none', 'leading', 'key_sentences']);
 
 const backendDocumentSchema = z
   .object({
@@ -8,14 +26,23 @@ const backendDocumentSchema = z
     document_id: z.string().optional(),
     canonical_url: z.string().optional(),
     url: z.string().optional(),
+    final_url: z.string().nullable().optional(),
     title: z.string().nullable().optional(),
     source_type: z.string().optional(),
     status: z.string().optional(),
     summary: z.string().nullable().optional(),
     chunk_count: z.number().int().nonnegative().optional(),
+    revision_count: z.number().int().nonnegative().optional(),
+    approx_tokens: z.number().int().nonnegative().optional(),
+    html_tokens: z.number().int().nonnegative().optional(),
+    tokens_saved_estimate: z.number().int().nonnegative().optional(),
+    cache_hit: z.boolean().optional(),
+    cache_layer: cacheLayerSchema.optional(),
+    revalidated: z.boolean().optional(),
+    truncated: z.boolean().optional(),
+    limiting_factor: limitingFactorSchema.optional(),
     created_at: z.string().optional(),
     updated_at: z.string().optional(),
-    revision_count: z.number().int().nonnegative().optional(),
   })
   .passthrough();
 
@@ -26,12 +53,22 @@ const backendDocumentListSchema = z.object({
   offset: z.number().int().nonnegative(),
 });
 
-const backendChunkPreviewSchema = z.object({
-  chunk_id: z.string(),
-  chunk_index: z.number().int().nonnegative(),
-  heading_path: z.array(z.string()).optional(),
-  preview: z.string(),
-});
+const backendChunkPreviewSchema = z
+  .object({
+    chunk_id: z.string(),
+    chunk_index: z.number().int().nonnegative(),
+    heading_path: z.array(z.string()).optional(),
+    preview: z.string(),
+    approx_tokens: z.number().int().nonnegative().optional(),
+    token_count: z.number().int().nonnegative().optional(),
+    char_start: z.number().int().nullable().optional(),
+    char_end: z.number().int().nullable().optional(),
+    contains_code: z.boolean().optional(),
+    contains_table: z.boolean().optional(),
+    contains_links: z.boolean().optional(),
+    link_count: z.number().int().nonnegative().optional(),
+  })
+  .passthrough();
 
 const backendDocumentDetailSchema = z.object({
   document: backendDocumentSchema,
@@ -42,6 +79,14 @@ const backendDocumentDetailSchema = z.object({
       final_url: z.string().nullable().optional(),
       extracted_at: z.string().optional(),
       status: z.string().optional(),
+      approx_tokens: z.number().int().nonnegative().optional(),
+      html_tokens: z.number().int().nonnegative().optional(),
+      tokens_saved_estimate: z.number().int().nonnegative().optional(),
+      cache_hit: z.boolean().optional(),
+      cache_layer: cacheLayerSchema.optional(),
+      revalidated: z.boolean().optional(),
+      truncated: z.boolean().optional(),
+      limiting_factor: limitingFactorSchema.optional(),
     })
     .passthrough()
     .optional(),
@@ -49,23 +94,24 @@ const backendDocumentDetailSchema = z.object({
   chunks: z.array(backendChunkPreviewSchema).optional(),
 });
 
-const backendIngestResponseSchema = z.object({
-  document_id: z.string(),
-  revision_id: z.string(),
-  chunk_count: z.number().int().nonnegative(),
-  chunks: z
-    .array(
-      z
-        .object({
-          chunk_id: z.string().optional(),
-          chunk_index: z.number().int().nonnegative().optional(),
-          chunk_sha256: z.string().optional(),
-        })
-        .passthrough()
-    )
-    .optional()
-    .default([]),
-});
+const backendIngestResponseSchema = z
+  .object({
+    document_id: z.string(),
+    revision_id: z.string(),
+    chunk_count: z.number().int().nonnegative(),
+    chunks: z
+      .array(
+        z
+          .object({
+            chunk_id: z.string().optional(),
+            chunk_index: z.number().int().nonnegative().optional(),
+            chunk_sha256: z.string().optional(),
+          })
+          .passthrough()
+      )
+      .optional(),
+  })
+  .passthrough();
 
 const backendDeleteResponseSchema = z
   .object({
@@ -74,18 +120,13 @@ const backendDeleteResponseSchema = z
   })
   .passthrough();
 
-export const askKnowledgeResponseSchema = z.object({
-  answer: z.string(),
-  insufficient_evidence: z.boolean(),
-  abstention_reason: z.string().nullable().optional().default(null),
-  citations: z.array(z.unknown()).optional().default([]),
-});
+export const askKnowledgeResponseSchema = backendAnswerResponseSchema;
 
 export type BackendDocument = z.infer<typeof backendDocumentSchema>;
 export type IngestSourceResponse = z.infer<typeof backendIngestResponseSchema>;
 export type KnowledgeDocument = BackendDocument;
 export type ListSourcesResponse = z.infer<typeof backendDocumentListSchema>;
-export type AskKnowledgeResponse = z.infer<typeof askKnowledgeResponseSchema>;
+export type AskKnowledgeResponse = BackendAnswerResponsePayload;
 
 function parseWithSchema<T>(schema: z.ZodType<T>, payload: unknown, label: string): T {
   const parsed = schema.safeParse(payload);
@@ -129,6 +170,29 @@ function normalizeSourceStatus(rawStatus: string | undefined): SourceStatus {
   return 'Ready';
 }
 
+function buildIngestPayload(
+  options?: SourceIngestOptions,
+  extra: Record<string, unknown> = {}
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    max_tokens: options?.max_tokens ?? 1000,
+    overlap_tokens: options?.overlap_tokens ?? 0,
+    ...extra,
+  };
+
+  if (options?.chunk_strategy !== undefined) {
+    payload.chunk_strategy = chunkStrategySchema.parse(options.chunk_strategy);
+  }
+  if (options?.summary_mode !== undefined) {
+    payload.summary_mode = summaryModeSchema.parse(options.summary_mode);
+  }
+  if (options?.summary_sentence_count !== undefined) {
+    payload.summary_sentence_count = options.summary_sentence_count;
+  }
+
+  return payload;
+}
+
 export function toSource(document: BackendDocument): Source {
   const id = document.document_id ?? document.id ?? '';
   const url = document.canonical_url ?? document.url ?? '';
@@ -152,10 +216,19 @@ export function toSource(document: BackendDocument): Source {
     url,
     domain,
     status: normalizeSourceStatus(document.status),
-    addedDate: toDateOnly(document.created_at),
+    addedDate: toDateOnly(document.created_at ?? document.updated_at),
     documentId: id || null,
     chunkCount,
-    summary: typeof document.summary === 'string' ? document.summary : '',
+    summary: document.summary ?? '',
+    finalUrl: document.final_url ?? null,
+    approxTokens: document.approx_tokens,
+    htmlTokens: document.html_tokens,
+    tokensSavedEstimate: document.tokens_saved_estimate,
+    cacheHit: document.cache_hit,
+    cacheLayer: document.cache_layer as CacheLayer | undefined,
+    revalidated: document.revalidated,
+    truncated: document.truncated,
+    limitingFactor: document.limiting_factor as LimitingFactor | undefined,
   };
 }
 
@@ -180,21 +253,23 @@ export async function fetchSources(): Promise<Source[]> {
   return result.documents.map(toSource);
 }
 
-export async function ingestSource(url: string): Promise<IngestSourceResponse> {
+export async function ingestSource(
+  url: string,
+  options?: SourceIngestOptions
+): Promise<IngestSourceResponse> {
   const raw = await apiRequest<unknown>('/api/v1/mobile/rag/ingest', {
     method: 'POST',
-    body: JSON.stringify({
-      url,
-      max_tokens: 1000,
-      overlap_tokens: 0,
-    }),
+    body: JSON.stringify(buildIngestPayload(options, { url })),
   });
 
   return parseWithSchema(backendIngestResponseSchema, raw, 'ingest');
 }
 
-export async function addSource(url: string): Promise<Source> {
-  const result = await ingestSource(url);
+export async function addSource(
+  url: string,
+  options?: SourceIngestOptions
+): Promise<Source> {
+  const result = await ingestSource(url, options);
   const domain = getDomain(url);
 
   return {
@@ -220,18 +295,18 @@ export async function deleteSource(sourceId: string): Promise<void> {
   parseWithSchema(backendDeleteResponseSchema, raw, 'delete source');
 }
 
-export async function refreshSource(sourceId: string): Promise<Source> {
+export async function refreshSource(
+  sourceId: string,
+  options?: SourceIngestOptions
+): Promise<Source> {
   const raw = await apiRequest<unknown>(
     `/api/v1/mobile/rag/documents/${encodeURIComponent(sourceId)}/refresh`,
     {
       method: 'POST',
-      body: JSON.stringify({
-        max_tokens: 1000,
-        overlap_tokens: 0,
-      }),
+      body: JSON.stringify(buildIngestPayload(options)),
     }
   );
-  const result = parseWithSchema(backendIngestResponseSchema, raw, 'refresh source');
+  parseWithSchema(backendIngestResponseSchema, raw, 'refresh source');
   const detail = await fetchSourceById(sourceId);
 
   return {
@@ -246,8 +321,6 @@ export async function refreshSource(sourceId: string): Promise<Source> {
       chunkCount: 0,
       summary: '',
     }),
-    status: 'Ready',
-    chunkCount: result.chunk_count,
   };
 }
 
@@ -263,7 +336,16 @@ export async function fetchSourceChunks(
     index: chunk.chunk_index,
     headingPath: (chunk.heading_path ?? []).join(' > '),
     excerpt: chunk.preview,
-    tokenCount: Math.ceil(chunk.preview.length / 4),
+    tokenCount:
+      chunk.approx_tokens ??
+      chunk.token_count ??
+      Math.ceil(chunk.preview.length / 4),
+    charStart: chunk.char_start ?? null,
+    charEnd: chunk.char_end ?? null,
+    containsCode: chunk.contains_code,
+    containsTable: chunk.contains_table,
+    containsLinks: chunk.contains_links,
+    linkCount: chunk.link_count,
   }));
 }
 

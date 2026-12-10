@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getApiBaseUrl, persistAuthSession } from '../api/client';
 import { supabase } from '../lib/supabase';
 
 export function LoginPage() {
@@ -17,7 +18,7 @@ export function LoginPage() {
     setInfo(null);
     setLoading(true);
 
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/$/, '');
+    const apiBase = getApiBaseUrl().replace(/\/$/, '');
     const endpoint = mode === 'signup' ? '/api/v1/auth/signup' : '/api/v1/auth/signin';
 
     try {
@@ -63,12 +64,7 @@ export function LoginPage() {
         return;
       }
 
-      try {
-        localStorage.setItem('bintu_rag_bearer_token', accessToken);
-        localStorage.setItem('bintu_rag_user_email', email.trim());
-      } catch {
-        // ignore storage errors
-      }
+      persistAuthSession(accessToken, email);
       navigate('/workspace', { replace: true });
     } catch {
       setLoading(false);

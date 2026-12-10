@@ -3,7 +3,7 @@ import type { AnswerResult } from '../types/chat';
 import type { Citation } from '../types/citation';
 import { apiRequest } from './client';
 
-const backendCitationSchema = z.object({
+export const backendCitationSchema = z.object({
   chunk_id: z.string(),
   revision_id: z.string(),
   document_id: z.string(),
@@ -20,39 +20,28 @@ const backendCitationSchema = z.object({
     .default('chunk_evidence'),
 });
 
-const backendAnswerResponseSchema = z.object({
+export const backendAnswerResponseSchema = z.object({
   answer: z.string(),
   insufficient_evidence: z.boolean(),
-  abstention_reason: z.string().nullable().optional(),
-  citations: z.array(backendCitationSchema),
+  abstention_reason: z.string().nullable().optional().default(null),
+  citations: z.array(backendCitationSchema).default([]),
 });
 
-export async function askSourceQuestion(
-  sourceId: string,
-  question: string
-): Promise<AnswerResult> {
-  const raw = await apiRequest<unknown>(
-    '/api/v1/mobile/rag/answers',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        query: question,
-        limit: 5,
-        document_id: sourceId,
-      }),
-    }
-  );
+export type BackendCitationPayload = z.infer<typeof backendCitationSchema>;
+export type BackendAnswerResponsePayload = z.infer<typeof backendAnswerResponseSchema>;
 
+export function parseAnswerResponse(raw: unknown, label = 'answer'): BackendAnswerResponsePayload {
   const parsed = backendAnswerResponseSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const path = issue?.path?.length ? issue.path.join('.') : 'root';
-    throw new Error(`Invalid answer response at ${path}: ${issue?.message ?? 'schema mismatch'}`);
+    throw new Error(`Invalid ${label} response at ${path}: ${issue?.message ?? 'schema mismatch'}`);
   }
+  return parsed.data;
+}
 
-  const result = parsed.data;
-
-  const citations: Citation[] = result.citations.map((citation, index) => {
+export function mapAnswerResponseToResult(payload: BackendAnswerResponsePayload): AnswerResult {
+  const citations: Citation[] = payload.citations.map((citation, index) => {
     const resolvedUrl = citation.final_url || citation.source_url;
     const headingPathList = citation.heading_path ?? [];
 
@@ -75,18 +64,38 @@ export async function askSourceQuestion(
     };
   });
 
-  const confidence = result.insufficient_evidence
+  const confidence = payload.insufficient_evidence
     ? 'low'
     : citations.length > 0
       ? 'high'
       : 'medium';
 
   return {
-    answer: result.answer,
+    answer: payload.answer,
     citations,
     confidence,
-    hasRelevantInfo: !result.insufficient_evidence,
-    insufficientEvidence: result.insufficient_evidence,
-    abstentionReason: result.abstention_reason ?? null,
+    hasRelevantInfo: !payload.insufficient_evidence,
+    insufficientEvidence: payload.insufficient_evidence,
+    abstentionReason: payload.abstention_reason ?? null,
   };
+}
+
+export async function askSourceQuestion(
+  sourceId: string,
+  question: string
+): Promise<AnswerResult> {
+  const raw = await apiRequest<unknown>(
+    '/api/v1/mobile/rag/answers',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        query: question,
+        limit: 5,
+        document_id: sourceId,
+      }),
+    }
+  );
+
+  const result = parseAnswerResponse(raw, 'answer');
+  return mapAnswerResponseToResult(result);
 }

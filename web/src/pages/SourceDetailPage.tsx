@@ -56,7 +56,7 @@ export function SourceDetailPage() {
     if (!source.id) return;
     setActionError(null);
     try {
-      await refreshMutation.mutateAsync(source.id);
+      await refreshMutation.mutateAsync({ sourceId: source.id });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to refresh source.');
     }
@@ -74,6 +74,46 @@ export function SourceDetailPage() {
   };
 
   const isBusy = refreshMutation.isPending || deleteMutation.isPending;
+
+  const metadataItems: Array<{ label: string; value: string; mono?: boolean }> = [
+    { label: 'Document ID', value: source.documentId || '—', mono: true },
+    { label: 'Added Date', value: formatDate(source.addedDate) },
+    { label: 'Chunk Count', value: String(chunks ? chunks.length : source.chunkCount) },
+    { label: 'Domain', value: source.domain },
+  ];
+
+  if (source.finalUrl && source.finalUrl !== source.url) {
+    metadataItems.push({ label: 'Final URL', value: source.finalUrl, mono: true });
+  }
+  if (typeof source.approxTokens === 'number') {
+    metadataItems.push({ label: 'Approx Tokens', value: String(source.approxTokens), mono: true });
+  }
+  if (typeof source.htmlTokens === 'number') {
+    metadataItems.push({ label: 'HTML Tokens', value: String(source.htmlTokens), mono: true });
+  }
+  if (typeof source.tokensSavedEstimate === 'number') {
+    metadataItems.push({
+      label: 'Tokens Saved',
+      value: String(source.tokensSavedEstimate),
+      mono: true,
+    });
+  }
+  if (source.cacheLayer) {
+    const cacheStatus =
+      typeof source.cacheHit === 'boolean'
+        ? `${source.cacheLayer} (${source.cacheHit ? 'hit' : 'miss'})`
+        : source.cacheLayer;
+    metadataItems.push({ label: 'Cache', value: cacheStatus, mono: true });
+  }
+  if (source.limitingFactor && source.limitingFactor !== 'none') {
+    metadataItems.push({
+      label: 'Limit Factor',
+      value: source.truncated ? `${source.limitingFactor} (truncated)` : source.limitingFactor,
+      mono: true,
+    });
+  } else if (source.truncated) {
+    metadataItems.push({ label: 'Truncated', value: 'yes', mono: true });
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
@@ -104,28 +144,20 @@ export function SourceDetailPage() {
           <ErrorAlert message={actionError} onRetry={() => setActionError(null)} />
         )}
 
-        <div className="grid grid-cols-2 gap-4 p-4 border border-slate-200 rounded-lg bg-slate-50">
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Document ID</dt>
-            <dd className="text-sm text-slate-700 font-mono mt-0.5">
-              {source.documentId || '—'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Added Date</dt>
-            <dd className="text-sm text-slate-700 mt-0.5">
-              {formatDate(source.addedDate)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Chunk Count</dt>
-            <dd className="text-sm text-slate-700 mt-0.5">{source.chunkCount}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Domain</dt>
-            <dd className="text-sm text-slate-700 mt-0.5">{source.domain}</dd>
-          </div>
-        </div>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border border-slate-200 rounded-lg bg-slate-50">
+          {metadataItems.map((item) => (
+            <div key={item.label} className="min-w-0">
+              <dt className="text-xs font-medium text-slate-500">{item.label}</dt>
+              <dd
+                className={`text-sm text-slate-700 mt-0.5 break-all ${
+                  item.mono ? 'font-mono' : ''
+                }`}
+              >
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
         {source.summary && (
           <div>
@@ -165,27 +197,50 @@ export function SourceDetailPage() {
               Chunk Preview ({chunks.length} chunks)
             </h2>
             <div className="space-y-3">
-              {chunks.map((chunk) => (
-                <div
-                  key={chunk.index}
-                  className="p-4 border border-slate-200 rounded-lg bg-white"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-semibold text-slate-700">
-                      Chunk {chunk.index}
-                    </span>
-                    <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
-                      {chunk.tokenCount} tokens
-                    </span>
+              {chunks.map((chunk) => {
+                const hasSpan =
+                  typeof chunk.charStart === 'number' && typeof chunk.charEnd === 'number';
+                const flags: string[] = [];
+                if (chunk.containsCode) flags.push('code');
+                if (chunk.containsTable) flags.push('table');
+                if (chunk.containsLinks) {
+                  flags.push(
+                    typeof chunk.linkCount === 'number'
+                      ? `links (${chunk.linkCount})`
+                      : 'links'
+                  );
+                }
+
+                return (
+                  <div
+                    key={chunk.index}
+                    className="p-4 border border-slate-200 rounded-lg bg-white"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-sm font-semibold text-slate-700">
+                        Chunk {chunk.index}
+                      </span>
+                      <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded font-mono">
+                        {chunk.tokenCount} tokens
+                        {hasSpan ? ` · ${chunk.charStart}–${chunk.charEnd}` : ''}
+                      </span>
+                    </div>
+                    {chunk.headingPath && (
+                      <p className="text-xs text-slate-500 mb-1.5 font-medium">
+                        {chunk.headingPath}
+                      </p>
+                    )}
+                    {flags.length > 0 && (
+                      <p className="text-xs font-mono text-slate-500 mb-2">
+                        {flags.join(' · ')}
+                      </p>
+                    )}
+                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
+                      {chunk.excerpt}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-500 mb-2 font-medium">
-                    {chunk.headingPath}
-                  </p>
-                  <p className="text-sm text-slate-700 leading-relaxed">
-                    {chunk.excerpt}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
