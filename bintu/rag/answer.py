@@ -312,11 +312,21 @@ class RagAnswerService:
         # Represent every meaningful query clause with its strongest
         # informative statement.
         for clause_terms in clauses:
+            required_matches = self._min_matches_required(clause_terms)
+            distinctive = self._distinctive_terms(clause_terms)
             matching = [
                 candidate
                 for candidate in self._score_candidates(chunks, clause_terms)
-                if -candidate[0] >= self._min_matches_required(clause_terms)
+                if -candidate[0] >= required_matches
                 and not self._is_low_information(candidate[4])
+                and (
+                    len(clause_terms) < 4
+                    or self._has_distinctive_match(
+                        candidate[4],
+                        candidate[3].heading_path,
+                        distinctive,
+                    )
+                )
             ]
             if not matching:
                 continue
@@ -382,7 +392,33 @@ class RagAnswerService:
 
     @staticmethod
     def _min_matches_required(query_terms: frozenset[str]) -> int:
-        return 2 if len(query_terms) >= 3 else 1
+        count = len(query_terms)
+        if count >= 9:
+            return 4
+        if count >= 7:
+            return 3
+        if count >= 3:
+            return 2
+        return 1
+
+    @staticmethod
+    def _distinctive_terms(query_terms: frozenset[str]) -> frozenset[str]:
+        return frozenset(
+            term
+            for term in query_terms
+            if len(term) >= 3 or any(ch.isdigit() or ch == "_" for ch in term)
+        )
+
+    def _has_distinctive_match(
+        self,
+        statement: str,
+        heading_path: tuple[str, ...],
+        distinctive_terms: frozenset[str],
+    ) -> bool:
+        if not distinctive_terms:
+            return True
+        evidence_terms = self._terms(statement) | self._terms(" ".join(heading_path))
+        return bool(distinctive_terms & evidence_terms)
 
     def _candidate_statements(self, text: str) -> list[str]:
         statements: list[str] = []
