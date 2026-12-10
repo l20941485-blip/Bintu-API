@@ -5,7 +5,7 @@ const workspaceHtmlUrl = new URL(
 
 export function WorkspacePage() {
   return (
-    <div className="h-[calc(100vh-3.5rem)] w-full bg-slate-50 overflow-hidden">
+    <div className="fixed inset-0 z-40 w-screen h-screen bg-white overflow-hidden print:static print:w-auto print:h-auto">
       <iframe
         src={workspaceHtmlUrl}
         title="Bintu RAG & Web Research Workspace"
