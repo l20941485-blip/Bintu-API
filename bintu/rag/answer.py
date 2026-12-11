@@ -246,7 +246,7 @@ class RagAnswerService:
             for statement_index, statement in enumerate(
                 self._candidate_statements(chunk.text)
             ):
-                normalized = statement.casefold()
+                normalized = self._normalize_statement(statement)
                 statement_key = (chunk.chunk_id, normalized)
                 if statement_key in seen_statements:
                     continue
@@ -300,7 +300,7 @@ class RagAnswerService:
 
             chunk = chunks[chunk_index]
             statement = statements[statement_index]
-            normalized = statement.casefold()
+            normalized = self._normalize_statement(statement)
             if normalized in selected_statements:
                 return False
 
@@ -353,7 +353,7 @@ class RagAnswerService:
         for chunk_index, statement_index in primary_positions:
             statements = statements_by_chunk[chunk_index]
 
-            if statement_index == 0 or not self._is_low_information(
+            if statement_index == 0 or not self._is_procedural_lead_in(
                 statements[statement_index - 1]
             ):
                 continue
@@ -372,23 +372,30 @@ class RagAnswerService:
         return [selected[index] for index in ordered_indexes]
 
     @staticmethod
-    def _is_low_information(statement: str) -> bool:
-        normalized = statement.strip().casefold()
+    @staticmethod
+    def _normalize_statement(statement: str) -> str:
+        return re.sub(r"\s+", " ", statement).strip().casefold()
 
-        if len(normalized) < 10:
-            return True
-
+    @classmethod
+    def _is_procedural_lead_in(cls, statement: str) -> bool:
+        normalized = cls._normalize_statement(statement)
         lead_in_patterns = (
             r"^the .+ (works|is) as follows\.?$",
             r"^as follows\.?$",
             r"^for example:?$",
-            r"^look at the following example",
+            r"^look at the following example[:.]?$",
         )
-
         return any(
             re.fullmatch(pattern, normalized)
             for pattern in lead_in_patterns
         )
+
+    @classmethod
+    def _is_low_information(cls, statement: str) -> bool:
+        normalized = cls._normalize_statement(statement)
+        if len(normalized) < 10:
+            return True
+        return cls._is_procedural_lead_in(statement)
 
     @staticmethod
     def _min_matches_required(query_terms: frozenset[str]) -> int:
