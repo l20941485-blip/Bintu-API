@@ -89,6 +89,44 @@ const STORAGE_KEYS = {
   activeThreadId: 'bintu_rag_active_thread_v1',
 };
 
+const LOOPBACK_HOST_RE = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i;
+
+function resolveDefaultApiBase(): string {
+  const envBase = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
+  if (envBase) {
+    return envBase;
+  }
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const origin = window.location.origin.replace(/\/+$/, '');
+    if (!LOOPBACK_HOST_RE.test(origin)) {
+      return origin;
+    }
+  }
+  return 'http://127.0.0.1:8000';
+}
+
+function resolveInitialApiBase(): string {
+  const fallback = resolveDefaultApiBase();
+  try {
+    const stored = localStorage.getItem(STORAGE_KEYS.apiBase)?.trim().replace(/\/+$/, '');
+    if (!stored) {
+      return fallback;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      window.location?.origin &&
+      !LOOPBACK_HOST_RE.test(window.location.origin) &&
+      LOOPBACK_HOST_RE.test(stored)
+    ) {
+      localStorage.removeItem(STORAGE_KEYS.apiBase);
+      return fallback;
+    }
+    return stored;
+  } catch {
+    return fallback;
+  }
+}
+
 const SUPPORTED_EXTENSIONS = new Set([
   'pdf',
   'doc',
@@ -483,13 +521,7 @@ export function WorkspacePage() {
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [activeDrawer, setActiveDrawer] = useState<DrawerKind>(null);
 
-  const [apiBase, setApiBase] = useState<string>(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.apiBase) || 'http://127.0.0.1:8000';
-    } catch {
-      return 'http://127.0.0.1:8000';
-    }
-  });
+  const [apiBase, setApiBase] = useState<string>(() => resolveInitialApiBase());
   const [token, setToken] = useState<string>(() => {
     try {
       return localStorage.getItem(STORAGE_KEYS.token) || '';
@@ -611,7 +643,7 @@ export function WorkspacePage() {
 
   const runDiagnosticsProbe = useCallback(
     async (overrideBase?: string) => {
-      const cleanBase = (overrideBase ?? apiBase).trim().replace(/\/+$/, '') || 'http://127.0.0.1:8000';
+      const cleanBase = (overrideBase ?? apiBase).trim().replace(/\/+$/, '') || resolveDefaultApiBase();
       setApiBase(cleanBase);
       try {
         localStorage.setItem(STORAGE_KEYS.apiBase, cleanBase);
@@ -1599,7 +1631,7 @@ export function WorkspacePage() {
                   value={apiBase}
                   onChange={(e) => setApiBase(e.target.value)}
                   onBlur={() => {
-                    const clean = apiBase.trim() || 'http://127.0.0.1:8000';
+                    const clean = apiBase.trim().replace(/\/+$/, '') || resolveDefaultApiBase();
                     setApiBase(clean);
                     try {
                       localStorage.setItem(STORAGE_KEYS.apiBase, clean);
