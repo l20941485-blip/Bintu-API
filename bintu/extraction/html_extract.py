@@ -73,36 +73,64 @@ BLOCK_TAGS = {
 }
 
 
+def _format_footnote_line(
+    index: int,
+    destination: str,
+    footnote_url_policy: str,
+    max_footnote_url_length: int,
+) -> str:
+    """Format a numbered markdown footnote entry with truncation policy support."""
+    display_label = _footnote_display_label(
+        destination,
+        max_footnote_url_length,
+    )
+    escaped_label = (
+        display_label.replace("\\", "\\\\")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+    )
+    if footnote_url_policy == "truncated" and len(destination) > max_footnote_url_length:
+        return f"{index}. {escaped_label} [URL truncated]"
+    return f"{index}. [{escaped_label}](<{destination}>)"
+
+
 def _unwrap_inline_with_space(node) -> None:
-    """Unwrap an inline node while preserving word boundaries."""
-    parent = node.parent
-    if parent is None:
+    """Unwrap an inline node while preserving word boundaries around the node."""
+    if node.parent is None:
         return
 
     previous = node.previous_sibling
     next_sibling = node.next_sibling
 
-    needs_leading_space = (
-        previous is not None
-        and isinstance(previous, NavigableString)
-        and previous.string
-        and not previous.string[-1:].isspace()
+    prev_tail = (
+        previous.string[-1:]
+        if isinstance(previous, NavigableString) and previous.string
+        else ""
+    )
+    next_head = (
+        next_sibling.string[:1]
+        if isinstance(next_sibling, NavigableString) and next_sibling.string
+        else ""
     )
 
-    needs_trailing_space = (
-        next_sibling is not None
-        and isinstance(next_sibling, NavigableString)
-        and next_sibling.string
-        and not next_sibling.string[:1].isspace()
+    needs_leading_space = bool(
+        prev_tail
+        and not prev_tail.isspace()
+        and prev_tail not in "([{\'"
     )
+    needs_trailing_space = bool(
+        next_head
+        and not next_head.isspace()
+        and next_head not in ".,;:!?)]}\'"
+    )
+
+    if needs_leading_space:
+        node.insert_before(NavigableString(" "))
+    if needs_trailing_space:
+        node.insert_after(NavigableString(" "))
 
     node.unwrap()
 
-    if needs_leading_space:
-        parent.insert(0, NavigableString(" "))
-
-    if needs_trailing_space:
-        parent.append(NavigableString(" "))
 
 
 def extract_text(
@@ -445,26 +473,6 @@ def extract_main_content(
         footnote_map: dict[str, int] = {}
         footnote_lines: list[str] = []
 
-        def _collect_footnote(match: re.Match[str]) -> str:
-            label_text = match.group(1).strip()
-            destination = match.group(2).strip()
-            if not destination:
-                return label_text
-            if destination not in footnote_map:
-                idx = len(footnote_map) + 1
-                footnote_map[destination] = idx
-                display_label = _footnote_display_label(
-                    destination,
-                    max_footnote_url_length,
-                )
-                escaped_label = display_label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-                if footnote_url_policy == "truncated" and len(destination) > max_footnote_url_length:
-                    footnote_lines.append(f"{idx}. {escaped_label} [URL truncated]")
-                else:
-                    footnote_lines.append(f"{idx}. [{escaped_label}](<{destination}>)")
-            ref_num = footnote_map[destination]
-            return f"{label_text} [{ref_num}]"
-
         # Replace markdown links [label](url) without raw character-class brackets
         parts = cleaned.split("[")
         if len(parts) > 1:
@@ -480,17 +488,14 @@ def extract_main_content(
                             if dest_clean not in footnote_map:
                                 idx = len(footnote_map) + 1
                                 footnote_map[dest_clean] = idx
-                                display_label = _footnote_display_label(
-                                    dest_clean,
-                                    max_footnote_url_length,
+                                footnote_lines.append(
+                                    _format_footnote_line(
+                                        idx,
+                                        dest_clean,
+                                        footnote_url_policy,
+                                        max_footnote_url_length,
+                                    )
                                 )
-                                escaped_label = (
-                                    display_label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-                                )
-                                if footnote_url_policy == "truncated" and len(dest_clean) > max_footnote_url_length:
-                                    footnote_lines.append(f"{idx}. {escaped_label} [URL truncated]")
-                                else:
-                                    footnote_lines.append(f"{idx}. [{escaped_label}](<{dest_clean}>)")
                             ref_num = footnote_map[dest_clean]
                             rebuilt.append(f"{lbl_clean} [{ref_num}]{after}")
                             continue
@@ -830,15 +835,14 @@ def extract_text_result(
     if links == "footnotes" and footnotes:
         footnote_lines = []
         for index, destination in enumerate(footnotes, start=1):
-            display_label = _footnote_display_label(
-                destination,
-                max_footnote_url_length,
+            footnote_lines.append(
+                _format_footnote_line(
+                    index,
+                    destination,
+                    footnote_url_policy,
+                    max_footnote_url_length,
+                )
             )
-            escaped_label = display_label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-            if footnote_url_policy == "truncated" and len(destination) > max_footnote_url_length:
-                footnote_lines.append(f"{index}. {escaped_label} [URL truncated]")
-            else:
-                footnote_lines.append(f"{index}. [{escaped_label}](<{destination}>)")
         footnote_block = "\n\n## Links\n" + "\n".join(footnote_lines)
 
     text = "\n".join(lines)

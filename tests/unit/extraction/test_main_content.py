@@ -4,7 +4,11 @@ from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 
-from bintu.extraction.html_extract import _pick_content_root, extract_main_content
+from bintu.extraction.html_extract import (
+    _pick_content_root,
+    _unwrap_inline_with_space,
+    extract_main_content,
+)
 
 
 def test_main_content_extraction_returns_markdown() -> None:
@@ -153,3 +157,16 @@ def test_pick_content_root_skips_empty_candidate() -> None:
     selected = _pick_content_root(soup)
 
     assert selected is soup
+
+
+def test_unwrap_inline_with_space_preserves_punctuation_and_local_siblings() -> None:
+    soup = BeautifulSoup(
+        "<p>Prefix (<a href=\"#sec\">anchor</a>), trailing text.</p>",
+        "html.parser",
+    )
+    anchor = soup.find("a")
+    assert anchor is not None
+
+    _unwrap_inline_with_space(anchor)
+
+    assert soup.get_text() == "Prefix (anchor), trailing text."
