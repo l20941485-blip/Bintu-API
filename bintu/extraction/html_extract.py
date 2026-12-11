@@ -185,7 +185,7 @@ def _pick_content_root(soup, *, min_ratio: float = 0.3):
             continue
 
         candidate_text = len(candidate.get_text(" ", strip=True))
-        if candidate_text >= total * min_ratio:
+        if candidate_text > 0 and candidate_text >= total * min_ratio:
             return candidate
 
     return soup
