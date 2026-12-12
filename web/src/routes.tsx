@@ -1,8 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { AppShell } from './components/layout/AppShell';
-import { FloorPanel } from './components/FloorPanel';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { getStoredBearerToken, persistAuthSession } from './api/client';
 import { supabase } from './lib/supabase';
@@ -29,7 +28,13 @@ function RouteFallback() {
   );
 }
 
-function RequireAuth({ children }: { children: React.ReactNode }) {
+function RequireAuth({
+  children,
+  requireSignIn = false,
+}: {
+  children: React.ReactNode;
+  requireSignIn?: boolean;
+}) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [hasToken, setHasToken] = useState<boolean>(() => hasStoredBearerToken());
 
@@ -87,14 +92,16 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Open directly to the app shell; sign in via /login or account actions when needed.
+  if (requireSignIn && !session && !hasToken) {
+    return <Navigate to="/login" replace />;
+  }
 
   return <>{children}</>;
 }
 
 function ProtectedAppShell() {
   return (
-    <RequireAuth>
+    <RequireAuth requireSignIn>
       <AppShell />
     </RequireAuth>
   );
@@ -128,10 +135,6 @@ export const router = createBrowserRouter([
   {
     element: <ProtectedAppShell />,
     children: [
-      {
-        path: '/floor',
-        element: <FloorPanel />,
-      },
       {
         path: '/sources/:sourceId',
         element: (
