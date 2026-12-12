@@ -251,9 +251,9 @@
             "required": false,
             "schema": {
               "type": "number",
-              "maximum": 1,
-              "minimum": 0,
-              "default": 0,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "default": 0.0,
               "title": "Quality Minimum Score"
             }
           }
@@ -319,16 +319,6 @@
             },
             "description": "Unsupported Media Type"
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
           "429": {
             "content": {
               "application/json": {
@@ -358,6 +348,16 @@
               }
             },
             "description": "Gateway Timeout"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -483,16 +483,6 @@
             },
             "description": "Unsupported Media Type"
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
           "429": {
             "content": {
               "application/json": {
@@ -532,6 +522,16 @@
               }
             },
             "description": "Gateway Timeout"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -749,16 +749,6 @@
             },
             "description": "Unsupported Media Type"
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
           "429": {
             "content": {
               "application/json": {
@@ -788,6 +778,16 @@
               }
             },
             "description": "Gateway Timeout"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -1415,16 +1415,6 @@
             },
             "description": "Forbidden"
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
           "429": {
             "content": {
               "application/json": {
@@ -1444,6 +1434,16 @@
               }
             },
             "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -1545,16 +1545,6 @@
             },
             "description": "Not Found"
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
           "429": {
             "content": {
               "application/json": {
@@ -1574,6 +1564,16 @@
               }
             },
             "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       },
@@ -1673,16 +1673,6 @@
             },
             "description": "Not Found"
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
           "429": {
             "content": {
               "application/json": {
@@ -1702,6 +1692,16 @@
               }
             },
             "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -1832,6 +1832,133 @@
             "description": "Gateway Timeout"
           }
         }
+      }
+    },
+    "/api/v1/rag/documents/upload": {
+      "post": {
+        "tags": [
+          "RAG"
+        ],
+        "summary": "Upload a document into the knowledge core",
+        "description": "Accepts a PDF, DOCX, XLSX, Markdown, text or CSV file, extracts its text, creates semantic chunks, and persists an immutable revision. Scanned PDFs without a text layer are rejected until OCR is supported. Re-uploading the same file name in the same scope adds a new revision.",
+        "operationId": "upload_document_api_v1_rag_documents_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_document_api_v1_rag_documents_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RagUploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ]
       }
     },
     "/api/v1/auth/signin": {
@@ -2171,6 +2298,72 @@
         ],
         "title": "AuthCredentials"
       },
+      "Body_upload_document_api_v1_rag_documents_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "collection_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collection Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "max_tokens": {
+            "type": "integer",
+            "maximum": 50000.0,
+            "minimum": 100.0,
+            "title": "Max Tokens",
+            "default": 1000
+          },
+          "overlap_tokens": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Overlap Tokens",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_document_api_v1_rag_documents_upload_post"
+      },
       "CacheInfo": {
         "properties": {
           "hit": {
@@ -2243,29 +2436,29 @@
         "properties": {
           "score": {
             "type": "number",
-            "maximum": 1,
-            "minimum": 0,
+            "maximum": 1.0,
+            "minimum": 0.0,
             "title": "Score",
             "description": "Overall extraction quality signal from 0.0 to 1.0."
           },
           "boilerplate_ratio": {
             "type": "number",
-            "maximum": 1,
-            "minimum": 0,
+            "maximum": 1.0,
+            "minimum": 0.0,
             "title": "Boilerplate Ratio",
             "description": "Estimated share of extracted text identified as boilerplate."
           },
           "main_content_coverage": {
             "type": "number",
-            "maximum": 1,
-            "minimum": 0,
+            "maximum": 1.0,
+            "minimum": 0.0,
             "title": "Main Content Coverage",
             "description": "Estimated share of meaningful pre-cleaning content retained."
           },
           "section_completeness": {
             "type": "number",
-            "maximum": 1,
-            "minimum": 0,
+            "maximum": 1.0,
+            "minimum": 0.0,
             "title": "Section Completeness",
             "description": "Share of detected sections with a heading and nonempty content."
           }
@@ -2289,8 +2482,8 @@
           },
           "max_tokens": {
             "type": "integer",
-            "maximum": 6000,
-            "minimum": 1,
+            "maximum": 6000.0,
+            "minimum": 1.0,
             "title": "Max Tokens",
             "default": 1000
           }
@@ -2365,8 +2558,8 @@
           },
           "limit": {
             "type": "integer",
-            "maximum": 20,
-            "minimum": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
             "title": "Limit",
             "default": 5
           },
@@ -2595,15 +2788,15 @@
         "properties": {
           "max_tokens": {
             "type": "integer",
-            "maximum": 50000,
-            "minimum": 100,
+            "maximum": 50000.0,
+            "minimum": 100.0,
             "title": "Max Tokens",
             "default": 1000
           },
           "overlap_tokens": {
             "type": "integer",
-            "maximum": 1000,
-            "minimum": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
             "title": "Overlap Tokens",
             "default": 0
           },
@@ -2678,15 +2871,15 @@
           },
           "max_tokens": {
             "type": "integer",
-            "maximum": 50000,
-            "minimum": 100,
+            "maximum": 50000.0,
+            "minimum": 100.0,
             "title": "Max Tokens",
             "default": 1000
           },
           "overlap_tokens": {
             "type": "integer",
-            "maximum": 1000,
-            "minimum": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
             "title": "Overlap Tokens",
             "default": 0
           },
@@ -2860,8 +3053,8 @@
           },
           "summary_sentence_count": {
             "type": "integer",
-            "maximum": 10,
-            "minimum": 1,
+            "maximum": 10.0,
+            "minimum": 1.0,
             "title": "Summary Sentence Count",
             "default": 3
           },
@@ -2874,8 +3067,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 50000,
-                "minimum": 100
+                "maximum": 50000.0,
+                "minimum": 100.0
               },
               {
                 "type": "null"
@@ -2887,8 +3080,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 50000,
-                "minimum": 100
+                "maximum": 50000.0,
+                "minimum": 100.0
               },
               {
                 "type": "null"
@@ -2907,8 +3100,8 @@
           },
           "overlap_tokens": {
             "type": "integer",
-            "maximum": 1000,
-            "minimum": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
             "title": "Overlap Tokens",
             "default": 0
           }
@@ -3184,8 +3377,8 @@
           },
           "limit": {
             "type": "integer",
-            "maximum": 20,
-            "minimum": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
             "title": "Limit",
             "default": 5
           },
@@ -3282,8 +3475,8 @@
           },
           "limit": {
             "type": "integer",
-            "maximum": 20,
-            "minimum": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
             "title": "Limit",
             "default": 5
           }
@@ -3303,15 +3496,15 @@
           },
           "max_tokens": {
             "type": "integer",
-            "maximum": 50000,
-            "minimum": 100,
+            "maximum": 50000.0,
+            "minimum": 100.0,
             "title": "Max Tokens",
             "default": 1000
           },
           "overlap_tokens": {
             "type": "integer",
-            "maximum": 1000,
-            "minimum": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
             "title": "Overlap Tokens",
             "default": 0
           }
@@ -3323,6 +3516,85 @@
         "title": "RagDocsIngestRequest",
         "description": "Request to ingest a public documentation page into the docs collection."
       },
+      "RagUploadResponse": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/MobileRagIngestedChunk"
+            },
+            "type": "array",
+            "title": "Chunks"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "byte_count": {
+            "type": "integer",
+            "title": "Byte Count"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "sheet_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Count"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "revision_id",
+          "chunk_count",
+          "chunks",
+          "filename",
+          "format",
+          "byte_count",
+          "sha256"
+        ],
+        "title": "RagUploadResponse",
+        "description": "Result of ingesting an uploaded document."
+      },
       "ReadRequest": {
         "properties": {
           "url": {
@@ -3333,8 +3605,8 @@
           },
           "max_tokens": {
             "type": "integer",
-            "maximum": 6000,
-            "minimum": 1,
+            "maximum": 6000.0,
+            "minimum": 1.0,
             "title": "Max Tokens",
             "default": 1000
           },
