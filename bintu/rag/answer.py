@@ -74,6 +74,14 @@ class RagAnswer:
     abstention_reason: str | None = None
 
 
+_GENERIC_QUERY_WORDS = frozenset(
+    {
+        "page", "one", "say", "tell", "mention", "document", "file",
+        "paper", "section", "passage",
+    }
+)
+
+
 class RagAnswerService:
     """Produces extractive answers strictly from retrieved evidence."""
 
@@ -314,10 +322,16 @@ class RagAnswerService:
         for clause_terms in clauses:
             required_matches = self._min_matches_required(clause_terms)
             distinctive = self._distinctive_terms(clause_terms)
+            content_terms = self._content_terms(clause_terms)
+            if not content_terms:
+                continue
             matching = [
                 candidate
                 for candidate in self._score_candidates(chunks, clause_terms)
                 if -candidate[0] >= required_matches
+                and self._has_distinctive_match(
+                    candidate[4], candidate[3].heading_path, content_terms
+                )
                 and not self._is_low_information(candidate[4])
                 and (
                     len(clause_terms) < 4
@@ -415,6 +429,10 @@ class RagAnswerService:
             for term in query_terms
             if len(term) >= 3 or any(ch.isdigit() or ch == "_" for ch in term)
         )
+
+    def _content_terms(self, query_terms: frozenset[str]) -> frozenset[str]:
+        generic = frozenset(self._normalize_term(w) for w in _GENERIC_QUERY_WORDS)
+        return frozenset(query_terms - generic)
 
     def _has_distinctive_match(
         self,
