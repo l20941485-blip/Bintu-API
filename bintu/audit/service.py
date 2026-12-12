@@ -115,7 +115,7 @@ class AuditService:
             )
             event = AuditEvent.now(
                 actor_user_id=actor_id,
-                actor_type="anonymous",
+                actor_type="service",
                 action=action.strip().lower(),
                 outcome="allowed",
                 reason=reason,

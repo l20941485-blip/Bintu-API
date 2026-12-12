@@ -51,7 +51,7 @@ def test_public_answer_event_shape() -> None:
         )
     )
     event = repo.events[0]
-    assert event.actor_type == "anonymous" and event.actor_user_id == actor
+    assert event.actor_type == "service" and event.actor_user_id == actor
     assert event.action == "docs.answer" and event.reason == "answered"
     assert event.organization_id is None
     assert event.detail["chunk_ids"] == ["ch1"]
