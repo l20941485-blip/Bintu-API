@@ -5,6 +5,7 @@ import { AppShell } from './components/layout/AppShell';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { getStoredBearerToken, persistAuthSession } from './api/client';
 import { supabase } from './lib/supabase';
+import { resolveAuthGate } from './lib/authGate';
 
 const SourceDetailPage = lazy(() =>
   import('./pages/SourceDetailPage').then((m) => ({ default: m.SourceDetailPage }))
@@ -84,7 +85,9 @@ function RequireAuth({
     };
   }, []);
 
-  if (session === undefined && !hasToken) {
+  const gate = resolveAuthGate({ requireSignIn, session, hasToken });
+
+  if (gate === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-500 dark:bg-slate-950">
         Loading Bintu session…
@@ -92,7 +95,7 @@ function RequireAuth({
     );
   }
 
-  if (requireSignIn && !session && !hasToken) {
+  if (gate === 'redirect') {
     return <Navigate to="/login" replace />;
   }
 
