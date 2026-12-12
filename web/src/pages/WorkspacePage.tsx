@@ -1,6 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../lib/queryClient';
 import { supabase } from '../lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSources } from '../hooks/useSources';
+import { askSourceQuestion } from '../api/answers';
+import {
+  uploadSource,
+  ingestSource,
+  describeUploadError,
+  deleteSource as deleteSourceApi,
+  refreshSource as refreshSourceApi,
+} from '../api/sources';
+import { toThreadMessage, type ChatMessage, type CitationItem } from './workspace/answerAdapter';
+import { CitationInspector } from './workspace/CitationInspector';
+import { toSourceView, sourceMetaById } from './workspace/sourceView';
 
 type IngestTab = 'files' | 'urls' | 'raw';
 type DrawerKind = 'auth' | 'diag' | null;
@@ -23,27 +36,6 @@ interface SourceRecord {
   rawText: string;
   uploadedAt: string;
   chunks: ChunkItem[];
-}
-
-interface CitationItem {
-  ref: string;
-  sourceId: string;
-  chunkId: string;
-  docName: string;
-  format: string;
-  locator: string;
-  score: number;
-  excerpt: string;
-}
-
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  text?: string;
-  answer?: string;
-  abstained?: boolean;
-  confidence?: string;
-  citations?: CitationItem[];
 }
 
 interface ThreadRecord {
@@ -87,8 +79,8 @@ const STORAGE_KEYS = {
   apiBase: 'bintu_rag_api_base',
   token: 'bintu_rag_bearer_token',
   userEmail: 'bintu_rag_user_email',
-  threads: 'bintu_rag_threads_v1',
-  activeThreadId: 'bintu_rag_active_thread_v1',
+  threads: 'bintu_rag_threads_v2',
+  activeThreadId: 'bintu_rag_active_thread_v2',
 };
 
 const LOOPBACK_HOST_RE = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i;
@@ -156,135 +148,16 @@ async function fetchWithTimeout(
   }
 }
 
-function createSampleSources(): SourceRecord[] {
-  return [
-    {
-      id: 'src-q4-metrics',
-      name: 'Q4_Enterprise_Metrics.xlsx',
-      kind: 'file',
-      format: 'XLSX',
-      sizeBytes: 48200,
-      rawText:
-        'Q4 Enterprise ARR reached $4.82M (+18.4% QoQ), with net dollar retention at 116.5% and gross margin at 78.2% across 142 active workspace accounts. Median retrieval + synthesis p50 latency in Q4 measured 410 ms with p95 at 1,180 ms; abstention precision on out-of-corpus queries was 98.1%.',
-      uploadedAt: 'Indexed · Sample',
-      chunks: [
-        {
-          id: 'chk-q4-1',
-          locator: 'Sheet: Revenue_Summary · Rows 1–6',
-          score: 0.94,
-          text: 'Q4 Enterprise ARR reached $4.82M (+18.4% QoQ), with net dollar retention at 116.5% and gross margin at 78.2% across 142 active workspace accounts.',
-        },
-        {
-          id: 'chk-q4-2',
-          locator: 'Sheet: Latency_SLO · Rows 1–5',
-          score: 0.89,
-          text: 'Median retrieval + synthesis p50 latency in Q4 measured 410 ms with p95 at 1,180 ms; abstention precision on out-of-corpus queries was 98.1%.',
-        },
-      ],
-    },
-    {
-      id: 'src-security-policy',
-      name: 'Data_Governance_&_Retention_Policy.pdf',
-      kind: 'file',
-      format: 'PDF',
-      sizeBytes: 192400,
-      rawText:
-        'Assistant responses must cite verified source chunks for factual claims. When retrieved evidence does not contain sufficient support, the system must abstain clearly. Bearer session tokens are transmitted over HTTPS/TLS in the Authorization header and scoped strictly to authenticated workspace endpoints.',
-      uploadedAt: 'Indexed · Sample',
-      chunks: [
-        {
-          id: 'chk-sec-1',
-          locator: 'Page 2 · Section 2.1 Grounding Rule',
-          score: 0.92,
-          text: 'Assistant responses must cite verified source chunks for factual claims. When retrieved evidence does not contain sufficient support, the system must abstain clearly.',
-        },
-        {
-          id: 'chk-sec-2',
-          locator: 'Page 4 · Section 4.3 Token Handling',
-          score: 0.86,
-          text: 'Bearer session tokens are transmitted over HTTPS/TLS in the Authorization header and scoped strictly to authenticated workspace endpoints.',
-        },
-      ],
-    },
-  ];
-}
-
 function createDefaultThreads(): ThreadRecord[] {
-  return [
-    {
-      id: 'thread-1',
-      title: 'Q4 metrics & grounding policy',
-      updatedLabel: 'Today',
-      messages: [
-        {
-          id: 'msg-u1',
-          role: 'user',
-          text: 'Summarize the Q4 revenue and retention figures from the uploaded spreadsheet and policy PDF.',
-        },
-        {
-          id: 'msg-a1',
-          role: 'assistant',
-          abstained: false,
-          confidence: 'High Grounding',
-          answer:
-            'In Q4, Enterprise ARR reached $4.82M (+18.4% QoQ) with 116.5% net dollar retention and 78.2% gross margin [S1]. Grounded responses are required to cite verified chunks and abstain when supporting evidence is absent [S2].',
-          citations: [
-            {
-              ref: 'S1',
-              sourceId: 'src-q4-metrics',
-              chunkId: 'chk-q4-1',
-              docName: 'Q4_Enterprise_Metrics.xlsx',
-              format: 'XLSX',
-              locator: 'Sheet: Revenue_Summary · Rows 1–6',
-              score: 0.94,
-              excerpt:
-                'Q4 Enterprise ARR reached $4.82M (+18.4% QoQ), with net dollar retention at 116.5% and gross margin at 78.2% across 142 active workspace accounts.',
-            },
-            {
-              ref: 'S2',
-              sourceId: 'src-security-policy',
-              chunkId: 'chk-sec-1',
-              docName: 'Data_Governance_&_Retention_Policy.pdf',
-              format: 'PDF',
-              locator: 'Page 2 · Section 2.1 Grounding Rule',
-              score: 0.92,
-              excerpt:
-                'Assistant responses must cite verified source chunks for factual claims. When retrieved evidence does not contain sufficient support, the system must abstain clearly.',
-            },
-          ],
-        },
-      ],
-    },
-    {
-      id: 'thread-2',
-      title: 'Abstention check: subprocessor SLA',
-      updatedLabel: 'Yesterday',
-      messages: [
-        {
-          id: 'msg-u2',
-          role: 'user',
-          text: 'What is the exact SLA penalty for third-party subprocessor outages outside our indexed files?',
-        },
-        {
-          id: 'msg-a2',
-          role: 'assistant',
-          abstained: true,
-          confidence: 'Abstained · Insufficient Evidence',
-          answer:
-            'I do not have enough verified evidence in the currently indexed documents or spreadsheets to state a specific SLA credit or penalty for third-party subprocessor outages. Upload or ingest the relevant contract or SLA schedule to ground an answer.',
-          citations: [],
-        },
-      ],
-    },
-  ];
+  return [{ id: 'thread-1', title: 'New conversation', updatedLabel: 'Just now', messages: [] }];
 }
 
 function loadThreadsFromStorage(): ThreadRecord[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.threads);
+    const raw = window.localStorage.getItem(STORAGE_KEYS.threads);
     if (!raw) return createDefaultThreads();
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length ? parsed : createDefaultThreads();
+    const parsed = JSON.parse(raw) as ThreadRecord[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : createDefaultThreads();
   } catch {
     return createDefaultThreads();
   }
@@ -544,7 +417,9 @@ export function WorkspacePage() {
   const [manualBearer, setManualBearer] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
-  const [sources, setSources] = useState<SourceRecord[]>(() => createSampleSources());
+  const queryClient = useQueryClient();
+  const sourcesQuery = useSources();
+  const sources = useMemo(() => (sourcesQuery.data ?? []).map(toSourceView), [sourcesQuery.data]);
   const [threads, setThreads] = useState<ThreadRecord[]>(() => loadThreadsFromStorage());
   const [activeThreadId, setActiveThreadId] = useState<string>(() => {
     try {
@@ -553,8 +428,8 @@ export function WorkspacePage() {
       return 'thread-1';
     }
   });
-  const [selectedSourceId, setSelectedSourceId] = useState<string | null>('src-q4-metrics');
-  const [selectedChunkId, setSelectedChunkId] = useState<string | null>('chk-q4-1');
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
+  const [selectedCitation, setSelectedCitation] = useState<CitationItem | null>(null);
   const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
 
   const [singleUrl, setSingleUrl] = useState('');
@@ -757,19 +632,19 @@ export function WorkspacePage() {
     [sources, selectedSourceId]
   );
 
-  const activeChunk = useMemo(() => {
-    if (!activeSource) return null;
-    return (
-      activeSource.chunks.find((c) => c.id === selectedChunkId) ??
-      activeSource.chunks[0] ??
-      null
-    );
-  }, [activeSource, selectedChunkId]);
-
   const totalChunks = useMemo(
-    () => sources.reduce((acc, s) => acc + s.chunks.length, 0),
+    () => sources.reduce((acc, s) => acc + (s.chunkCount ?? 0), 0),
     [sources]
   );
+
+  const evidence = useMemo<CitationItem[]>(() => {
+    const msgs = activeThread?.messages ?? [];
+    for (let i = msgs.length - 1; i >= 0; i -= 1) {
+      const cites = msgs[i].citations;
+      if (cites && cites.length > 0) return cites;
+    }
+    return [];
+  }, [activeThread]);
 
   const activeJobsCount = useMemo(
     () => uploadQueue.filter((item) => item.progress < 100 && !item.error).length,
@@ -778,441 +653,104 @@ export function WorkspacePage() {
 
   const selectProvenance = useCallback(
     (sourceId: string, chunkId?: string | null) => {
-      const src = sources.find((s) => s.id === sourceId) ?? sources[0];
-      if (!src) return;
-      const chk = src.chunks.find((c) => c.id === chunkId) ?? src.chunks[0] ?? null;
-      setSelectedSourceId(src.id);
-      setSelectedChunkId(chk ? chk.id : null);
+      if (sources.some((s) => s.id === sourceId)) setSelectedSourceId(sourceId);
+      const cites = (activeThread?.messages ?? []).flatMap((m) => m.citations ?? []);
+      setSelectedCitation(
+        chunkId ? (cites.find((c) => c.sourceId === sourceId && c.chunkId === chunkId) ?? null) : null
+      );
       setRightCollapsed(false);
     },
-    [sources]
+    [sources, activeThread]
   );
 
-  const upsertSourceRecord = useCallback((record: SourceRecord, replaceExistingId?: string | null) => {
-    setSources((prev) => {
-      if (replaceExistingId) {
-        const idx = prev.findIndex((s) => s.id === replaceExistingId);
-        if (idx !== -1) {
-          const next = [...prev];
-          next[idx] = { ...record, id: replaceExistingId };
-          return next;
-        }
-      }
-      return [record, ...prev];
-    });
-    setSelectedSourceId(replaceExistingId || record.id);
-    setSelectedChunkId(record.chunks[0]?.id ?? null);
-  }, []);
-
   const updateQueueItem = useCallback((queueId: string, patch: Partial<UploadQueueItem>) => {
-    setUploadQueue((prev) =>
-      prev.map((item) => (item.id === queueId ? { ...item, ...patch } : item))
-    );
+    setUploadQueue((prev) => prev.map((item) => (item.id === queueId ? { ...item, ...patch } : item)));
   }, []);
 
   const ingestFiles = useCallback(
-    async (fileList: FileList | null) => {
-      const files = Array.from(fileList || []);
-      if (!files.length) return;
-
-      for (const file of files) {
-        const queueId = `up-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        const fmt = detectFormat(file.name);
+    async (files: FileList | File[] | null) => {
+      const list = files ? Array.from(files) : [];
+      for (const file of list) {
+        const queueId = `up-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         setUploadQueue((prev) => [
+          ...prev,
           {
             id: queueId,
             name: file.name,
-            format: fmt,
+            format: (file.name.split('.').pop() || 'FILE').toUpperCase(),
             sizeBytes: file.size,
-            progress: 18,
-            status: 'Parsing locally…',
+            progress: 40,
+            status: 'Uploading',
             error: false,
           },
-          ...prev,
         ]);
-
         try {
-          const chunks = await parseFileToChunks(file);
-          updateQueueItem(queueId, { progress: 60, status: 'Indexing…', error: false });
-
-          let remoteIndexed = false;
-          const baseUrl = apiBase.replace(/\/+$/, '');
-          const headers: Record<string, string> = {};
-          if (token) headers.Authorization = `Bearer ${token}`;
-
-          try {
-            const formData = new FormData();
-            formData.append('file', file);
-            const uploadRes = await fetchWithTimeout(
-              `${baseUrl}/api/v1/rag/docs/upload`,
-              { method: 'POST', headers, body: formData },
-              8000
-            );
-            if (uploadRes.ok) {
-              remoteIndexed = true;
-            } else if (uploadRes.status === 404 || uploadRes.status === 405) {
-              const ingestRes = await fetchWithTimeout(
-                `${baseUrl}/api/v1/rag/docs/ingest`,
-                {
-                  method: 'POST',
-                  headers: { ...headers, 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    filename: file.name,
-                    format: fmt,
-                    chunks: chunks.map((c, i) => ({ index: i, locator: c.locator, text: c.text })),
-                  }),
-                },
-                8000
-              );
-              if (ingestRes.ok) remoteIndexed = true;
-            }
-          } catch {
-            remoteIndexed = false;
-          }
-
-          const rawCombined = chunks.map((c) => c.text).join(' ');
-          upsertSourceRecord({
-            id: `src-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            name: file.name,
-            kind: 'file',
-            format: fmt,
-            sizeBytes: file.size,
-            rawText: rawCombined,
-            uploadedAt: remoteIndexed ? 'Indexed · API' : 'Indexed · Local',
-            chunks,
-          });
-
-          updateQueueItem(queueId, {
-            progress: 100,
-            status: remoteIndexed
-              ? `Indexed (${chunks.length} chunks · API)`
-              : `Indexed (${chunks.length} chunks)`,
-            error: false,
-          });
-          pushToast(`${file.name} indexed (${chunks.length} chunks)`, 'success');
+          await uploadSource(file);
+          updateQueueItem(queueId, { progress: 100, status: 'Indexed' });
+          pushToast(`${file.name} indexed.`, 'success');
         } catch (err) {
-          const e = err as Error;
-          updateQueueItem(queueId, {
-            progress: 100,
-            status: `Failed: ${e?.message || 'parse error'}`,
-            error: true,
-          });
-          pushToast(`Could not process ${file.name}`, 'error');
+          const message = describeUploadError(err);
+          updateQueueItem(queueId, { progress: 100, status: message, error: true });
+          pushToast(message, 'error');
         }
       }
+      await queryClient.invalidateQueries({ queryKey: ['sources'] });
     },
-    [apiBase, token, pushToast, updateQueueItem, upsertSourceRecord]
+    [pushToast, queryClient, updateQueueItem]
   );
 
   const ingestUrlList = useCallback(
-    async (urls: string[], replaceSourceId?: string | null) => {
-      const cleanUrls = (urls || []).map((u) => String(u || '').trim()).filter(Boolean);
-      if (!cleanUrls.length) return;
-
-      for (const targetUrl of cleanUrls) {
-        const queueId = `url-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        setUploadQueue((prev) => [
-          {
-            id: queueId,
-            name: targetUrl,
-            format: 'URL',
-            sizeBytes: targetUrl.length,
-            progress: 20,
-            status: 'Fetching & ingesting URL…',
-            error: false,
-          },
-          ...prev,
-        ]);
-
+    async (urls: string[]) => {
+      const list = urls.map((u) => u.trim()).filter(Boolean);
+      let ok = 0;
+      for (const url of list) {
         try {
-          let extractedText = '';
-          let apiChunks: ChunkItem[] | null = null;
-          let remoteIndexed = false;
-          const baseUrl = apiBase.replace(/\/+$/, '');
-          const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-          if (token) headers.Authorization = `Bearer ${token}`;
-
-          try {
-            const res = await fetchWithTimeout(
-              `${baseUrl}/api/v1/rag/docs/ingest`,
-              {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({ url: targetUrl, source_url: targetUrl }),
-              },
-              8000
-            );
-            if (res.ok) {
-              const data = (await res.json().catch(() => ({}))) as {
-                chunks?: Array<{ id?: string; locator?: string; score?: number; text?: string; content?: string }>;
-                text?: string;
-                content?: string;
-              };
-              remoteIndexed = true;
-              if (Array.isArray(data.chunks) && data.chunks.length) {
-                apiChunks = data.chunks.map((c, i) => ({
-                  id: c.id || `chk-url-${Date.now()}-${i}`,
-                  locator: c.locator || `URL Chunk ${i + 1}`,
-                  score: typeof c.score === 'number' ? c.score : 0.9,
-                  text: c.text || c.content || '',
-                }));
-              }
-              if (typeof data.text === 'string' || typeof data.content === 'string') {
-                extractedText = data.text || data.content || '';
-              }
-            }
-          } catch {
-            // Fallback to client fetch below
-          }
-
-          updateQueueItem(queueId, { progress: 60, status: 'Extracting content…', error: false });
-
-          if (!apiChunks && !extractedText) {
-            try {
-              const directRes = await fetchWithTimeout(targetUrl, {}, 6000);
-              if (directRes.ok) {
-                const bodyStr = await directRes.text();
-                extractedText = htmlToReadableText(bodyStr);
-              }
-            } catch {
-              extractedText = `Ingested URL reference ${targetUrl}. Direct browser fetch was restricted by cross-origin policy; queued for backend crawler/retriever.`;
-            }
-          }
-
-          const chunks =
-            apiChunks && apiChunks.length
-              ? apiChunks
-              : chunkTextSegments(extractedText, targetUrl, 'URL', 'Section');
-
-          const parsedTitle = (() => {
-            try {
-              const u = new URL(targetUrl);
-              return `${u.hostname}${u.pathname === '/' ? '' : u.pathname}`;
-            } catch {
-              return targetUrl;
-            }
-          })();
-
-          upsertSourceRecord(
-            {
-              id: `src-url-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-              name: parsedTitle,
-              url: targetUrl,
-              kind: 'url',
-              format: 'URL',
-              sizeBytes: extractedText.length || targetUrl.length,
-              rawText: extractedText,
-              uploadedAt: remoteIndexed ? 'Ingested · API' : 'Ingested · Local',
-              chunks,
-            },
-            replaceSourceId
-          );
-
-          updateQueueItem(queueId, {
-            progress: 100,
-            status: remoteIndexed
-              ? `Ingested (${chunks.length} chunks · API)`
-              : `Ingested (${chunks.length} chunks)`,
-            error: false,
-          });
-          pushToast(`Ingested ${parsedTitle} (${chunks.length} chunks)`, 'success');
+          await ingestSource(url);
+          ok += 1;
         } catch (err) {
-          const e = err as Error;
-          updateQueueItem(queueId, {
-            progress: 100,
-            status: `Failed: ${e?.message || 'ingest error'}`,
-            error: true,
-          });
-          pushToast(`URL ingestion failed: ${targetUrl}`, 'error');
+          pushToast(`${url}: ${err instanceof Error ? err.message : 'Ingest failed.'}`, 'error');
         }
       }
+      if (ok > 0) {
+        pushToast(`${ok} URL${ok === 1 ? '' : 's'} ingested.`, 'success');
+        await queryClient.invalidateQueries({ queryKey: ['sources'] });
+      }
     },
-    [apiBase, token, pushToast, updateQueueItem, upsertSourceRecord]
+    [pushToast, queryClient]
   );
 
   const ingestRawText = useCallback(
-    async (title: string, content: string, replaceSourceId?: string | null) => {
-      const trimmed = String(content || '').trim();
-      if (!trimmed) {
-        pushToast('Enter text or markdown before ingesting', 'warn');
-        return;
-      }
-      const cleanTitle =
-        (title || '').trim() || `Raw_Snippet_${new Date().toLocaleTimeString()}.md`;
-      const queueId = `raw-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-
-      setUploadQueue((prev) => [
-        {
-          id: queueId,
-          name: cleanTitle,
-          format: 'TEXT/MD',
-          sizeBytes: trimmed.length,
-          progress: 35,
-          status: 'Chunking text…',
-          error: false,
-        },
-        ...prev,
-      ]);
-
-      const chunks = chunkTextSegments(trimmed, cleanTitle, 'MD', 'Block');
-      let remoteIndexed = false;
-      const baseUrl = apiBase.replace(/\/+$/, '');
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers.Authorization = `Bearer ${token}`;
-
-      try {
-        const res = await fetchWithTimeout(
-          `${baseUrl}/api/v1/rag/docs/ingest`,
-          {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              title: cleanTitle,
-              format: 'markdown',
-              text: trimmed,
-              chunks: chunks.map((c, i) => ({ index: i, locator: c.locator, text: c.text })),
-            }),
-          },
-          8000
-        );
-        if (res.ok) remoteIndexed = true;
-      } catch {
-        remoteIndexed = false;
-      }
-
-      upsertSourceRecord(
-        {
-          id: `src-raw-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-          name: cleanTitle,
-          kind: 'raw',
-          format: 'MD',
-          sizeBytes: trimmed.length,
-          rawText: trimmed,
-          uploadedAt: remoteIndexed ? 'Ingested · API' : 'Ingested · Local',
-          chunks,
-        },
-        replaceSourceId
-      );
-
-      updateQueueItem(queueId, {
-        progress: 100,
-        status: remoteIndexed
-          ? `Ingested (${chunks.length} chunks · API)`
-          : `Ingested (${chunks.length} chunks)`,
-        error: false,
-      });
-      pushToast(`Ingested "${cleanTitle}" (${chunks.length} chunks)`, 'success');
+    async (_title: string, _text: string) => {
+      pushToast('Pasted text is not supported by the backend yet. Upload a file or add a URL.', 'warn');
     },
-    [apiBase, token, pushToast, updateQueueItem, upsertSourceRecord]
+    [pushToast]
   );
 
   const refreshSource = async (sourceId: string) => {
-    const src = sources.find((s) => s.id === sourceId);
-    if (!src) return;
-    if (src.kind === 'url' && src.url) {
-      await ingestUrlList([src.url], src.id);
-    } else if (src.kind === 'raw' && src.rawText) {
-      await ingestRawText(src.name, src.rawText, src.id);
-    } else {
-      const refreshedChunks = chunkTextSegments(
-        src.rawText || src.chunks.map((c) => c.text).join(' '),
-        src.name,
-        src.format,
-        'Segment'
-      );
-      upsertSourceRecord({ ...src, chunks: refreshedChunks, uploadedAt: 'Re-indexed · Local' }, src.id);
-      pushToast(`Re-indexed ${src.name} (${refreshedChunks.length} chunks)`, 'success');
+    try {
+      await refreshSourceApi(sourceId);
+      pushToast('Source re-ingested.', 'success');
+      await queryClient.invalidateQueries({ queryKey: ['sources'] });
+      await queryClient.invalidateQueries({ queryKey: ['chunks', sourceId] });
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Re-ingest failed.', 'error');
     }
   };
 
-  const deleteSource = (sourceId: string) => {
-    const removed = sources.find((s) => s.id === sourceId);
-    const remaining = sources.filter((s) => s.id !== sourceId);
-    setSources(remaining);
-    if (selectedSourceId === sourceId) {
-      const next = remaining[0] || null;
-      setSelectedSourceId(next ? next.id : null);
-      setSelectedChunkId(next?.chunks[0]?.id ?? null);
-    }
-    if (removed) {
-      pushToast(`Removed source "${removed.name}"`, 'info');
+  const deleteSource = async (sourceId: string) => {
+    if (!window.confirm('Delete this source and its indexed data?')) return;
+    try {
+      await deleteSourceApi(sourceId);
+      if (selectedSourceId === sourceId) {
+        setSelectedSourceId(null);
+        setSelectedCitation(null);
+      }
+      pushToast('Source deleted.', 'success');
+      await queryClient.invalidateQueries({ queryKey: ['sources'] });
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
     }
   };
-
-  const buildLocalGroundedResponse = useCallback(
-    (query: string): Omit<ChatMessage, 'id' | 'role'> => {
-      const qLower = query.toLowerCase();
-      const keywords = qLower
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .split(/\s+/)
-        .filter((w) => w.length > 3);
-
-      const scored: Array<{ hits: number; score: number; source: SourceRecord; chunk: ChunkItem }> = [];
-      for (const src of sources) {
-        for (const chk of src.chunks) {
-          const textLower = chk.text.toLowerCase();
-          let hits = 0;
-          for (const kw of keywords) {
-            if (textLower.includes(kw)) hits += 1;
-          }
-          if (hits > 0) {
-            scored.push({
-              hits,
-              score: Math.min(0.98, Number((0.68 + hits * 0.08).toFixed(2))),
-              source: src,
-              chunk: chk,
-            });
-          }
-        }
-      }
-
-      scored.sort((a, b) => b.hits - a.hits || b.score - a.score);
-      const top = scored.slice(0, 3);
-
-      const asksOutOfCorpus =
-        qLower.includes('outside our indexed') ||
-        qLower.includes('subprocessor') ||
-        qLower.includes('unindexed') ||
-        qLower.includes('not in the') ||
-        top.length === 0;
-
-      if (asksOutOfCorpus && top.length === 0) {
-        return {
-          abstained: true,
-          confidence: 'Abstained · No Grounding Match',
-          answer: `I abstained from answering "${query}" because no retrieved chunks in your currently ingested files, URLs, or notes provide verified evidence for this claim.`,
-          citations: [],
-        };
-      }
-
-      const chosen = top.length
-        ? top
-        : sources[0] && sources[0].chunks[0]
-          ? [{ hits: 1, score: 0.85, source: sources[0], chunk: sources[0].chunks[0] }]
-          : [];
-
-      const citations: CitationItem[] = chosen.map((item, idx) => ({
-        ref: `S${idx + 1}`,
-        sourceId: item.source.id,
-        chunkId: item.chunk.id,
-        docName: item.source.name,
-        format: item.source.format,
-        locator: item.chunk.locator,
-        score: item.score,
-        excerpt: item.chunk.text,
-      }));
-
-      const synthesized = citations.map((c) => `${c.excerpt} [${c.ref}]`).join(' ');
-
-      return {
-        abstained: false,
-        confidence: 'Grounded · Verified Chunks',
-        answer: synthesized || 'No indexed chunks available yet.',
-        citations,
-      };
-    },
-    [sources]
-  );
 
   const handleAskPrompt = useCallback(
     async (promptText: string) => {
@@ -1221,104 +759,66 @@ export function WorkspacePage() {
 
       setSendingPrompt(true);
       const targetThreadId = activeThread.id;
+      const sourceId = activeSource?.id ?? null;
+      const stamp = Date.now();
 
       setThreads((prev) =>
         prev.map((t) => {
           if (t.id !== targetThreadId) return t;
           const nextTitle =
-            t.messages.length === 0
-              ? trimmed.slice(0, 42) + (trimmed.length > 42 ? '…' : '')
-              : t.title;
+            t.messages.length === 0 ? trimmed.slice(0, 42) + (trimmed.length > 42 ? '…' : '') : t.title;
           return {
             ...t,
             title: nextTitle,
             updatedLabel: 'Just now',
-            messages: [
-              ...t.messages,
-              { id: `msg-u-${Date.now()}`, role: 'user', text: trimmed },
-            ],
+            messages: [...t.messages, { id: `msg-u-${stamp}`, role: 'user', text: trimmed }],
           };
         })
       );
 
-      let assistantPayload: Omit<ChatMessage, 'id' | 'role'> | null = null;
-      const baseUrl = apiBase.replace(/\/+$/, '');
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers.Authorization = `Bearer ${token}`;
-
-      try {
-        const res = await fetchWithTimeout(
-          `${baseUrl}/api/v1/rag/query`,
-          {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ query: trimmed }),
-          },
-          10000
+      const meta = sourceMetaById(sources);
+      const base = { id: `msg-a-${stamp}`, role: 'assistant' as const, timestamp: new Date().toISOString() };
+      let assistant: ChatMessage;
+      if (!sourceId) {
+        assistant = toThreadMessage(
+          { ...base, content: 'Select a source before asking a question.', isError: true },
+          meta
         );
-        if (res.ok) {
-          const data = (await res.json()) as {
-            abstained?: boolean;
-            answer?: string;
-            citations?: Array<{
-              ref?: string;
-              source_id?: string;
-              doc_name?: string;
-              format?: string;
-              locator?: string;
-              score?: number;
-              excerpt?: string;
-            }>;
-          };
-          const rawCitations = Array.isArray(data.citations) ? data.citations : [];
-          const mappedCitations: CitationItem[] = rawCitations.map((c, idx) => {
-            const matchedSource =
-              sources.find((s) => s.name === c.doc_name || s.id === c.source_id) || sources[0];
-            const matchedChunk = matchedSource?.chunks[idx] || matchedSource?.chunks[0];
-            return {
-              ref: c.ref || `S${idx + 1}`,
-              sourceId: matchedSource?.id || 'api-src',
-              chunkId: matchedChunk?.id || `api-chk-${idx}`,
-              docName: c.doc_name || matchedSource?.name || 'Indexed Source',
-              format: c.format || matchedSource?.format || 'DOC',
-              locator: c.locator || matchedChunk?.locator || 'Retrieved Chunk',
-              score: typeof c.score === 'number' ? c.score : 0.9,
-              excerpt: c.excerpt || matchedChunk?.text || '',
-            };
-          });
-          assistantPayload = {
-            abstained: Boolean(data.abstained),
-            confidence: data.abstained ? 'Abstained · API' : 'Grounded · API',
-            answer: data.answer || 'No answer returned.',
-            citations: mappedCitations,
-          };
+      } else {
+        try {
+          const result = await askSourceQuestion(sourceId, trimmed);
+          assistant = toThreadMessage(
+            {
+              ...base,
+              content:
+                result.answer ||
+                result.abstentionReason ||
+                'Insufficient evidence in this source to answer reliably.',
+              citations: result.citations,
+              confidence: result.confidence,
+              insufficientEvidence: result.insufficientEvidence,
+              abstentionReason: result.abstentionReason,
+            },
+            meta
+          );
+        } catch (err) {
+          assistant = toThreadMessage(
+            {
+              ...base,
+              content: err instanceof Error && err.message ? err.message : 'The request failed. Please try again.',
+              isError: true,
+            },
+            meta
+          );
         }
-      } catch {
-        // Fallback to local chunk retrieval below
-      }
-
-      if (!assistantPayload) {
-        assistantPayload = buildLocalGroundedResponse(trimmed);
       }
 
       setThreads((prev) =>
-        prev.map((t) =>
-          t.id === targetThreadId
-            ? {
-                ...t,
-                messages: [
-                  ...t.messages,
-                  { id: `msg-a-${Date.now()}`, role: 'assistant', ...assistantPayload },
-                ],
-              }
-            : t
-        )
+        prev.map((t) => (t.id === targetThreadId ? { ...t, messages: [...t.messages, assistant] } : t))
       );
 
-      if (assistantPayload.citations && assistantPayload.citations.length > 0) {
-        const first = assistantPayload.citations[0];
-        selectProvenance(first.sourceId, first.chunkId);
-      }
+      const first = assistant.citations?.[0];
+      if (first) selectProvenance(first.sourceId, first.chunkId);
 
       setSendingPrompt(false);
       window.requestAnimationFrame(() => {
@@ -1327,7 +827,7 @@ export function WorkspacePage() {
         }
       });
     },
-    [activeThread, apiBase, buildLocalGroundedResponse, selectProvenance, sendingPrompt, sources, token]
+    [activeThread, activeSource, selectProvenance, sendingPrompt, sources]
   );
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -2202,7 +1702,7 @@ export function WorkspacePage() {
                         );
                       }
 
-                      const abstained = Boolean(msg.abstained);
+                      const abstained = Boolean(msg.abstained || msg.isError);
                       const citations = msg.citations || [];
                       return (
                         <article
@@ -2403,63 +1903,11 @@ export function WorkspacePage() {
               </div>
 
               <div id="inspectorBody" className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
-                <div
-                  id="activeChunkPanel"
-                  className="print-avoid-break rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-4 space-y-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[#1A73E8]">
-                      Active Citation &amp; Metadata
-                    </span>
-                    <span
-                      id="activeChunkScore"
-                      className="font-mono text-xs px-2 py-0.5 rounded-full bg-[#1A73E8]/10 text-[#1A73E8]"
-                    >
-                      {activeChunk && typeof activeChunk.score === 'number'
-                        ? `score ${activeChunk.score.toFixed(2)}`
-                        : '—'}
-                    </span>
-                  </div>
-
-                  <div
-                    id="activeChunkMeta"
-                    className="grid grid-cols-2 gap-2.5 text-sm leading-relaxed bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-xl p-3"
-                  >
-                    <div>
-                      <span className="text-[#64748B] dark:text-[#94A3B8] block">Source</span>
-                      <span id="metaDocName" className="font-medium truncate block">
-                        {activeSource ? activeSource.name : 'None'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[#64748B] dark:text-[#94A3B8] block">Format</span>
-                      <span id="metaDocFormat" className="font-mono font-medium block">
-                        {activeSource ? activeSource.format : '—'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[#64748B] dark:text-[#94A3B8] block">Locator</span>
-                      <span id="metaChunkLocator" className="font-mono font-medium truncate block">
-                        {activeChunk ? activeChunk.locator : '—'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[#64748B] dark:text-[#94A3B8] block">Chunk ID</span>
-                      <span id="metaChunkId" className="font-mono font-medium truncate block">
-                        {activeChunk ? activeChunk.id : '—'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div
-                    id="activeChunkExcerpt"
-                    className="text-sm leading-relaxed text-[#1E293B] dark:text-[#E2E8F0] bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-xl p-3"
-                  >
-                    {activeChunk
-                      ? activeChunk.text
-                      : 'Click any citation badge ([S1]) in an answer card or choose a chunk below to inspect exact provenance.'}
-                  </div>
-                </div>
+              <CitationInspector
+                evidence={evidence}
+                selected={selectedCitation}
+                onSelect={(c) => selectProvenance(c.sourceId, c.chunkId)}
+              />
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -2480,7 +1928,7 @@ export function WorkspacePage() {
                           <div
                             key={src.id}
                             data-src-id={src.id}
-                            onClick={() => selectProvenance(src.id, src.chunks[0]?.id ?? null)}
+                            onClick={() => selectProvenance(src.id, null)}
                             className={`inspector-src-card p-3 rounded-2xl border transition-colors cursor-pointer ${
                               isSelected
                                 ? 'border-[#1A73E8] bg-[#1A73E8]/5 dark:bg-[#1A73E8]/15'
@@ -2495,9 +1943,9 @@ export function WorkspacePage() {
                             </div>
                             <div className="flex items-center justify-between text-sm text-[#64748B] dark:text-[#94A3B8] mt-1">
                               <span>
-                                {src.chunks.length} chunks · {formatBytes(src.sizeBytes || 0)}
+                                {src.chunkCount === null ? 'Chunks —' : src.chunkCount + ' chunks'} · {src.status}
                               </span>
-                              <span>{src.uploadedAt || ''}</span>
+                              <span>{src.addedDate}</span>
                             </div>
                             <div className="no-print flex items-center justify-end gap-2 mt-2 pt-1.5 border-t border-[#E2E8F0]/70 dark:border-[#272C36]">
                               <button
@@ -2530,43 +1978,6 @@ export function WorkspacePage() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold tracking-wide text-[#334155] dark:text-[#CBD5E1]">
-                      Chunks
-                    </h3>
-                    <span id="chunkCountLabel" className="font-mono text-sm text-[#64748B] dark:text-[#94A3B8]">
-                      {activeSource?.chunks.length ?? 0} chunks
-                    </span>
-                  </div>
-                  <div id="chunkListContainer" className="space-y-2">
-                    {(activeSource?.chunks || []).map((chk, i) => {
-                      const highlighted = activeChunk?.id === chk.id;
-                      return (
-                        <div
-                          key={chk.id}
-                          data-chk-id={chk.id}
-                          onClick={() => activeSource && selectProvenance(activeSource.id, chk.id)}
-                          className={`inspector-chk-card print-avoid-break p-3.5 rounded-2xl border text-sm leading-relaxed cursor-pointer transition-all ${
-                            highlighted
-                              ? 'chunk-active-highlight border-[#1A73E8]'
-                              : 'border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] hover:border-[#94A3B8]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="font-mono text-sm font-semibold text-[#1A73E8]">
-                              #{i + 1} · {chk.locator}
-                            </span>
-                            <span className="font-mono text-sm text-[#64748B] dark:text-[#94A3B8]">
-                              {typeof chk.score === 'number' ? chk.score.toFixed(2) : ''}
-                            </span>
-                          </div>
-                          <p className="leading-relaxed text-[#1E293B] dark:text-[#E2E8F0]">{chk.text}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
               </div>
             </aside>
           )}

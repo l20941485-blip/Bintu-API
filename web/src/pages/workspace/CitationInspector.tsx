@@ -20,7 +20,7 @@ const ORIGIN_LABEL: Record<CitationItem['origin'], string> = {
 
 export function CitationInspector({ evidence, selected, onSelect }: Props) {
   return (
-    <div id="inspectorBody" className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+    <>
       <div
         id="activeChunkPanel"
         className="print-avoid-break rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-4 space-y-2.5"
@@ -93,6 +93,6 @@ export function CitationInspector({ evidence, selected, onSelect }: Props) {
           ))}
         </div>
       </div>
-    </div>
+    </>
   );
 }
