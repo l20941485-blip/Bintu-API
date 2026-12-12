@@ -9,8 +9,8 @@ export interface CitationItem {
   format: string;
   locator: string;
   excerpt: string;
-  verification: Citation['verificationStatus'];
-  origin: Citation['citationOrigin'];
+  verification: NonNullable<Citation['verificationStatus']>;
+  origin: NonNullable<Citation['citationOrigin']>;
 }
 
 export interface ChatMessage {
@@ -56,8 +56,8 @@ export function toThreadMessage(
       format: meta?.format ?? '',
       locator: c.headingPath || 'Document',
       excerpt: c.excerpt,
-      verification: c.verificationStatus,
-      origin: c.citationOrigin,
+      verification: c.verificationStatus ?? 'unverified',
+      origin: c.citationOrigin ?? 'chunk_evidence',
     };
   });
   if (message.insufficientEvidence) {
