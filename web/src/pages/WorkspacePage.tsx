@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { queryClient } from '../lib/queryClient';
+import { supabase } from '../lib/supabase';
 
 type IngestTab = 'files' | 'urls' | 'raw';
 type DrawerKind = 'auth' | 'diag' | null;
@@ -1370,6 +1372,7 @@ export function WorkspacePage() {
       localStorage.setItem(STORAGE_KEYS.userEmail, resolvedEmail);
 
       if (accessToken) {
+        queryClient.clear();
         setToken(accessToken);
         localStorage.setItem(STORAGE_KEYS.token, accessToken);
         pushToast(
@@ -1412,11 +1415,14 @@ export function WorkspacePage() {
     setUserEmail('');
     localStorage.removeItem(STORAGE_KEYS.token);
     localStorage.removeItem(STORAGE_KEYS.userEmail);
+    await supabase.auth.signOut().catch(() => {});
+    queryClient.clear();
     pushToast('Signed out', 'info');
   };
 
   const handleApplyBearer = () => {
     const cleaned = manualBearer.trim().replace(/^Bearer\s+/i, '');
+    queryClient.clear();
     setToken(cleaned);
     if (cleaned) {
       localStorage.setItem(STORAGE_KEYS.token, cleaned);
