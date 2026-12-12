@@ -122,18 +122,14 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: (
-      <RequireAuth>
+      <RequireAuth requireSignIn>
         <WorkspacePage />
       </RequireAuth>
     ),
   },
   {
     path: '/workspace',
-    element: (
-      <RequireAuth>
-        <WorkspacePage />
-      </RequireAuth>
-    ),
+    element: <Navigate to="/" replace />,
   },
   {
     element: <ProtectedAppShell />,
