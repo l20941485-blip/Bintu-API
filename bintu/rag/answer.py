@@ -467,21 +467,38 @@ class RagAnswerService:
         return numbered or all(w[0].isupper() for w in words if w[0].isalpha())
 
     def _candidate_statements(self, text: str) -> list[str]:
-        statements: list[str] = []
+        blocks: list[str] = []
+        buffer: list[str] = []
+
+        def flush() -> None:
+            if buffer:
+                blocks.append("\n".join(buffer))
+                buffer.clear()
 
         for line in text.splitlines():
             stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
+            if (
+                not stripped
+                or stripped.startswith("#")
+                or self._is_heading_line(stripped)
+            ):
+                flush()
                 continue
-            if self._is_heading_line(stripped):
-                continue
+            if buffer and (
+                buffer[-1][-1] in ".!?:;"
+                or re.match(r"^(?:[-*\u2022]|\d+[.)])\s", stripped)
+            ):
+                flush()
+            buffer.append(stripped)
+        flush()
 
+        statements: list[str] = []
+        for block in blocks:
             statements.extend(
                 statement.strip()
-                for statement in re.split(r"(?<=[.!?])\s+|;\s+", stripped)
+                for statement in re.split(r"(?<=[.!?])\s+|;\s+", block)
                 if statement.strip()
             )
-
         return statements
 
     def _query_terms(self, query: str) -> frozenset[str]:
