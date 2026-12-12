@@ -240,6 +240,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rag/documents/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a document into the knowledge core
+         * @description Accepts a PDF, DOCX, XLSX, Markdown, text or CSV file, extracts its text, creates semantic chunks, and persists an immutable revision. Scanned PDFs without a text layer are rejected until OCR is supported. Re-uploading the same file name in the same scope adds a new revision.
+         */
+        post: operations["upload_document_api_v1_rag_documents_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/signin": {
         parameters: {
             query?: never;
@@ -409,6 +429,27 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** Body_upload_document_api_v1_rag_documents_upload_post */
+        Body_upload_document_api_v1_rag_documents_upload_post: {
+            /** File */
+            file: string;
+            /** Organization Id */
+            organization_id?: string | null;
+            /** Collection Id */
+            collection_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Max Tokens
+             * @default 1000
+             */
+            max_tokens: number;
+            /**
+             * Overlap Tokens
+             * @default 0
+             */
+            overlap_tokens: number;
         };
         /** CacheInfo */
         CacheInfo: {
@@ -912,6 +953,37 @@ export interface components {
              * @default 0
              */
             overlap_tokens: number;
+        };
+        /**
+         * RagUploadResponse
+         * @description Result of ingesting an uploaded document.
+         */
+        RagUploadResponse: {
+            /** Document Id */
+            document_id: string;
+            /** Revision Id */
+            revision_id: string;
+            /** Chunk Count */
+            chunk_count: number;
+            /** Chunks */
+            chunks: components["schemas"]["MobileRagIngestedChunk"][];
+            /** Filename */
+            filename: string;
+            /** Format */
+            format: string;
+            /** Byte Count */
+            byte_count: number;
+            /** Sha256 */
+            sha256: string;
+            /** Page Count */
+            page_count?: number | null;
+            /** Sheet Count */
+            sheet_count?: number | null;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
         };
         /** ReadRequest */
         ReadRequest: {
@@ -2372,6 +2444,111 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_document_api_v1_rag_documents_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_document_api_v1_rag_documents_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RagUploadResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

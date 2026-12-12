@@ -252,3 +252,48 @@ export async function askKnowledgeBase(
   });
   return parseWithSchema(askKnowledgeResponseSchema, raw, 'knowledge answer');
 }
+
+const backendUploadResponseSchema = backendIngestResponseSchema.extend({
+  filename: z.string(),
+  format: z.string(),
+  byte_count: z.number().int().nonnegative(),
+  sha256: z.string(),
+  page_count: z.number().int().nullable().optional(),
+  sheet_count: z.number().int().nullable().optional(),
+  truncated: z.boolean(),
+});
+
+export type UploadSourceResponse = z.infer<typeof backendUploadResponseSchema>;
+export type UploadContractCheck = Check<Schemas['RagUploadResponse'], UploadSourceResponse>;
+
+export const UPLOAD_ACCEPT = '.pdf,.docx,.xlsx,.md,.markdown,.txt,.csv';
+
+const UPLOAD_ERROR_MESSAGES: Record<number, string> = {
+  413: 'This file is too large to upload.',
+  415: 'This file type is not supported. Use PDF, DOCX, XLSX, Markdown, text or CSV.',
+  422: 'No readable text was found in this file. Scanned PDFs are not supported yet.',
+  429: 'Too many uploads. Wait a moment and try again.',
+};
+
+export function describeUploadError(error: unknown): string {
+  if (error instanceof ApiError) {
+    return UPLOAD_ERROR_MESSAGES[error.status] ?? error.message;
+  }
+  return error instanceof Error ? error.message : 'Upload failed.';
+}
+
+export async function uploadSource(
+  file: File,
+  options: { title?: string; collectionId?: string } = {}
+): Promise<UploadSourceResponse> {
+  const form = new FormData();
+  form.append('file', file);
+  if (options.title?.trim()) form.append('title', options.title.trim());
+  if (options.collectionId) form.append('collection_id', options.collectionId);
+
+  const raw = await apiRequest<unknown>('/api/v1/rag/documents/upload', {
+    method: 'POST',
+    body: form,
+  });
+  return parseWithSchema(backendUploadResponseSchema, raw, 'upload');
+}
