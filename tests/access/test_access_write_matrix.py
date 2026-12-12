@@ -92,3 +92,44 @@ async def test_personal_write_requires_collection_ownership() -> None:
 async def test_unknown_action_is_rejected() -> None:
     with pytest.raises(ValueError, match="unknown action"):
         await _write(Repo("owner"), "ingset")
+
+
+def _key(scopes: tuple[str, ...]) -> Principal:
+    return Principal(user_id=USER, identity_type="api_key", scopes=scopes)
+
+
+async def _as(principal: Principal, action: str):
+    return await AccessService(Repo("owner")).authorize(
+        principal, action=action, organization_id=ORG, collection_id=COL
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action", ["ingest", "refresh", "delete"])
+@pytest.mark.parametrize("scopes", [(), ("knowledge:read",)])
+async def test_api_key_without_write_scope_cannot_write(action, scopes) -> None:
+    decision = await _as(_key(scopes), action)
+    assert decision.allowed is False
+    assert decision.reason == "api_key_write_scope_required"
+
+
+@pytest.mark.asyncio
+async def test_api_key_with_write_scope_can_write() -> None:
+    assert (await _as(_key(("knowledge:write",)), "ingest")).allowed
+
+
+@pytest.mark.asyncio
+async def test_scopeless_api_key_can_read() -> None:
+    assert (await _as(_key(()), "read")).allowed
+
+
+@pytest.mark.asyncio
+async def test_write_scope_does_not_exceed_owner_role() -> None:
+    decision = await AccessService(Repo("viewer", "viewer")).authorize(
+        _key(("knowledge:write",)),
+        action="ingest",
+        organization_id=ORG,
+        collection_id=COL,
+    )
+    assert decision.allowed is False
+    assert decision.reason == "insufficient_organization_role"

@@ -13,6 +13,7 @@ _READ_ACTIONS = frozenset(
 _WRITE_ACTIONS = frozenset({"write", "ingest", "refresh", "delete", "update", "create"})
 _ORG_ADMIN_ROLES = frozenset({"owner", "admin"})
 _COLLECTION_WRITE_ROLES = frozenset({"admin", "member"})
+API_KEY_WRITE_SCOPE = "knowledge:write"
 
 
 def _normalize_optional_id(value: str | None) -> str | None:
@@ -82,6 +83,13 @@ class AccessService:
 
         org_id = _normalize_optional_id(organization_id)
         col_id = _normalize_optional_id(collection_id)
+
+        if (
+            normalized_action in _WRITE_ACTIONS
+            and principal.identity_type == "api_key"
+            and API_KEY_WRITE_SCOPE not in principal.scopes
+        ):
+            return _denied("api_key_write_scope_required", org_id, col_id, None)
 
         if org_id is None:
             role = "personal"
