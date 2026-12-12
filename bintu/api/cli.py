@@ -62,6 +62,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Scope to grant; repeat for several. Keys without scopes are read-only.",
     )
     issue_api_key_parser.add_argument(
+        "--organization-id",
+        default=None,
+        help="Bind the key to one organization (optional).",
+    )
+    issue_api_key_parser.add_argument(
         "--user-id",
         required=True,
         help="Supabase user UUID that will own the API key.",
@@ -104,6 +109,7 @@ def _issue_api_key(
     user_id: str,
     name: str,
     scopes: tuple[str, ...] = (),
+    organization_id: str | None = None,
 ) -> int:
     settings = Settings.from_env()
 
@@ -125,12 +131,14 @@ def _issue_api_key(
             user_id=user_id,
             name=name,
             scopes=scopes,
+            organization_id=organization_id,
         )
     )
 
     print("Bintu API key created.")
     print(f"api_key_id: {issued.api_key_id}")
     print(f"scopes: {', '.join(scopes) if scopes else 'none (read-only)'}")
+    print(f"organization_id: {organization_id or 'unbound'}")
     print("Copy this secret now; it will not be shown again:")
     print(issued.secret)
     return 0
@@ -150,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
             args.user_id,
             args.name,
             tuple(dict.fromkeys(args.scopes)),
+            args.organization_id,
         )
 
     if args.command == "serve":

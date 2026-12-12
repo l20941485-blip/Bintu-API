@@ -56,6 +56,7 @@ async def authenticate_principal(request: Request) -> Principal:
             return IdentityService.principal_for_api_key(
                 verified.user_id,
                 verified.scopes,
+                organization_id=verified.organization_id,
             )
     if not secret:
         raise HTTPException(
