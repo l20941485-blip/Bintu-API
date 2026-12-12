@@ -1,4 +1,4 @@
-"""Records access decisions without ever failing the request."""
+"""Records access decisions and answers without ever failing the request."""
 
 from __future__ import annotations
 
@@ -16,6 +16,17 @@ class AuditRepository(Protocol):
     async def persist(self, event: AuditEvent) -> None: ...
 
 
+def _principal_detail(principal: Principal) -> dict[str, Any]:
+    detail: dict[str, Any] = {}
+    if principal.identity_type == "api_key":
+        detail["scopes"] = list(principal.scopes)
+        if principal.api_key_id:
+            detail["api_key_id"] = principal.api_key_id
+        if principal.organization_id:
+            detail["bound_organization_id"] = principal.organization_id
+    return detail
+
+
 class AuditService:
     def __init__(self, repository: AuditRepository) -> None:
         self._repository = repository
@@ -31,12 +42,7 @@ class AuditService:
             detail: dict[str, Any] = {}
             if decision.role:
                 detail["role"] = decision.role
-            if principal.identity_type == "api_key":
-                detail["scopes"] = list(principal.scopes)
-                if principal.api_key_id:
-                    detail["api_key_id"] = principal.api_key_id
-                if principal.organization_id:
-                    detail["bound_organization_id"] = principal.organization_id
+            detail.update(_principal_detail(principal))
             event = AuditEvent.now(
                 actor_user_id=principal.user_id,
                 actor_type=principal.identity_type,
@@ -50,3 +56,42 @@ class AuditService:
             await self._repository.persist(event)
         except Exception:  # audit must never break the request path
             logger.exception("audit event could not be recorded")
+
+    async def record_answer(
+        self,
+        principal: Principal,
+        access_context: Any,
+        answer: Any,
+    ) -> None:
+        """Record evidence IDs and abstention state; never question or answer text."""
+        try:
+            citations = tuple(answer.citations)
+            detail = _principal_detail(principal)
+            detail.update(
+                {
+                    "chunk_ids": [c.chunk_id for c in citations],
+                    "revision_ids": sorted({c.revision_id for c in citations}),
+                    "document_ids": sorted({c.document_id for c in citations}),
+                    "citation_count": len(citations),
+                    "retrieved_count": len(tuple(answer.retrieved_chunks)),
+                }
+            )
+            abstained = bool(answer.insufficient_evidence)
+            reason = "answered"
+            if abstained:
+                reason = answer.abstention_reason or "abstained"
+                detail["abstained"] = True
+            event = AuditEvent.now(
+                actor_user_id=principal.user_id,
+                actor_type=principal.identity_type,
+                action="answer",
+                outcome="allowed",
+                reason=reason,
+                organization_id=getattr(access_context, "organization_id", None),
+                collection_id=getattr(access_context, "collection_id", None),
+                resource_type="answer",
+                detail=detail,
+            )
+            await self._repository.persist(event)
+        except Exception:  # audit must never break the request path
+            logger.exception("answer audit event could not be recorded")

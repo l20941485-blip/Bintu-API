@@ -37,6 +37,7 @@ from bintu.api.scrape_adapter import fetch_and_extract
 from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
+from bintu.audit.hooks import record_answer_audit
 from bintu.rag.answer import RagAnswerService
 from bintu.rag.ingestion import RagIngestionService
 from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
@@ -135,6 +136,12 @@ async def answer_question(
         document_id=payload.document_id,
     )
     _queue_usage(request, access_context, feature="rag.answer")
+    await record_answer_audit(
+        getattr(request.app.state, "supabase_client", None),
+        principal,
+        access_context,
+        answer,
+    )
 
     return RagAnswerResponse(
         answer=answer.answer,
@@ -218,6 +225,12 @@ async def mobile_answer_question(
         document_id=payload.document_id,
     )
     _queue_usage(request, access_context, feature="rag.answer")
+    await record_answer_audit(
+        getattr(request.app.state, "supabase_client", None),
+        principal,
+        access_context,
+        answer,
+    )
 
     return RagAnswerResponse(
         answer=answer.answer,
