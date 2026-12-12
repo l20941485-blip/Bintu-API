@@ -6,6 +6,7 @@ import asyncio
 
 from fastapi import APIRouter, HTTPException, Request, Security
 
+from bintu.access.docs import docs_access_context
 from bintu.access.models import AccessContext
 from bintu.api import scrape_adapter as routes_common
 from bintu.api.dependencies import (
@@ -34,11 +35,10 @@ from bintu.api.schemas import (
     RagDocsIngestRequest,
 )
 from bintu.api.scrape_adapter import fetch_and_extract
+from bintu.audit.hooks import record_answer_audit, record_public_answer_audit
 from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
-from bintu.access.docs import docs_access_context
-from bintu.audit.hooks import record_answer_audit, record_public_answer_audit
 from bintu.rag.answer import RagAnswerService
 from bintu.rag.ingestion import RagIngestionService
 from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core

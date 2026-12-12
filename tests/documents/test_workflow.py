@@ -46,7 +46,10 @@ class Service:
         return SimpleNamespace(revision_id="rev-1", document=SimpleNamespace(document_id="doc-1"), chunks=req.chunks)
 
 
-def make_request(client=object()):
+_DEFAULT_CLIENT = object()
+
+
+def make_request(client=_DEFAULT_CLIENT):
     limiter = Limiter()
     state = SimpleNamespace(supabase_client=client, rate_limiter=limiter)
     return SimpleNamespace(app=SimpleNamespace(state=state)), limiter

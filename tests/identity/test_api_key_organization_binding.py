@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 
 from bintu.identity.service import IdentityService
 from bintu.security.api_keys import verify_bintu_api_key

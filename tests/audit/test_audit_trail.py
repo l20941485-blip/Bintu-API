@@ -99,10 +99,10 @@ def test_repository_failure_never_raises(caplog: pytest.LogCaptureFixture) -> No
 
 
 class _Table:
-    def __init__(self, client: "_Client", name: str) -> None:
+    def __init__(self, client: _Client, name: str) -> None:
         self.client, self.name = client, name
 
-    def insert(self, row: dict) -> "_Table":
+    def insert(self, row: dict) -> _Table:
         self.client.rows.append((self.name, row))
         return self
 
