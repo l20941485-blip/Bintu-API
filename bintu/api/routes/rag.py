@@ -37,7 +37,8 @@ from bintu.api.scrape_adapter import fetch_and_extract
 from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
-from bintu.audit.hooks import record_answer_audit
+from bintu.access.docs import docs_access_context
+from bintu.audit.hooks import record_answer_audit, record_public_answer_audit
 from bintu.rag.answer import RagAnswerService
 from bintu.rag.ingestion import RagIngestionService
 from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
@@ -370,13 +371,14 @@ async def answer_documentation_question(
     answer = await answer_service.answer(
         query=payload.query,
         limit=payload.limit,
-        access_context=AccessContext(
-            user_id="00000000-0000-0000-0000-000000000000",
-            organization_id=None,
-            role="service",
-            permitted_collection_ids=(),
-            permitted_access_labels=("docs",),
-        ),
+        access_context=docs_access_context(),
+    )
+    await record_public_answer_audit(
+        supabase_client,
+        identity,
+        docs_access_context(),
+        answer,
+        action="docs.answer",
     )
 
     return RagAnswerResponse(
@@ -436,13 +438,7 @@ async def ingest_documentation(
         request,
         settings,
         payload.url,
-        access_context=AccessContext(
-            user_id="00000000-0000-0000-0000-000000000000",
-            organization_id=None,
-            role="service",
-            permitted_collection_ids=(),
-            permitted_access_labels=("docs",),
-        ),
+        access_context=docs_access_context(),
         max_tokens=payload.max_tokens,
         overlap_tokens=payload.overlap_tokens,
         skip_cache=False,

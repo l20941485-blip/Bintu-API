@@ -27,6 +27,23 @@ def _principal_detail(principal: Principal) -> dict[str, Any]:
     return detail
 
 
+def _answer_detail(answer: Any) -> tuple[dict[str, Any], str]:
+    """Evidence IDs and abstention state only; never question or answer text."""
+    citations = tuple(answer.citations)
+    detail: dict[str, Any] = {
+        "chunk_ids": [c.chunk_id for c in citations],
+        "revision_ids": sorted({c.revision_id for c in citations}),
+        "document_ids": sorted({c.document_id for c in citations}),
+        "citation_count": len(citations),
+        "retrieved_count": len(tuple(answer.retrieved_chunks)),
+    }
+    reason = "answered"
+    if answer.insufficient_evidence:
+        reason = answer.abstention_reason or "abstained"
+        detail["abstained"] = True
+    return detail, reason
+
+
 class AuditService:
     def __init__(self, repository: AuditRepository) -> None:
         self._repository = repository
@@ -63,24 +80,10 @@ class AuditService:
         access_context: Any,
         answer: Any,
     ) -> None:
-        """Record evidence IDs and abstention state; never question or answer text."""
         try:
-            citations = tuple(answer.citations)
             detail = _principal_detail(principal)
-            detail.update(
-                {
-                    "chunk_ids": [c.chunk_id for c in citations],
-                    "revision_ids": sorted({c.revision_id for c in citations}),
-                    "document_ids": sorted({c.document_id for c in citations}),
-                    "citation_count": len(citations),
-                    "retrieved_count": len(tuple(answer.retrieved_chunks)),
-                }
-            )
-            abstained = bool(answer.insufficient_evidence)
-            reason = "answered"
-            if abstained:
-                reason = answer.abstention_reason or "abstained"
-                detail["abstained"] = True
+            answer_detail, reason = _answer_detail(answer)
+            detail.update(answer_detail)
             event = AuditEvent.now(
                 actor_user_id=principal.user_id,
                 actor_type=principal.identity_type,
@@ -95,3 +98,31 @@ class AuditService:
             await self._repository.persist(event)
         except Exception:  # audit must never break the request path
             logger.exception("answer audit event could not be recorded")
+
+    async def record_public_answer(
+        self,
+        actor_id: str,
+        access_context: Any,
+        answer: Any,
+        *,
+        action: str,
+    ) -> None:
+        """Audit an unauthenticated answer; actor_id must already be pseudonymous."""
+        try:
+            detail, reason = _answer_detail(answer)
+            detail["labels"] = list(
+                getattr(access_context, "permitted_access_labels", ())
+            )
+            event = AuditEvent.now(
+                actor_user_id=actor_id,
+                actor_type="anonymous",
+                action=action.strip().lower(),
+                outcome="allowed",
+                reason=reason,
+                organization_id=getattr(access_context, "organization_id", None),
+                resource_type="answer",
+                detail=detail,
+            )
+            await self._repository.persist(event)
+        except Exception:  # audit must never break the request path
+            logger.exception("public answer audit event could not be recorded")

@@ -10,7 +10,7 @@ from typing import Any, Literal
 POLICY_VERSION = "2026-12-12.1"
 
 AuditOutcome = Literal["allowed", "denied"]
-ActorType = Literal["user", "api_key", "service"]
+ActorType = Literal["user", "api_key", "service", "anonymous"]
 
 
 @dataclass(frozen=True)
