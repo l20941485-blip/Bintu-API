@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clearStoredAuthState, getApiBaseUrl } from '../../api/client';
 import { supabase } from '../../lib/supabase';
+import { queryClient } from '../../lib/queryClient';
 
 export function TopNav() {
   const location = useLocation();
@@ -25,6 +26,7 @@ export function TopNav() {
 
     clearStoredAuthState();
     await supabase.auth.signOut();
+    queryClient.clear();
     navigate('/login', { replace: true });
   }
 
@@ -54,16 +56,6 @@ export function TopNav() {
                 }`}
               >
                 Research
-              </Link>
-              <Link
-                to="/floor"
-                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                  isActive('/floor')
-                    ? 'bg-primary-50 text-primary-700'
-                    : 'text-slate-600 hover:text-slate-800 hover:bg-slate-50'
-                }`}
-              >
-                Floor
               </Link>
               <Link
                 to="/settings"
