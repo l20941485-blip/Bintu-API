@@ -331,3 +331,19 @@ class MobileRagDocumentRefreshRequest(BaseModel):
     overlap_tokens: int = Field(default=0, ge=0, le=1000)
     organization_id: str | None = Field(default=None, min_length=1, max_length=100)
     collection_id: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class RagUploadResponse(BaseModel):
+    """Result of ingesting an uploaded document."""
+
+    document_id: str
+    revision_id: str
+    chunk_count: int
+    chunks: list[MobileRagIngestedChunk]
+    filename: str
+    format: str
+    byte_count: int
+    sha256: str
+    page_count: int | None = None
+    sheet_count: int | None = None
+    truncated: bool = False

@@ -53,3 +53,23 @@ async def record_public_answer_audit(
     await AuditService(SupabaseAuditRepository(client)).record_public_answer(
         pseudonymize(str(identity)), access_context, answer, action=action
     )
+
+
+async def record_ingest_audit(
+    client: Any,
+    principal: Any,
+    access_context: Any,
+    *,
+    document_id: str,
+    revision_id: str,
+    detail: dict[str, Any],
+) -> None:
+    if client is None:
+        return
+    await AuditService(SupabaseAuditRepository(client)).record_ingest(
+        principal,
+        access_context,
+        document_id=document_id,
+        revision_id=revision_id,
+        detail=detail,
+    )

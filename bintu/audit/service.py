@@ -126,3 +126,33 @@ class AuditService:
             await self._repository.persist(event)
         except Exception:  # audit must never break the request path
             logger.exception("public answer audit event could not be recorded")
+
+    async def record_ingest(
+        self,
+        principal: Principal,
+        access_context: Any,
+        *,
+        document_id: str,
+        revision_id: str,
+        detail: dict[str, Any],
+    ) -> None:
+        """Record an ingestion by IDs and file facts; never names or content."""
+        try:
+            merged = _principal_detail(principal)
+            merged.update(detail)
+            merged["revision_id"] = revision_id
+            event = AuditEvent.now(
+                actor_user_id=principal.user_id,
+                actor_type=principal.identity_type,
+                action="ingest",
+                outcome="allowed",
+                reason="ingested",
+                organization_id=getattr(access_context, "organization_id", None),
+                collection_id=getattr(access_context, "collection_id", None),
+                resource_type="document",
+                resource_id=document_id,
+                detail=merged,
+            )
+            await self._repository.persist(event)
+        except Exception:  # audit must never break the request path
+            logger.exception("ingest audit event could not be recorded")
