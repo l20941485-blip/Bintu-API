@@ -135,3 +135,52 @@ def test_returns_404_for_document_not_owned_by_user():
     assert len(repository.calls) == 1
     assert repository.calls[0]["access_context"].user_id == "user-1"
     assert repository.calls[0]["document_id"] == "document-other"
+
+
+def _decision(allowed: bool, reason: str | None = None) -> AccessDecision:
+    return AccessDecision(
+        allowed=allowed,
+        access_context=_access_context() if allowed else None,
+        organization_id=None,
+        collection_id=None,
+        role="personal",
+        reason=reason,
+    )
+
+
+def test_delete_route_requests_delete_action():
+    repository = FakeDeletionRepository(deleted=True)
+    authorize = AsyncMock(return_value=_decision(True))
+
+    for client in make_client(repository):
+        with (
+            _auth_patches(),
+            patch("bintu.api.routes.rag.authorize_access", new=authorize),
+        ):
+            response = client.delete(
+                "/api/v1/mobile/rag/documents/document-1",
+                headers={"Authorization": "Bearer valid-session"},
+            )
+
+    assert response.status_code == 200, response.text
+    assert authorize.await_args.kwargs["action"] == "delete"
+
+
+def test_delete_route_rejects_denied_write_before_deleting():
+    repository = FakeDeletionRepository(deleted=True)
+    authorize = AsyncMock(
+        return_value=_decision(False, "insufficient_organization_role")
+    )
+
+    for client in make_client(repository):
+        with (
+            _auth_patches(),
+            patch("bintu.api.routes.rag.authorize_access", new=authorize),
+        ):
+            response = client.delete(
+                "/api/v1/mobile/rag/documents/document-1",
+                headers={"Authorization": "Bearer valid-session"},
+            )
+
+    assert response.status_code == 403, response.text
+    assert repository.calls == []
