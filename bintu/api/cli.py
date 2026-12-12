@@ -76,6 +76,12 @@ def _build_parser() -> argparse.ArgumentParser:
         required=True,
         help="Human-readable name for the API key.",
     )
+    revoke_api_key_parser = subparsers.add_parser(
+        "revoke-api-key",
+        help="Revoke a Bintu API key by id.",
+    )
+    revoke_api_key_parser.add_argument("--user-id", required=True)
+    revoke_api_key_parser.add_argument("--api-key-id", required=True)
     return parser
 
 
@@ -144,6 +150,36 @@ def _issue_api_key(
     return 0
 
 
+def _revoke_api_key(user_id: str, api_key_id: str) -> int:
+    settings = Settings.from_env()
+
+    if not settings.supabase_url or not settings.supabase_service_role_key:
+        print(
+            "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured.",
+            file=sys.stderr,
+        )
+        return 2
+
+    client = create_client(
+        settings.supabase_url,
+        settings.supabase_service_role_key,
+    )
+    service = IdentityService(SupabaseAPIKeyRepository(client))
+    revoked = asyncio.run(
+        service.revoke_api_key(user_id=user_id, api_key_id=api_key_id)
+    )
+
+    if not revoked:
+        print(
+            "No active API key matched that user and key id.",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(f"Bintu API key revoked: {api_key_id}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -160,6 +196,9 @@ def main(argv: list[str] | None = None) -> int:
             tuple(dict.fromkeys(args.scopes)),
             args.organization_id,
         )
+
+    if args.command == "revoke-api-key":
+        return _revoke_api_key(args.user_id, args.api_key_id)
 
     if args.command == "serve":
         repo_root = str(Path(__file__).resolve().parents[2])
