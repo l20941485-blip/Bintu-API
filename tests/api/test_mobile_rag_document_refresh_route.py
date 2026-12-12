@@ -169,9 +169,13 @@ def test_refreshes_owned_document():
     details = make_details()
     detail_repository = FakeDetailRepository(details)
     ingestion = FakeIngestion()
+    audit = AsyncMock()
 
     for client in make_client(detail_repository, ingestion):
         with _auth_patches() as auth, patch(
+            "bintu.api.routes.rag.record_ingest_audit",
+            new=audit,
+        ), patch(
             "bintu.api.routes.rag.fetch_and_extract",
             new=AsyncMock(
                 return_value=(
@@ -220,6 +224,13 @@ def test_refreshes_owned_document():
     assert request.access_context.user_id == "user-1"
     assert request.canonical_url == "https://example.com/article"
     assert request.access_labels == ()
+
+    audit.assert_awaited_once()
+    audit_kwargs = audit.await_args.kwargs
+    assert audit_kwargs["document_id"] == "document-1"
+    assert audit_kwargs["revision_id"] == "revision-2"
+    assert audit_kwargs["detail"]["route"] == "mobile_refresh"
+    assert audit_kwargs["detail"]["refreshed_document_id"] == "document-1"
 
 
 def test_returns_404_for_document_not_owned_by_user():
