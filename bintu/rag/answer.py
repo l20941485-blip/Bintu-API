@@ -539,7 +539,9 @@ class RagAnswerService:
 
         if normalized.endswith("ies") and len(normalized) > 4:
             normalized = normalized[:-3] + "y"
-        elif normalized.endswith("es") and len(normalized) > 4:
+        elif normalized.endswith(("ches", "shes", "sses", "xes", "zes")) and len(
+            normalized
+        ) > 4:
             normalized = normalized[:-2]
         elif normalized.endswith("s") and not normalized.endswith("ss"):
             normalized = normalized[:-1]
