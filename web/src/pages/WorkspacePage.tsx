@@ -628,7 +628,9 @@ export function WorkspacePage() {
   );
 
   const activeSource = useMemo(
-    () => sources.find((s) => s.id === selectedSourceId) ?? sources[0] ?? null,
+    () =>
+      sources.find((s) => s.id === selectedSourceId) ??
+      (sources.length === 1 ? sources[0] : null),
     [sources, selectedSourceId]
   );
 

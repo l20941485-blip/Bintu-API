@@ -12,7 +12,9 @@ export interface SourceView {
 const FILE_EXT = /\.(pdf|docx|xlsx|md|markdown|txt|csv)$/i;
 
 export function toSourceView(source: Source): SourceView {
-  const ext = FILE_EXT.exec(source.title)?.[1];
+  const ext = [source.title, source.domain, source.url]
+    .map((v) => (v ? FILE_EXT.exec(v)?.[1] : undefined))
+    .find(Boolean);
   return {
     id: source.documentId || source.id,
     name: source.title || source.url,
