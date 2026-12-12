@@ -17,6 +17,7 @@ class VerifiedAPIKey:
     user_id: str
     scopes: tuple[str, ...]
     organization_id: str | None = None
+    api_key_id: str | None = None
 
 
 async def verify_bintu_api_key(
@@ -46,8 +47,12 @@ async def verify_bintu_api_key(
     organization_id = row.get("organization_id")
     if not isinstance(organization_id, str) or not organization_id:
         organization_id = None
+    api_key_id = row.get("id")
+    if not isinstance(api_key_id, str) or not api_key_id:
+        api_key_id = None
     return VerifiedAPIKey(
         user_id=user_id,
         scopes=tuple(scopes),
         organization_id=organization_id,
+        api_key_id=api_key_id,
     )

@@ -33,6 +33,8 @@ class AuditService:
                 detail["role"] = decision.role
             if principal.identity_type == "api_key":
                 detail["scopes"] = list(principal.scopes)
+                if principal.api_key_id:
+                    detail["api_key_id"] = principal.api_key_id
                 if principal.organization_id:
                     detail["bound_organization_id"] = principal.organization_id
             event = AuditEvent.now(

@@ -50,6 +50,7 @@ class IdentityService:
         user_id: str,
         scopes: tuple[str, ...] = (),
         organization_id: str | None = None,
+        api_key_id: str | None = None,
     ) -> Principal:
         if not user_id.strip():
             raise ValueError("user_id must not be blank")
@@ -57,6 +58,7 @@ class IdentityService:
             user_id=user_id,
             identity_type="api_key",
             organization_id=organization_id,
+            api_key_id=api_key_id,
             scopes=scopes,
         )
 

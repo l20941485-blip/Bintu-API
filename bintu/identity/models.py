@@ -14,3 +14,4 @@ class Principal:
     identity_type: IdentityType
     scopes: tuple[str, ...] = ()
     organization_id: str | None = None
+    api_key_id: str | None = None
