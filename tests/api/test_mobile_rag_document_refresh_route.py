@@ -40,7 +40,7 @@ def _auth_patches() -> ExitStack:
             ),
         )
     )
-    stack.enter_context(
+    stack.authorize = stack.enter_context(  # type: ignore[attr-defined]
         patch(
             "bintu.api.routes.rag.authorize_access",
             new=AsyncMock(
@@ -171,7 +171,7 @@ def test_refreshes_owned_document():
     ingestion = FakeIngestion()
 
     for client in make_client(detail_repository, ingestion):
-        with _auth_patches(), patch(
+        with _auth_patches() as auth, patch(
             "bintu.api.routes.rag.fetch_and_extract",
             new=AsyncMock(
                 return_value=(
@@ -202,6 +202,7 @@ def test_refreshes_owned_document():
             )
 
     assert response.status_code == 200, response.text
+    assert auth.authorize.await_args.kwargs["action"] == "refresh"
     body = response.json()
 
     assert body["document_id"] == "document-1"
