@@ -186,4 +186,10 @@ def test_supabase_repository_handles_empty_tables_and_normalizes_collections() -
             organization_role=None,
         )
     )
-    assert rows == [{"collection_id": "col-a", "access_labels": ["public"]}]
+    assert rows == [
+        {
+            "collection_id": "col-a",
+            "access_labels": ["public"],
+            "owner_user_id": "user-123",
+        }
+    ]

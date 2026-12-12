@@ -97,6 +97,7 @@ async def answer_question(
         await authorize_access(
             request,
             principal,
+            action="answer",
             organization_id=payload.organization_id,
             collection_id=payload.collection_id,
         )
@@ -262,6 +263,7 @@ async def mobile_ingest_knowledge(
         await authorize_access(
             request,
             principal,
+            action="ingest",
             organization_id=payload.organization_id,
             collection_id=payload.collection_id,
         )
@@ -563,6 +565,7 @@ async def delete_mobile_rag_document(
         await authorize_access(
             request,
             principal,
+            action="delete",
             organization_id=organization_id,
             collection_id=collection_id,
         )
@@ -722,6 +725,7 @@ async def refresh_mobile_rag_document(
         await authorize_access(
             request,
             principal,
+            action="refresh",
             organization_id=payload.organization_id,
             collection_id=payload.collection_id,
         )
