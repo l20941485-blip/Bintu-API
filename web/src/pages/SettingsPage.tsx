@@ -3,14 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Input } from '../components/common/Input';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
-import {
-  clearStoredAuthState,
-  getApiBaseUrl,
-  getStoredApiKey,
-  setStoredApiKey,
-} from '../api/client';
+import { getApiBaseUrl, getStoredApiKey, setStoredApiKey } from '../api/client';
 import { supabase } from '../lib/supabase';
-import { queryClient } from '../lib/queryClient';
+import { signOutEverywhere } from '../lib/signOut';
 
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -48,9 +43,7 @@ export function SettingsPage() {
   }
 
   async function handleSignOut() {
-    clearStoredAuthState();
-    await supabase.auth.signOut().catch(() => {});
-    queryClient.clear();
+    await signOutEverywhere();
     setSessionEmail(null);
     setApiKeyInput('');
     setHasStoredKey(false);

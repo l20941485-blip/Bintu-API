@@ -1,7 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { clearStoredAuthState, getApiBaseUrl } from '../../api/client';
-import { supabase } from '../../lib/supabase';
-import { queryClient } from '../../lib/queryClient';
+import { signOutEverywhere } from '../../lib/signOut';
 
 export function TopNav() {
   const location = useLocation();
@@ -10,23 +8,7 @@ export function TopNav() {
   const isActive = (path: string) => location.pathname === path;
 
   async function handleSignOut() {
-    const apiBase = getApiBaseUrl().replace(/\/$/, '');
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-
-    if (token) {
-      await fetch(`${apiBase}/api/v1/auth/signout`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      }).catch(() => {});
-    }
-
-    clearStoredAuthState();
-    await supabase.auth.signOut();
-    queryClient.clear();
+    await signOutEverywhere();
     navigate('/login', { replace: true });
   }
 
