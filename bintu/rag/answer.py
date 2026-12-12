@@ -46,6 +46,14 @@ _STOPWORDS = frozenset(
 )
 
 
+_AUXILIARY_QUERY_WORDS = frozenset(
+    {
+        "can", "could", "did", "do", "does", "had", "has", "have",
+        "is", "are", "was", "were", "will", "would", "should",
+    }
+)
+
+
 @dataclass(frozen=True)
 class RagCitation:
     """A chunk-level citation attached to a grounded answer."""
@@ -431,7 +439,10 @@ class RagAnswerService:
         )
 
     def _content_terms(self, query_terms: frozenset[str]) -> frozenset[str]:
-        generic = frozenset(self._normalize_term(w) for w in _GENERIC_QUERY_WORDS)
+        generic = frozenset(
+            self._normalize_term(w)
+            for w in (*_GENERIC_QUERY_WORDS, *_AUXILIARY_QUERY_WORDS)
+        )
         return frozenset(query_terms - generic)
 
     def _has_distinctive_match(

@@ -28,3 +28,9 @@ def test_specific_query_with_generic_words_still_answers() -> None:
     chunk = _chunk("Hello world from page one")
     selected = _service()._select_evidence((chunk,), "hello world from page one")
     assert selected
+
+
+def test_inflected_stopwords_are_not_content_terms() -> None:
+    service = _service()
+    terms = service._query_terms("What does page one say?")
+    assert service._content_terms(terms) == frozenset()
