@@ -4,11 +4,7 @@ import { Button } from '../common/Button';
 import { validateUrl } from '../../lib/validation';
 import { useAddSource } from '../../hooks/useSources';
 import { useToast } from '../common/Toast';
-import type {
-  ChunkStrategy,
-  SourceIngestOptions,
-  SummaryMode,
-} from '../../types/source';
+import type { SourceIngestOptions } from '../../types/source';
 
 function parseOptionalInt(raw: string): number | undefined {
   const trimmed = raw.trim();
@@ -23,9 +19,6 @@ export function AddSourceForm() {
   const [showOptions, setShowOptions] = useState(false);
   const [maxTokens, setMaxTokens] = useState('');
   const [overlapTokens, setOverlapTokens] = useState('');
-  const [chunkStrategy, setChunkStrategy] = useState<'' | ChunkStrategy>('');
-  const [summaryMode, setSummaryMode] = useState<'' | SummaryMode>('');
-  const [summarySentences, setSummarySentences] = useState('');
   const addSource = useAddSource();
   const { showToast } = useToast();
 
@@ -33,13 +26,9 @@ export function AddSourceForm() {
     const opts: SourceIngestOptions = {};
     const parsedMax = parseOptionalInt(maxTokens);
     const parsedOverlap = parseOptionalInt(overlapTokens);
-    const parsedSentences = parseOptionalInt(summarySentences);
 
     if (parsedMax !== undefined) opts.max_tokens = parsedMax;
     if (parsedOverlap !== undefined) opts.overlap_tokens = parsedOverlap;
-    if (chunkStrategy) opts.chunk_strategy = chunkStrategy;
-    if (summaryMode) opts.summary_mode = summaryMode;
-    if (parsedSentences !== undefined) opts.summary_sentence_count = parsedSentences;
 
     return Object.keys(opts).length > 0 ? opts : undefined;
   };
@@ -117,7 +106,8 @@ export function AddSourceForm() {
             <span className="block font-medium text-slate-600">Max tokens</span>
             <input
               type="number"
-              min={0}
+              min={100}
+              max={50000}
               placeholder="1000"
               value={maxTokens}
               onChange={(e) => setMaxTokens(e.target.value)}
@@ -130,49 +120,10 @@ export function AddSourceForm() {
             <input
               type="number"
               min={0}
+              max={1000}
               placeholder="0"
               value={overlapTokens}
               onChange={(e) => setOverlapTokens(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-800"
-            />
-          </label>
-
-          <label className="space-y-1">
-            <span className="block font-medium text-slate-600">Chunk strategy</span>
-            <select
-              value={chunkStrategy}
-              onChange={(e) => setChunkStrategy(e.target.value as '' | ChunkStrategy)}
-              className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-800"
-            >
-              <option value="">Default (backend)</option>
-              <option value="semantic">semantic</option>
-              <option value="sequential">sequential</option>
-            </select>
-          </label>
-
-          <label className="space-y-1">
-            <span className="block font-medium text-slate-600">Summary mode</span>
-            <select
-              value={summaryMode}
-              onChange={(e) => setSummaryMode(e.target.value as '' | SummaryMode)}
-              className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-800"
-            >
-              <option value="">Default (backend)</option>
-              <option value="none">none</option>
-              <option value="leading">leading</option>
-              <option value="key_sentences">key_sentences</option>
-            </select>
-          </label>
-
-          <label className="space-y-1 sm:col-span-2">
-            <span className="block font-medium text-slate-600">Summary sentences</span>
-            <input
-              type="number"
-              min={1}
-              max={10}
-              placeholder="Default (backend)"
-              value={summarySentences}
-              onChange={(e) => setSummarySentences(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-800"
             />
           </label>

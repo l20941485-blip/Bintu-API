@@ -78,41 +78,13 @@ export function SourceDetailPage() {
   const metadataItems: Array<{ label: string; value: string; mono?: boolean }> = [
     { label: 'Document ID', value: source.documentId || '—', mono: true },
     { label: 'Added Date', value: formatDate(source.addedDate) },
-    { label: 'Chunk Count', value: String(chunks ? chunks.length : source.chunkCount) },
+    { label: 'Last Updated', value: formatDate(source.updatedDate) },
+    { label: 'Chunk Count', value: String(source.chunkCount ?? chunks?.length ?? '—') },
     { label: 'Domain', value: source.domain },
   ];
 
   if (source.finalUrl && source.finalUrl !== source.url) {
     metadataItems.push({ label: 'Final URL', value: source.finalUrl, mono: true });
-  }
-  if (typeof source.approxTokens === 'number') {
-    metadataItems.push({ label: 'Approx Tokens', value: String(source.approxTokens), mono: true });
-  }
-  if (typeof source.htmlTokens === 'number') {
-    metadataItems.push({ label: 'HTML Tokens', value: String(source.htmlTokens), mono: true });
-  }
-  if (typeof source.tokensSavedEstimate === 'number') {
-    metadataItems.push({
-      label: 'Tokens Saved',
-      value: String(source.tokensSavedEstimate),
-      mono: true,
-    });
-  }
-  if (source.cacheLayer) {
-    const cacheStatus =
-      typeof source.cacheHit === 'boolean'
-        ? `${source.cacheLayer} (${source.cacheHit ? 'hit' : 'miss'})`
-        : source.cacheLayer;
-    metadataItems.push({ label: 'Cache', value: cacheStatus, mono: true });
-  }
-  if (source.limitingFactor && source.limitingFactor !== 'none') {
-    metadataItems.push({
-      label: 'Limit Factor',
-      value: source.truncated ? `${source.limitingFactor} (truncated)` : source.limitingFactor,
-      mono: true,
-    });
-  } else if (source.truncated) {
-    metadataItems.push({ label: 'Truncated', value: 'yes', mono: true });
   }
 
   return (
@@ -159,13 +131,6 @@ export function SourceDetailPage() {
           ))}
         </dl>
 
-        {source.summary && (
-          <div>
-            <h2 className="text-sm font-semibold text-slate-700 mb-1">Summary</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">{source.summary}</p>
-          </div>
-        )}
-
         <div className="flex items-center gap-3">
           <Button
             variant="primary"
@@ -198,19 +163,6 @@ export function SourceDetailPage() {
             </h2>
             <div className="space-y-3">
               {chunks.map((chunk) => {
-                const hasSpan =
-                  typeof chunk.charStart === 'number' && typeof chunk.charEnd === 'number';
-                const flags: string[] = [];
-                if (chunk.containsCode) flags.push('code');
-                if (chunk.containsTable) flags.push('table');
-                if (chunk.containsLinks) {
-                  flags.push(
-                    typeof chunk.linkCount === 'number'
-                      ? `links (${chunk.linkCount})`
-                      : 'links'
-                  );
-                }
-
                 return (
                   <div
                     key={chunk.index}
@@ -220,19 +172,10 @@ export function SourceDetailPage() {
                       <span className="text-sm font-semibold text-slate-700">
                         Chunk {chunk.index}
                       </span>
-                      <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded font-mono">
-                        {chunk.tokenCount} tokens
-                        {hasSpan ? ` · ${chunk.charStart}–${chunk.charEnd}` : ''}
-                      </span>
                     </div>
                     {chunk.headingPath && (
                       <p className="text-xs text-slate-500 mb-1.5 font-medium">
                         {chunk.headingPath}
-                      </p>
-                    )}
-                    {flags.length > 0 && (
-                      <p className="text-xs font-mono text-slate-500 mb-2">
-                        {flags.join(' · ')}
                       </p>
                     )}
                     <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
