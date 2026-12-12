@@ -50,6 +50,7 @@ _AUXILIARY_QUERY_WORDS = frozenset(
     {
         "can", "could", "did", "do", "does", "had", "has", "have",
         "is", "are", "was", "were", "will", "would", "should",
+        "about", "me", "my", "show", "give", "summarize", "explain",
     }
 )
 

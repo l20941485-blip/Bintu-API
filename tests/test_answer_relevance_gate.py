@@ -34,3 +34,14 @@ def test_inflected_stopwords_are_not_content_terms() -> None:
     service = _service()
     terms = service._query_terms("What does page one say?")
     assert service._content_terms(terms) == frozenset()
+
+
+def test_request_verbs_and_pronouns_are_generic() -> None:
+    service = _service()
+    for query in (
+        "tell me about page one",
+        "summarize page one",
+        "show me page one",
+    ):
+        terms = service._query_terms(query)
+        assert service._content_terms(terms) == frozenset(), query
