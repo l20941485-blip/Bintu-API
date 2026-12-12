@@ -35,7 +35,12 @@ from bintu.api.schemas import (
     RagDocsIngestRequest,
 )
 from bintu.api.scrape_adapter import fetch_and_extract
-from bintu.audit.hooks import record_answer_audit, record_public_answer_audit
+from bintu.audit.hooks import (
+    record_answer_audit,
+    record_ingest_audit,
+    record_public_answer_audit,
+    record_service_ingest_audit,
+)
 from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
@@ -308,6 +313,18 @@ async def mobile_ingest_knowledge(
         chunk_repository_cls=SupabaseChunkRepository,
         ingestion_service_cls=RagIngestionService,
     )
+    await record_ingest_audit(
+        supabase_client,
+        principal,
+        access_context,
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        detail={
+            "source": "url",
+            "route": "mobile_ingest",
+            "chunk_count": len(ingested.chunks),
+        },
+    )
     _queue_usage(request, access_context, feature="rag.ingest")
 
     return MobileRagIngestResponse(
@@ -446,6 +463,17 @@ async def ingest_documentation(
         chunk_fn=split_semantic_chunks,
         chunk_repository_cls=SupabaseChunkRepository,
         ingestion_service_cls=RagIngestionService,
+    )
+    await record_service_ingest_audit(
+        supabase_client,
+        docs_access_context(),
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        detail={
+            "source": "url",
+            "route": "docs_ingest",
+            "chunk_count": len(ingested.chunks),
+        },
     )
 
     return MobileRagIngestResponse(
@@ -798,6 +826,19 @@ async def refresh_mobile_rag_document(
         chunk_fn=split_semantic_chunks,
         chunk_repository_cls=SupabaseChunkRepository,
         ingestion_service_cls=RagIngestionService,
+    )
+    await record_ingest_audit(
+        supabase_client,
+        principal,
+        access_context,
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        detail={
+            "source": "url",
+            "route": "mobile_refresh",
+            "chunk_count": len(ingested.chunks),
+            "refreshed_document_id": document_id,
+        },
     )
 
     return MobileRagIngestResponse(

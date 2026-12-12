@@ -156,3 +156,34 @@ class AuditService:
             await self._repository.persist(event)
         except Exception:  # audit must never break the request path
             logger.exception("ingest audit event could not be recorded")
+
+    async def record_service_ingest(
+        self,
+        access_context: Any,
+        *,
+        document_id: str,
+        revision_id: str,
+        detail: dict[str, Any],
+    ) -> None:
+        """Audit an ingest made with the shared service key; IDs and facts only."""
+        try:
+            merged = dict(detail)
+            merged["revision_id"] = revision_id
+            merged["labels"] = list(
+                getattr(access_context, "permitted_access_labels", ())
+            )
+            event = AuditEvent.now(
+                actor_user_id=str(access_context.user_id),
+                actor_type="service",
+                action="ingest",
+                outcome="allowed",
+                reason="ingested",
+                organization_id=getattr(access_context, "organization_id", None),
+                collection_id=getattr(access_context, "collection_id", None),
+                resource_type="document",
+                resource_id=document_id,
+                detail=merged,
+            )
+            await self._repository.persist(event)
+        except Exception:  # audit must never break the request path
+            logger.exception("service ingest audit event could not be recorded")

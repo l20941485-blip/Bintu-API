@@ -73,3 +73,21 @@ async def record_ingest_audit(
         revision_id=revision_id,
         detail=detail,
     )
+
+
+async def record_service_ingest_audit(
+    client: Any,
+    access_context: Any,
+    *,
+    document_id: str,
+    revision_id: str,
+    detail: dict[str, Any],
+) -> None:
+    if client is None:
+        return
+    await AuditService(SupabaseAuditRepository(client)).record_service_ingest(
+        access_context,
+        document_id=document_id,
+        revision_id=revision_id,
+        detail=detail,
+    )
