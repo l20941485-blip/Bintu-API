@@ -84,6 +84,10 @@ class AccessService:
         org_id = _normalize_optional_id(organization_id)
         col_id = _normalize_optional_id(collection_id)
 
+        bound_org = _normalize_optional_id(principal.organization_id)
+        if bound_org is not None and org_id != bound_org:
+            return _denied("api_key_organization_mismatch", org_id, col_id, None)
+
         if (
             normalized_action in _WRITE_ACTIONS
             and principal.identity_type == "api_key"
