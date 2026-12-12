@@ -457,12 +457,23 @@ class RagAnswerService:
         evidence_terms = self._terms(statement) | self._terms(" ".join(heading_path))
         return bool(distinctive_terms & evidence_terms)
 
+    @staticmethod
+    def _is_heading_line(line: str) -> bool:
+        body = re.sub(r"^\d+(?:\.\d+)*[.)]?\s+", "", line)
+        numbered = body != line
+        words = body.split()
+        if not words or len(words) > 6 or body[-1] in ".!?:;":
+            return False
+        return numbered or all(w[0].isupper() for w in words if w[0].isalpha())
+
     def _candidate_statements(self, text: str) -> list[str]:
         statements: list[str] = []
 
         for line in text.splitlines():
             stripped = line.strip()
             if not stripped or stripped.startswith("#"):
+                continue
+            if self._is_heading_line(stripped):
                 continue
 
             statements.extend(
