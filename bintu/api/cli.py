@@ -54,6 +54,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Generate and register a Bintu API key for a Supabase user.",
     )
     issue_api_key_parser.add_argument(
+        "--scope",
+        action="append",
+        default=[],
+        choices=sorted(_API_KEY_SCOPES),
+        dest="scopes",
+        help="Scope to grant; repeat for several. Keys without scopes are read-only.",
+    )
+    issue_api_key_parser.add_argument(
         "--user-id",
         required=True,
         help="Supabase user UUID that will own the API key.",
@@ -89,7 +97,14 @@ def _config_summary(settings: Settings) -> dict[str, object]:
 
 
 
-def _issue_api_key(user_id: str, name: str) -> int:
+_API_KEY_SCOPES = ("knowledge:read", "knowledge:write")
+
+
+def _issue_api_key(
+    user_id: str,
+    name: str,
+    scopes: tuple[str, ...] = (),
+) -> int:
     settings = Settings.from_env()
 
     if not settings.supabase_url or not settings.supabase_service_role_key:
@@ -109,12 +124,13 @@ def _issue_api_key(user_id: str, name: str) -> int:
         service.create_api_key(
             user_id=user_id,
             name=name,
-            scopes=(),
+            scopes=scopes,
         )
     )
 
     print("Bintu API key created.")
     print(f"api_key_id: {issued.api_key_id}")
+    print(f"scopes: {', '.join(scopes) if scopes else 'none (read-only)'}")
     print("Copy this secret now; it will not be shown again:")
     print(issued.secret)
     return 0
@@ -130,7 +146,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "issue-api-key":
-        return _issue_api_key(args.user_id, args.name)
+        return _issue_api_key(
+            args.user_id,
+            args.name,
+            tuple(dict.fromkeys(args.scopes)),
+        )
 
     if args.command == "serve":
         repo_root = str(Path(__file__).resolve().parents[2])
