@@ -16,7 +16,9 @@ services:
         generateValue: true
       - key: BINTU_MCP_API_KEY
         sync: false
-      # Fail closed in production: if both secrets above are ever empty
+      - key: BINTU_AUDIT_HASH_KEY
+        sync: false
+      # Fail closed in production: if both API keys above are ever empty
       # (cleared env vars), requests are rejected with 500
       # auth_misconfiguration instead of the service silently running open.
       - key: REQUIRE_AUTH
