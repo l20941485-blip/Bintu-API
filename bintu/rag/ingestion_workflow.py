@@ -86,7 +86,7 @@ async def ingest_url_to_knowledge_core(
         include_header=False,
         include_footer=False,
         render_js=False,
-        links="inline",
+        links="false",
         skip_cache=skip_cache,
         persist=True,
         mode="chunk",
