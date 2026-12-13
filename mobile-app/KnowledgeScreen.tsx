@@ -390,7 +390,6 @@ export function KnowledgeScreen({
         "POST",
         {
           query,
-          limit: 5,
           ...(selectedDocumentId ? { document_id: selectedDocumentId } : {}),
         },
       );
