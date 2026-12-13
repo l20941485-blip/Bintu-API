@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import math
 import re
 import time
 from dataclasses import dataclass
@@ -334,9 +335,11 @@ class RagAnswerService:
             content_terms = self._content_terms(clause_terms)
             if not content_terms:
                 continue
+            clause_candidates = self._score_candidates(chunks, clause_terms)
+            weights = self._term_weights(clause_terms, clause_candidates)
             matching = [
                 candidate
-                for candidate in self._score_candidates(chunks, clause_terms)
+                for candidate in clause_candidates
                 if -candidate[0] >= required_matches
                 and self._has_distinctive_match(
                     candidate[4], candidate[3].heading_path, content_terms
@@ -354,7 +357,13 @@ class RagAnswerService:
             if not matching:
                 continue
 
-            matching.sort()
+            matching.sort(
+                key=lambda c: (
+                    -self._weighted_score(c, clause_terms, weights),
+                    c[1],
+                    c[2],
+                )
+            )
             for candidate in matching:
                 _, chunk_index, statement_index, _, _ = candidate
                 if add(chunk_index, statement_index):
@@ -522,6 +531,42 @@ class RagAnswerService:
                 if statement.strip() and not statement.strip().endswith(":")
             )
         return statements
+
+    _LEADING_PRONOUN_RE = re.compile(
+        r"^(?:it|this|that|these|those|they|he|she)\b", re.IGNORECASE
+    )
+
+    def _term_weights(
+        self,
+        terms: frozenset[str],
+        candidates: list[tuple[int, int, int, RetrievedChunk, str]],
+    ) -> dict[str, float]:
+        total = len(candidates)
+        weights: dict[str, float] = {}
+        for term in terms:
+            frequency = sum(
+                1
+                for candidate in candidates
+                if term
+                in self._terms(candidate[4])
+                | self._terms(" ".join(candidate[3].heading_path))
+            )
+            weights[term] = math.log((total + 1) / (frequency + 1)) + 1.0
+        return weights
+
+    def _weighted_score(
+        self,
+        candidate: tuple[int, int, int, RetrievedChunk, str],
+        terms: frozenset[str],
+        weights: dict[str, float],
+    ) -> float:
+        evidence_terms = self._terms(candidate[4]) | self._terms(
+            " ".join(candidate[3].heading_path)
+        )
+        score = sum(weights.get(term, 1.0) for term in terms & evidence_terms)
+        if self._LEADING_PRONOUN_RE.match(candidate[4].strip()):
+            score *= 0.6
+        return score
 
     def _query_terms(self, query: str) -> frozenset[str]:
         return frozenset(

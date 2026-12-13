@@ -78,3 +78,44 @@ def test_candidate_statements_keep_plain_prose_rules():
     )
     statements = service._candidate_statements(text)
     assert "Drones are prohibited within 500 metres of the station." in statements
+
+
+def test_rare_query_term_outranks_generic_term_match():
+    from types import SimpleNamespace
+
+    service = RagAnswerService(retrieval_service=None)
+    chunk = SimpleNamespace(heading_path=())
+    else_sentence = (
+        "It is useful for code that must be executed if the try clause "
+        "does not raise an exception."
+    )
+    finally_sentence = (
+        "If a finally clause is present, the finally clause will execute "
+        "as the last task before the try statement completes."
+    )
+    filler = "A clause groups a header and a suite."
+    candidates = [
+        (-2, 0, 0, chunk, else_sentence),
+        (-2, 0, 1, chunk, finally_sentence),
+        (-1, 0, 2, chunk, filler),
+    ]
+    terms = service._query_terms("What does the finally clause do?")
+    weights = service._term_weights(terms, candidates)
+    assert service._weighted_score(
+        candidates[1], terms, weights
+    ) > service._weighted_score(candidates[0], terms, weights)
+
+
+def test_leading_pronoun_statement_is_penalized():
+    from types import SimpleNamespace
+
+    service = RagAnswerService(retrieval_service=None)
+    chunk = SimpleNamespace(heading_path=())
+    pronoun = "It closes the drone bay on Sundays."
+    explicit = "The station closes the drone bay on Sundays."
+    candidates = [(-3, 0, 0, chunk, pronoun), (-3, 0, 1, chunk, explicit)]
+    terms = service._query_terms("When does the station close the drone bay?")
+    weights = service._term_weights(terms, candidates)
+    assert service._weighted_score(
+        candidates[1], terms, weights
+    ) > service._weighted_score(candidates[0], terms, weights)
