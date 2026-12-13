@@ -12,7 +12,9 @@ export const backendCitationSchema = z.object({
   heading_path: z.array(z.string()).optional(),
   char_start: z.number().int().nullable().optional(),
   char_end: z.number().int().nullable().optional(),
-  verification_status: z.enum(['verified', 'source_unavailable', 'unverified']),
+  verification_status: z
+    .enum(['verified', 'source_unavailable', 'unverified'])
+    .catch('unverified'),
   quote: z.string().optional().default(''),
   citation_origin: z
     .enum(['exact_source_span', 'chunk_evidence', 'bounded_excerpt'])
@@ -25,6 +27,10 @@ export const backendAnswerResponseSchema = z.object({
   insufficient_evidence: z.boolean(),
   abstention_reason: z.string().nullable().optional().default(null),
   citations: z.array(backendCitationSchema).default([]),
+  verification_summary: z
+    .enum(['none', 'verified', 'partial', 'source_unavailable', 'unverified'])
+    .catch('unverified'),
+  confidence: z.enum(['high', 'medium', 'low']).catch('low'),
 });
 
 export type BackendCitationPayload = z.infer<typeof backendCitationSchema>;
@@ -64,16 +70,11 @@ export function mapAnswerResponseToResult(payload: BackendAnswerResponsePayload)
     };
   });
 
-  const confidence = payload.insufficient_evidence
-    ? 'low'
-    : citations.length > 0
-      ? 'high'
-      : 'medium';
-
   return {
     answer: payload.answer,
     citations,
-    confidence,
+    confidence: payload.confidence,
+    verificationSummary: payload.verification_summary,
     hasRelevantInfo: !payload.insufficient_evidence,
     insufficientEvidence: payload.insufficient_evidence,
     abstentionReason: payload.abstention_reason ?? null,
@@ -90,7 +91,6 @@ export async function askSourceQuestion(
       method: 'POST',
       body: JSON.stringify({
         query: question,
-        limit: 5,
         document_id: sourceId,
       }),
     }

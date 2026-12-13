@@ -11,3 +11,10 @@ starlette==1.10.0
 python-dotenv
 idna==3.20
 email-validator
+
+pypdf==7.3.1
+python-docx==1.2.0
+openpyxl==3.1.5
+python-multipart==0.0.34
+defusedxml==0.7.1
+PyJWT[crypto]==2.15.1

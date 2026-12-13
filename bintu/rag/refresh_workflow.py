@@ -80,6 +80,15 @@ async def refresh_user_knowledge(
         )
 
     canonical_url = (details["document"].get("canonical_url") or "").strip()
+    if canonical_url.startswith("upload://"):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "refresh_not_supported",
+                "message": "Uploaded documents cannot be refreshed from a URL.",
+                "hint": "Upload the updated file to create a new revision.",
+            },
+        )
     if not canonical_url:
         raise HTTPException(
             status_code=422,

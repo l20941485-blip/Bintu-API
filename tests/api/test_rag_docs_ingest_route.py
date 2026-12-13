@@ -66,7 +66,9 @@ class RagDocsIngestRouteTests(unittest.TestCase):
         self.client = TestClient(self.app)
 
     def test_ingests_documentation_into_docs_collection(self) -> None:
+        audit = AsyncMock()
         with (
+            patch.object(rag_routes, "record_service_ingest_audit", new=audit),
             patch.object(
                 rag_routes.routes_common,
                 "verify_api_access",
@@ -131,6 +133,13 @@ class RagDocsIngestRouteTests(unittest.TestCase):
             body["chunks"][0]["chunk_id"],
             "chunk-docs-1",
         )
+
+        audit.assert_awaited_once()
+        audit_kwargs = audit.await_args.kwargs
+        self.assertEqual(audit_kwargs["document_id"], "document-docs")
+        self.assertEqual(audit_kwargs["revision_id"], "revision-1")
+        self.assertEqual(audit_kwargs["detail"]["route"], "docs_ingest")
+        self.assertNotIn("url", audit_kwargs["detail"])
 
         self.assertEqual(len(self.ingestion.requests), 1)
         request = self.ingestion.requests[0]

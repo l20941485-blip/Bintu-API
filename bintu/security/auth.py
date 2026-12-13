@@ -9,11 +9,14 @@ import hashlib
 import hmac
 import json
 import logging
+import threading
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request as URLRequest
 from urllib.request import urlopen
 
+import jwt
 from fastapi import HTTPException
 from fastapi.security import APIKeyHeader, HTTPBearer
 from starlette.requests import Request
@@ -127,6 +130,72 @@ def verify_mcp_execution_access(request: Request, settings: Settings) -> None:
     verify_mcp_api_access(request, settings)
 
 
+_JWKS_LIFESPAN_SECONDS = 600
+_EMAIL_CONFIRMED_TTL_SECONDS = 900
+_EMAIL_CONFIRMED_MAX_ENTRIES = 10_000
+_state_lock = threading.Lock()
+_jwks_clients: dict[str, jwt.PyJWKClient] = {}
+_confirmed_users: dict[str, float] = {}
+
+
+def _jwks_client(base_url: str) -> jwt.PyJWKClient:
+    with _state_lock:
+        client = _jwks_clients.get(base_url)
+        if client is None:
+            client = jwt.PyJWKClient(
+                f"{base_url}/auth/v1/.well-known/jwks.json",
+                lifespan=_JWKS_LIFESPAN_SECONDS,
+                timeout=5,
+            )
+            _jwks_clients[base_url] = client
+        return client
+
+
+def _locally_verified_subject(token: str, supabase_url: str) -> str | None:
+    """Subject of a token verified against Supabase's public keys.
+
+    Returns None whenever local verification cannot vouch for the token, so
+    the caller falls back to the authoritative Supabase lookup.
+    """
+    base_url = supabase_url.rstrip("/")
+    try:
+        key = _jwks_client(base_url).get_signing_key_from_jwt(token).key
+        claims = jwt.decode(
+            token,
+            key,
+            algorithms=["ES256"],
+            audience="authenticated",
+            issuer=f"{base_url}/auth/v1",
+            options={"require": ["exp", "sub"]},
+        )
+    except jwt.PyJWTError:
+        return None
+    subject = claims.get("sub")
+    return subject if isinstance(subject, str) and subject else None
+
+
+def _email_confirmed_recently(user_id: str) -> bool:
+    with _state_lock:
+        expires_at = _confirmed_users.get(user_id)
+        if expires_at is None:
+            return False
+        if expires_at <= time.monotonic():
+            del _confirmed_users[user_id]
+            return False
+        return True
+
+
+def _remember_email_confirmed(user_id: str) -> None:
+    now = time.monotonic()
+    with _state_lock:
+        if len(_confirmed_users) >= _EMAIL_CONFIRMED_MAX_ENTRIES:
+            for key in [k for k, v in _confirmed_users.items() if v <= now]:
+                del _confirmed_users[key]
+            if len(_confirmed_users) >= _EMAIL_CONFIRMED_MAX_ENTRIES:
+                _confirmed_users.clear()
+        _confirmed_users[user_id] = now + _EMAIL_CONFIRMED_TTL_SECONDS
+
+
 def verify_supabase_user(request: Request, settings: Settings) -> str:
     authorization = request.headers.get("Authorization", "")
     scheme, separator, token = authorization.partition(" ")
@@ -195,6 +264,10 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
                 "message": "Mobile sign-in is unavailable.",
             },
         )
+
+    verified_subject = _locally_verified_subject(token, settings.supabase_url)
+    if verified_subject and _email_confirmed_recently(verified_subject):
+        return verified_subject
 
     try:
         auth_request = URLRequest(
@@ -283,6 +356,7 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
                 "message": "Verify your email address before using the app.",
             },
         )
+    _remember_email_confirmed(user_id)
     return user_id
 
 

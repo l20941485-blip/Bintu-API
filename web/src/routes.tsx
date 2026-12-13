@@ -1,11 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { AppShell } from './components/layout/AppShell';
-import { FloorPanel } from './components/FloorPanel';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { getStoredBearerToken, persistAuthSession } from './api/client';
 import { supabase } from './lib/supabase';
+import { resolveAuthGate } from './lib/authGate';
 
 const SourceDetailPage = lazy(() =>
   import('./pages/SourceDetailPage').then((m) => ({ default: m.SourceDetailPage }))
@@ -29,7 +29,13 @@ function RouteFallback() {
   );
 }
 
-function RequireAuth({ children }: { children: React.ReactNode }) {
+function RequireAuth({
+  children,
+  requireSignIn = false,
+}: {
+  children: React.ReactNode;
+  requireSignIn?: boolean;
+}) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [hasToken, setHasToken] = useState<boolean>(() => hasStoredBearerToken());
 
@@ -79,7 +85,9 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  if (session === undefined && !hasToken) {
+  const gate = resolveAuthGate({ requireSignIn, session, hasToken });
+
+  if (gate === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-500 dark:bg-slate-950">
         Loading Bintu session…
@@ -87,14 +95,16 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Open directly to the app shell; sign in via /login or account actions when needed.
+  if (gate === 'redirect') {
+    return <Navigate to="/login" replace />;
+  }
 
   return <>{children}</>;
 }
 
 function ProtectedAppShell() {
   return (
-    <RequireAuth>
+    <RequireAuth requireSignIn>
       <AppShell />
     </RequireAuth>
   );
@@ -112,26 +122,18 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: (
-      <RequireAuth>
+      <RequireAuth requireSignIn>
         <WorkspacePage />
       </RequireAuth>
     ),
   },
   {
     path: '/workspace',
-    element: (
-      <RequireAuth>
-        <WorkspacePage />
-      </RequireAuth>
-    ),
+    element: <Navigate to="/" replace />,
   },
   {
     element: <ProtectedAppShell />,
     children: [
-      {
-        path: '/floor',
-        element: <FloorPanel />,
-      },
       {
         path: '/sources/:sourceId',
         element: (

@@ -56,6 +56,8 @@ async def authenticate_principal(request: Request) -> Principal:
             return IdentityService.principal_for_api_key(
                 verified.user_id,
                 verified.scopes,
+                organization_id=verified.organization_id,
+                api_key_id=verified.api_key_id,
             )
     if not secret:
         raise HTTPException(
@@ -98,12 +100,21 @@ async def authorize_access(
                 "message": "Bintu access services are not configured.",
             },
         )
-    return await AccessService(SupabaseAccessRepository(client)).authorize(
+    from bintu.audit.service import AuditService
+    from bintu.audit.supabase import SupabaseAuditRepository
+
+    decision = await AccessService(SupabaseAccessRepository(client)).authorize(
         principal,
         action=action,
         organization_id=organization_id,
         collection_id=collection_id,
     )
+    await AuditService(SupabaseAuditRepository(client)).record_decision(
+        principal,
+        decision,
+        action=action,
+    )
+    return decision
 
 
 __all__ = [

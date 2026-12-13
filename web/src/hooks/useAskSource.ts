@@ -36,6 +36,7 @@ export function useAskSource(sourceId: string | null) {
           content: assistantContent,
           citations: result.citations,
           confidence: result.confidence,
+          verificationSummary: result.verificationSummary,
           insufficientEvidence: result.insufficientEvidence,
           abstentionReason: result.abstentionReason,
           timestamp: new Date().toISOString(),

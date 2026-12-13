@@ -1,6 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { clearStoredAuthState, getApiBaseUrl } from '../../api/client';
-import { supabase } from '../../lib/supabase';
+import { signOutEverywhere } from '../../lib/signOut';
 
 export function TopNav() {
   const location = useLocation();
@@ -9,22 +8,7 @@ export function TopNav() {
   const isActive = (path: string) => location.pathname === path;
 
   async function handleSignOut() {
-    const apiBase = getApiBaseUrl().replace(/\/$/, '');
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-
-    if (token) {
-      await fetch(`${apiBase}/api/v1/auth/signout`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      }).catch(() => {});
-    }
-
-    clearStoredAuthState();
-    await supabase.auth.signOut();
+    await signOutEverywhere();
     navigate('/login', { replace: true });
   }
 
@@ -54,16 +38,6 @@ export function TopNav() {
                 }`}
               >
                 Research
-              </Link>
-              <Link
-                to="/floor"
-                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                  isActive('/floor')
-                    ? 'bg-primary-50 text-primary-700'
-                    : 'text-slate-600 hover:text-slate-800 hover:bg-slate-50'
-                }`}
-              >
-                Floor
               </Link>
               <Link
                 to="/settings"

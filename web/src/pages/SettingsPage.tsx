@@ -5,6 +5,7 @@ import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { getApiBaseUrl, getStoredApiKey, setStoredApiKey } from '../api/client';
 import { supabase } from '../lib/supabase';
+import { signOutEverywhere } from '../lib/signOut';
 
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -42,8 +43,10 @@ export function SettingsPage() {
   }
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
+    await signOutEverywhere();
     setSessionEmail(null);
+    setApiKeyInput('');
+    setHasStoredKey(false);
     navigate('/login', { replace: true });
   }
 

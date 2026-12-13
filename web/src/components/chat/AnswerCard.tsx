@@ -92,7 +92,7 @@ export function AnswerCard({
             Reason: {abstentionReason}
           </p>
         )}
-        <CitationList citations={citations} />
+        <CitationList citations={citations} answer={answer} />
       </div>
     );
   }
@@ -120,7 +120,7 @@ export function AnswerCard({
       <div className="text-sm text-slate-700 leading-relaxed">
         {renderAnswerWithCitations(answer)}
       </div>
-      <CitationList citations={citations} />
+      <CitationList citations={citations} answer={answer} />
     </div>
   );
 }

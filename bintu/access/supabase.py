@@ -54,6 +54,11 @@ def _normalize_collections(rows: list[Any]) -> list[dict[str, object]]:
             {
                 "collection_id": collection_id,
                 "access_labels": labels,
+                "owner_user_id": (
+                    row["owner_user_id"]
+                    if isinstance(row.get("owner_user_id"), str)
+                    else None
+                ),
             }
         )
     return normalized
@@ -146,3 +151,24 @@ class SupabaseAccessRepository:
             .eq("organization_id", organization_id)
         )
         return _normalize_collections(getattr(response, "data", None) or [])
+
+    async def get_collection_role(
+        self,
+        *,
+        user_id: str,
+        collection_id: str,
+    ) -> str | None:
+        response = await _exec(
+            self._client.table("collection_members")
+            .select("role")
+            .eq("user_id", user_id)
+            .eq("collection_id", collection_id)
+            .maybe_single()
+        )
+        if response is None:
+            return None
+        row = getattr(response, "data", None)
+        role = row.get("role") if isinstance(row, dict) else None
+        if not isinstance(role, str):
+            return None
+        return role.strip() or None

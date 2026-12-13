@@ -46,7 +46,7 @@ def _auth_patches(user_id: str = "api-key-user") -> ExitStack:
             new=AsyncMock(return_value=_principal(user_id)),
         )
     )
-    stack.enter_context(
+    stack.authorize = stack.enter_context(  # type: ignore[attr-defined]
         patch(
             "bintu.api.routes.rag.authorize_access",
             new=AsyncMock(
@@ -312,7 +312,7 @@ def test_mobile_ingest_persists_authorized_knowledge(ingestion_client):
         page_title="Example Documentation",
     )
 
-    with _auth_patches("user-1"), patch(
+    with _auth_patches("user-1") as auth, patch(
         "bintu.api.routes.rag.fetch_and_extract",
         new=AsyncMock(return_value=(fetched, result, "none", False)),
     ), patch(
@@ -343,6 +343,7 @@ def test_mobile_ingest_persists_authorized_knowledge(ingestion_client):
     assert request.access_context.user_id == "user-1"
     assert request.canonical_url == "https://example.com/docs"
     assert request.access_labels == ()
+    assert auth.authorize.await_args.kwargs["action"] == "ingest"
 
 
 def test_api_key_answer_forwards_optional_document_id(client):

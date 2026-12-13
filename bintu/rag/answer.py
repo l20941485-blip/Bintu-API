@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import math
 import re
 import time
 from dataclasses import dataclass
@@ -46,6 +47,15 @@ _STOPWORDS = frozenset(
 )
 
 
+_AUXILIARY_QUERY_WORDS = frozenset(
+    {
+        "can", "could", "did", "do", "does", "had", "has", "have",
+        "is", "are", "was", "were", "will", "would", "should",
+        "about", "me", "my", "show", "give", "summarize", "explain",
+    }
+)
+
+
 @dataclass(frozen=True)
 class RagCitation:
     """A chunk-level citation attached to a grounded answer."""
@@ -72,6 +82,14 @@ class RagAnswer:
     retrieved_chunks: tuple[RetrievedChunk, ...]
     insufficient_evidence: bool
     abstention_reason: str | None = None
+
+
+_GENERIC_QUERY_WORDS = frozenset(
+    {
+        "page", "one", "say", "tell", "mention", "document", "file",
+        "paper", "section", "passage", "without",
+    }
+)
 
 
 class RagAnswerService:
@@ -210,11 +228,38 @@ class RagAnswerService:
 
         citations: list[RagCitation] = []
         seen_citation_chunks: set[str] = set()
+        statements_by_chunk: dict[str, list[str]] = {}
+        for chunk, statement, _ in evidence:
+            statements_by_chunk.setdefault(chunk.chunk_id, []).append(statement)
         for chunk, _, _ in evidence:
             if chunk.chunk_id in seen_citation_chunks:
                 continue
             seen_citation_chunks.add(chunk.chunk_id)
-            citations.append(await self._to_citation(chunk, access_context=access_context))
+            citation = await self._to_citation(
+                chunk,
+                access_context=access_context,
+                statements=tuple(statements_by_chunk[chunk.chunk_id]),
+            )
+            if citation is None:
+                continue
+            citations.append(citation)
+
+        if not citations:
+            answer = RagAnswer(
+                answer="",
+                citations=(),
+                retrieved_chunks=tuple(chunks),
+                insufficient_evidence=True,
+                abstention_reason="no_verified_citation",
+            )
+            self._record(
+                query=query,
+                answer=answer,
+                access_context=access_context,
+                selected_evidence_count=len(evidence),
+                started_at=started_at,
+            )
+            return answer
 
         answer = RagAnswer(
             answer=" ".join(
@@ -312,12 +357,23 @@ class RagAnswerService:
         # Represent every meaningful query clause with its strongest
         # informative statement.
         for clause_terms in clauses:
-            required_matches = self._min_matches_required(clause_terms)
             distinctive = self._distinctive_terms(clause_terms)
+            content_terms = self._content_terms(clause_terms)
+            if not content_terms:
+                continue
+            required_matches = min(
+                self._min_matches_required(clause_terms), len(content_terms)
+            )
+            clause_candidates = self._score_candidates(chunks, clause_terms)
+            weights = self._term_weights(clause_terms, clause_candidates)
             matching = [
                 candidate
-                for candidate in self._score_candidates(chunks, clause_terms)
-                if -candidate[0] >= required_matches
+                for candidate in clause_candidates
+                if self._content_match_count(candidate, content_terms)
+                >= required_matches
+                and self._has_distinctive_match(
+                    candidate[4], candidate[3].heading_path, content_terms
+                )
                 and not self._is_low_information(candidate[4])
                 and (
                     len(clause_terms) < 4
@@ -328,10 +384,34 @@ class RagAnswerService:
                     )
                 )
             ]
+            prose_matching = [
+                c for c in matching if not c[4].rstrip().endswith(":")
+            ]
+            colon_matching = [
+                c for c in matching if c[4].rstrip().endswith(":")
+            ]
+            colon_floor = max(required_matches, 2)
+            if prose_matching:
+                best_prose = max(
+                    self._content_match_count(c, content_terms)
+                    for c in prose_matching
+                )
+                colon_floor = max(colon_floor, best_prose + 1)
+            matching = prose_matching + [
+                c
+                for c in colon_matching
+                if self._content_match_count(c, content_terms) >= colon_floor
+            ]
             if not matching:
                 continue
 
-            matching.sort()
+            matching.sort(
+                key=lambda c: (
+                    -self._weighted_score(c, clause_terms, weights),
+                    c[1],
+                    c[2],
+                )
+            )
             for candidate in matching:
                 _, chunk_index, statement_index, _, _ = candidate
                 if add(chunk_index, statement_index):
@@ -361,7 +441,7 @@ class RagAnswerService:
             following = statement_index + 1
             while following < len(statements) and len(selected) < 5:
                 neighbor = statements[following]
-                if not self._is_low_information(neighbor):
+                if not self._is_low_information(neighbor) and not neighbor.rstrip().endswith(":"):
                     add(chunk_index, following)
                 following += 1
 
@@ -416,6 +496,23 @@ class RagAnswerService:
             if len(term) >= 3 or any(ch.isdigit() or ch == "_" for ch in term)
         )
 
+    def _content_terms(self, query_terms: frozenset[str]) -> frozenset[str]:
+        generic = frozenset(
+            self._normalize_term(w)
+            for w in (*_GENERIC_QUERY_WORDS, *_AUXILIARY_QUERY_WORDS)
+        )
+        return frozenset(query_terms - generic)
+
+    def _content_match_count(
+        self,
+        candidate: tuple[int, int, int, RetrievedChunk, str],
+        content_terms: frozenset[str],
+    ) -> int:
+        evidence_terms = self._terms(candidate[4]) | self._terms(
+            " ".join(candidate[3].heading_path)
+        )
+        return len(content_terms & evidence_terms)
+
     def _has_distinctive_match(
         self,
         statement: str,
@@ -427,21 +524,111 @@ class RagAnswerService:
         evidence_terms = self._terms(statement) | self._terms(" ".join(heading_path))
         return bool(distinctive_terms & evidence_terms)
 
+    @staticmethod
+    def _is_heading_line(line: str) -> bool:
+        body = re.sub(r"^\d+(?:\.\d+)*[.)]?\s+", "", line)
+        numbered = body != line
+        words = body.split()
+        if not words or len(words) > 6 or body[-1] in ".!?:;":
+            return False
+        return numbered or all(w[0].isupper() for w in words if w[0].isalpha())
+
+    _CODE_LINE_RE = re.compile(
+        r"^(?:>>>|\.\.\.(?:\s|$)|Traceback\b|File \"|"
+        r"(?:def|class|import)\s+\w|"
+        r"raise\s+[A-Z]\w*(?:\(|\s*$|\s+#|\s+from\b)|"
+        r"(?:try|finally):\s*$|except\b.*:\s*$)"
+    )
+
+    @classmethod
+    def _is_code_line(cls, raw_line: str, stripped: str) -> bool:
+        if raw_line.startswith(("\t", "    ")) and not re.match(
+            r"^(?:[-*\u2022]|\d+[.)])\s", stripped
+        ):
+            return True
+        return bool(cls._CODE_LINE_RE.match(stripped))
+
     def _candidate_statements(self, text: str) -> list[str]:
-        statements: list[str] = []
+        blocks: list[str] = []
+        buffer: list[str] = []
+        in_fence = False
 
-        for line in text.splitlines():
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
+        def flush() -> None:
+            if buffer:
+                blocks.append("\n".join(buffer))
+                buffer.clear()
+
+        for raw_line in text.splitlines():
+            stripped = raw_line.strip()
+            if stripped.startswith("```"):
+                in_fence = not in_fence
+                flush()
                 continue
+            if (
+                in_fence
+                or not stripped
+                or stripped.startswith("#")
+                or self._is_heading_line(stripped)
+                or self._is_code_line(raw_line, stripped)
+            ):
+                flush()
+                continue
+            if buffer and (
+                buffer[-1][-1] in ".!?:;"
+                or re.match(r"^(?:[-*\u2022]|\d+[.)])\s", stripped)
+            ):
+                flush()
+            buffer.append(stripped)
+        flush()
 
+        statements: list[str] = []
+        for block in blocks:
             statements.extend(
                 statement.strip()
-                for statement in re.split(r"(?<=[.!?])\s+|;\s+", stripped)
+                for statement in re.split(r"(?<=[.!?])\s+|;\s+", block)
                 if statement.strip()
             )
-
         return statements
+
+    _LEADING_PRONOUN_RE = re.compile(
+        r"^(?:it|this|that|these|those|they|he|she)\b", re.IGNORECASE
+    )
+
+    def _term_weights(
+        self,
+        terms: frozenset[str],
+        candidates: list[tuple[int, int, int, RetrievedChunk, str]],
+    ) -> dict[str, float]:
+        total = len(candidates)
+        weights: dict[str, float] = {}
+        for term in terms:
+            frequency = sum(
+                1
+                for candidate in candidates
+                if term
+                in self._terms(candidate[4])
+                | self._terms(" ".join(candidate[3].heading_path))
+            )
+            weights[term] = math.log((total + 1) / (frequency + 1)) + 1.0
+        return weights
+
+    def _weighted_score(
+        self,
+        candidate: tuple[int, int, int, RetrievedChunk, str],
+        terms: frozenset[str],
+        weights: dict[str, float],
+    ) -> float:
+        body_terms = self._terms(candidate[4])
+        heading_terms = self._terms(" ".join(candidate[3].heading_path))
+        body_matches = terms & body_terms
+        heading_only = (terms & heading_terms) - body_matches
+        if body_matches:
+            score = sum(weights.get(term, 1.0) for term in body_matches | heading_only)
+        else:
+            score = 0.25 * sum(weights.get(term, 1.0) for term in heading_only)
+        if self._LEADING_PRONOUN_RE.match(candidate[4].strip()):
+            score *= 0.6
+        return score
 
     def _query_terms(self, query: str) -> frozenset[str]:
         return frozenset(
@@ -481,7 +668,9 @@ class RagAnswerService:
 
         if normalized.endswith("ies") and len(normalized) > 4:
             normalized = normalized[:-3] + "y"
-        elif normalized.endswith("es") and len(normalized) > 4:
+        elif normalized.endswith(("ches", "shes", "sses", "xes", "zes")) and len(
+            normalized
+        ) > 4:
             normalized = normalized[:-2]
         elif normalized.endswith("s") and not normalized.endswith("ss"):
             normalized = normalized[:-1]
@@ -504,11 +693,29 @@ class RagAnswerService:
         "invalid_offsets": "unverified",
     }
 
+    _MAX_FOCUSED_QUOTE_CHARS = 600
+
+    @staticmethod
+    def _focus_quote(text: str, statements: tuple[str, ...]) -> str | None:
+        spans = []
+        for statement in statements:
+            start = text.find(statement)
+            if start >= 0:
+                spans.append((start, start + len(statement)))
+        if not spans:
+            return None
+        start = min(a for a, _ in spans)
+        end = max(b for _, b in spans)
+        if end - start > RagAnswerService._MAX_FOCUSED_QUOTE_CHARS:
+            start, end = spans[0]
+        return text[start:end].strip() or None
+
     async def _to_citation(
         self,
         chunk: RetrievedChunk,
         *,
         access_context: AccessContext,
+        statements: tuple[str, ...] = (),
     ) -> RagCitation | None:
         source_text: str | None = None
 
@@ -532,6 +739,9 @@ class RagAnswerService:
             quote = chunk.text[:char_end]
         elif chunk.citation_origin in {"chunk_evidence", "exact_source_span"} and not quote:
             quote = chunk.text
+
+        if chunk.citation_origin == "chunk_evidence" and statements:
+            quote = self._focus_quote(chunk.text, statements) or quote
 
         verification = verify_citation(
             citation_origin=effective_origin,
@@ -601,6 +811,8 @@ class RagAnswerService:
 
         if not answer.insufficient_evidence:
             abstention_reason: str | None = None
+        elif answer.abstention_reason:
+            abstention_reason = answer.abstention_reason
         elif not answer.retrieved_chunks:
             abstention_reason = "no_chunks"
         else:

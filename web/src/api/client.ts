@@ -120,10 +120,13 @@ export async function apiRequest<T>(
   const authHeaders = await resolveAuthHeaders(apiKey);
   const url = path.startsWith('http') ? path : `${getApiBaseUrl()}${path}`;
 
+  const isFormData =
+    typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;
+
   const response = await fetch(url, {
     ...fetchOptions,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...authHeaders,
       ...headers,
     },
