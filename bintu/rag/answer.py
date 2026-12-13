@@ -466,21 +466,43 @@ class RagAnswerService:
             return False
         return numbered or all(w[0].isupper() for w in words if w[0].isalpha())
 
+    _CODE_LINE_RE = re.compile(
+        r"^(?:>>>|\.\.\.(?:\s|$)|Traceback\b|File \"|"
+        r"(?:def|class|import)\s+\w|"
+        r"raise\s+[A-Z]\w*(?:\(|\s*$|\s+#|\s+from\b)|"
+        r"(?:try|finally):\s*$|except\b.*:\s*$)"
+    )
+
+    @classmethod
+    def _is_code_line(cls, raw_line: str, stripped: str) -> bool:
+        if raw_line.startswith(("\t", "    ")) and not re.match(
+            r"^(?:[-*\u2022]|\d+[.)])\s", stripped
+        ):
+            return True
+        return bool(cls._CODE_LINE_RE.match(stripped))
+
     def _candidate_statements(self, text: str) -> list[str]:
         blocks: list[str] = []
         buffer: list[str] = []
+        in_fence = False
 
         def flush() -> None:
             if buffer:
                 blocks.append("\n".join(buffer))
                 buffer.clear()
 
-        for line in text.splitlines():
-            stripped = line.strip()
+        for raw_line in text.splitlines():
+            stripped = raw_line.strip()
+            if stripped.startswith("```"):
+                in_fence = not in_fence
+                flush()
+                continue
             if (
-                not stripped
+                in_fence
+                or not stripped
                 or stripped.startswith("#")
                 or self._is_heading_line(stripped)
+                or self._is_code_line(raw_line, stripped)
             ):
                 flush()
                 continue
@@ -497,7 +519,7 @@ class RagAnswerService:
             statements.extend(
                 statement.strip()
                 for statement in re.split(r"(?<=[.!?])\s+|;\s+", block)
-                if statement.strip()
+                if statement.strip() and not statement.strip().endswith(":")
             )
         return statements
 
