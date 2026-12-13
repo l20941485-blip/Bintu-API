@@ -47,6 +47,7 @@ from pydantic import ValidationError
 from bintu.api import mcp_adapter
 from bintu.api.scrape_adapter import fetch_and_extract as routes_common_fetch_and_extract
 from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result
+from bintu.identity.supabase import SupabaseAPIKeyRepository
 from bintu.mcp.assistant import ASSISTANT_TOOL_NAME, CHAT_TOOL_NAME, call_assistant_tool, call_chat_tool
 from bintu.mcp.protocol import (
     AUTH_REQUIRED,
@@ -107,6 +108,10 @@ from bintu.observability import (
     log_extraction_completed,
     log_extraction_failed,
 )
+from bintu.security.api_keys import (
+    bintu_api_key_from_headers,
+    verify_bintu_api_key,
+)
 from bintu.security.auth import (
     mcp_rate_limit_identity,
     verify_mcp_execution_access,
@@ -118,6 +123,23 @@ MAX_MCP_BODY_BYTES = _PROTOCOL_MAX_MCP_BODY_BYTES
 logger = logging.getLogger("bintu.mcp.streamable")
 
 router = APIRouter(tags=["MCP"])
+
+
+async def _database_key_accepted(request: Request) -> bool:
+    """True when the request carries an active per-user Bintu database key."""
+    secret = bintu_api_key_from_headers(request.headers)
+    client = getattr(request.app.state, "supabase_client", None)
+    if not secret or client is None:
+        return False
+    try:
+        verified = await verify_bintu_api_key(
+            secret,
+            SupabaseAPIKeyRepository(client),
+        )
+    except Exception:
+        logger.warning("mcp_api_key_lookup_failed")
+        return False
+    return verified is not None
 
 
 def _rpc_result(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
@@ -590,7 +612,8 @@ async def mcp_messages(request: Request):
         # Failures stay inside the JSON-RPC envelope (HTTP 401 + code -32001)
         # so strict validators never see a bare REST {"detail": ...} body.
         try:
-            verify_mcp_execution_access(request, settings)
+            if not await _database_key_accepted(request):
+                verify_mcp_execution_access(request, settings)
         except HTTPException as error:
             detail = error.detail if isinstance(error.detail, dict) else {"message": "Authentication required."}
             return JSONResponse(

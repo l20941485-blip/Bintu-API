@@ -12,7 +12,10 @@ from bintu.access.supabase import SupabaseAccessRepository
 from bintu.identity.models import Principal
 from bintu.identity.service import IdentityService
 from bintu.identity.supabase import SupabaseAPIKeyRepository
-from bintu.security.api_keys import verify_bintu_api_key
+from bintu.security.api_keys import (
+    bintu_api_key_from_headers,
+    verify_bintu_api_key,
+)
 from bintu.security.auth import (
     api_key_scheme,
     bearer_scheme,
@@ -40,12 +43,16 @@ def require_access_context(decision: AccessDecision) -> AccessContext:
 async def authenticate_principal(request: Request) -> Principal:
     settings = request.app.state.settings
     authorization = request.headers.get("Authorization", "")
-    scheme, separator, _token = authorization.partition(" ")
-    if separator and scheme.lower() == "bearer":
+    scheme, separator, token = authorization.partition(" ")
+    if (
+        separator
+        and scheme.lower() == "bearer"
+        and not token.strip().startswith("bintu_")
+    ):
         user_id = await asyncio.to_thread(verify_supabase_user, request, settings)
         return IdentityService.principal_for_user(user_id)
 
-    secret = request.headers.get("X-API-Key", "").strip()
+    secret = bintu_api_key_from_headers(request.headers)
     client = getattr(request.app.state, "supabase_client", None)
     if secret and client is not None:
         verified = await verify_bintu_api_key(
