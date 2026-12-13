@@ -64,11 +64,16 @@ export function mapAnswerResponseToResult(payload: BackendAnswerResponsePayload)
     };
   });
 
+  const allVerified =
+    citations.length > 0 && citations.every((c) => c.verificationStatus === 'verified');
+  const hasExactSpan = citations.some((c) => c.citationOrigin === 'exact_source_span');
   const confidence = payload.insufficient_evidence
     ? 'low'
-    : citations.length > 0
+    : allVerified && hasExactSpan
       ? 'high'
-      : 'medium';
+      : citations.length > 0
+        ? 'medium'
+        : 'low';
 
   return {
     answer: payload.answer,

@@ -33,6 +33,7 @@ export function verificationLabel(citations: CitationItem[]): string {
   if (citations.length === 0) return 'No citations';
   if (citations.every((c) => c.verification === 'verified')) return 'Verified citations';
   if (citations.some((c) => c.verification === 'verified')) return 'Partly verified';
+  if (citations.every((c) => c.verification === 'source_unavailable')) return 'Source unavailable';
   return 'Unverified citations';
 }
 

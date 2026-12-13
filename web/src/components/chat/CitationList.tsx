@@ -3,9 +3,10 @@ import { CitationCard } from './CitationCard';
 
 interface CitationListProps {
   citations: Citation[];
+  answer?: string;
 }
 
-export function CitationList({ citations }: CitationListProps) {
+export function CitationList({ citations, answer }: CitationListProps) {
   if (citations.length === 0) return null;
 
   return (
@@ -15,7 +16,7 @@ export function CitationList({ citations }: CitationListProps) {
       </h4>
       <div className="space-y-2">
         {citations.map((citation) => (
-          <CitationCard key={`${citation.number}-${citation.chunkId ?? ''}-${citation.revisionId ?? ''}`} citation={citation} />
+          <CitationCard key={`${citation.number}-${citation.chunkId ?? ''}-${citation.revisionId ?? ''}`} citation={citation} answer={answer} />
         ))}
       </div>
     </div>

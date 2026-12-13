@@ -2,13 +2,22 @@ import { useState } from 'react';
 import type { Citation } from '../../types/citation';
 import { truncateText } from '../../lib/format';
 import { Badge } from '../common/Badge';
+import { focusExcerpt } from '../../lib/excerpt';
+
+const VERIFICATION_LABELS: Record<string, string> = {
+  verified: 'Quote verified',
+  unverified: 'Quote not verified',
+  source_unavailable: 'Source unavailable',
+};
 
 interface CitationCardProps {
   citation: Citation;
+  answer?: string;
 }
 
-export function CitationCard({ citation }: CitationCardProps) {
+export function CitationCard({ citation, answer }: CitationCardProps) {
   const [showProvenance, setShowProvenance] = useState(false);
+  const excerpt = focusExcerpt(citation.excerpt, answer);
 
   const hasSpan =
     typeof citation.charStart === 'number' && typeof citation.charEnd === 'number';
@@ -35,9 +44,11 @@ export function CitationCard({ citation }: CitationCardProps) {
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-0.5">
-            <h4 className="text-sm font-semibold text-slate-800 break-all">
-              {citation.sourceTitle}
-            </h4>
+            {citation.sourceTitle !== citation.sourceUrl && (
+              <h4 className="text-sm font-semibold text-slate-800 break-all">
+                {citation.sourceTitle}
+              </h4>
+            )}
             {citation.verificationStatus && (
               <Badge
                 variant={
@@ -48,7 +59,7 @@ export function CitationCard({ citation }: CitationCardProps) {
                       : 'warning'
                 }
               >
-                {citation.verificationStatus}
+                {VERIFICATION_LABELS[citation.verificationStatus] ?? citation.verificationStatus}
               </Badge>
             )}
           </div>
@@ -59,9 +70,12 @@ export function CitationCard({ citation }: CitationCardProps) {
             </p>
           )}
 
-          <p className="text-sm text-slate-600 italic mb-2">
-            &ldquo;{truncateText(citation.excerpt, 200)}&rdquo;
+          <p className="text-sm text-slate-600 italic mb-1">
+            &ldquo;{excerpt.focused ? excerpt.text : truncateText(excerpt.text, 200)}&rdquo;
           </p>
+          {!excerpt.focused && citation.citationOrigin === 'chunk_evidence' && (
+            <p className="text-xs text-slate-400 mb-2">Start of retrieved passage</p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <a
