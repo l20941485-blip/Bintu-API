@@ -798,6 +798,7 @@ export function WorkspacePage() {
                 'Insufficient evidence in this source to answer reliably.',
               citations: result.citations,
               confidence: result.confidence,
+              verificationSummary: result.verificationSummary,
               insufficientEvidence: result.insufficientEvidence,
               abstentionReason: result.abstentionReason,
             },

@@ -1,4 +1,4 @@
-import type { ChatMessage as ApiMessage } from '../../types/chat';
+import type { ChatMessage as ApiMessage, VerificationSummary } from '../../types/chat';
 import type { Citation } from '../../types/citation';
 
 export interface CitationItem {
@@ -29,12 +29,16 @@ export interface SourceMeta {
   format: string;
 }
 
-export function verificationLabel(citations: CitationItem[]): string {
-  if (citations.length === 0) return 'No citations';
-  if (citations.every((c) => c.verification === 'verified')) return 'Verified citations';
-  if (citations.some((c) => c.verification === 'verified')) return 'Partly verified';
-  if (citations.every((c) => c.verification === 'source_unavailable')) return 'Source unavailable';
-  return 'Unverified citations';
+const SUMMARY_LABELS: Record<VerificationSummary, string> = {
+  none: 'No citations',
+  verified: 'Verified citations',
+  partial: 'Partly verified',
+  source_unavailable: 'Source unavailable',
+  unverified: 'Unverified citations',
+};
+
+export function verificationLabel(summary: VerificationSummary | undefined): string {
+  return SUMMARY_LABELS[summary ?? 'unverified'];
 }
 
 export function toThreadMessage(
@@ -75,7 +79,7 @@ export function toThreadMessage(
     id: message.id,
     role: 'assistant',
     answer: message.content,
-    confidence: verificationLabel(citations),
+    confidence: verificationLabel(message.verificationSummary),
     citations,
   };
 }
