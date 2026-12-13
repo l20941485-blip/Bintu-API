@@ -228,11 +228,38 @@ class RagAnswerService:
 
         citations: list[RagCitation] = []
         seen_citation_chunks: set[str] = set()
+        statements_by_chunk: dict[str, list[str]] = {}
+        for chunk, statement, _ in evidence:
+            statements_by_chunk.setdefault(chunk.chunk_id, []).append(statement)
         for chunk, _, _ in evidence:
             if chunk.chunk_id in seen_citation_chunks:
                 continue
             seen_citation_chunks.add(chunk.chunk_id)
-            citations.append(await self._to_citation(chunk, access_context=access_context))
+            citation = await self._to_citation(
+                chunk,
+                access_context=access_context,
+                statements=tuple(statements_by_chunk[chunk.chunk_id]),
+            )
+            if citation is None:
+                continue
+            citations.append(citation)
+
+        if not citations:
+            answer = RagAnswer(
+                answer="",
+                citations=(),
+                retrieved_chunks=tuple(chunks),
+                insufficient_evidence=True,
+                abstention_reason="no_verified_citation",
+            )
+            self._record(
+                query=query,
+                answer=answer,
+                access_context=access_context,
+                selected_evidence_count=len(evidence),
+                started_at=started_at,
+            )
+            return answer
 
         answer = RagAnswer(
             answer=" ".join(
@@ -560,10 +587,14 @@ class RagAnswerService:
         terms: frozenset[str],
         weights: dict[str, float],
     ) -> float:
-        evidence_terms = self._terms(candidate[4]) | self._terms(
-            " ".join(candidate[3].heading_path)
-        )
-        score = sum(weights.get(term, 1.0) for term in terms & evidence_terms)
+        body_terms = self._terms(candidate[4])
+        heading_terms = self._terms(" ".join(candidate[3].heading_path))
+        body_matches = terms & body_terms
+        heading_only = (terms & heading_terms) - body_matches
+        if body_matches:
+            score = sum(weights.get(term, 1.0) for term in body_matches | heading_only)
+        else:
+            score = 0.25 * sum(weights.get(term, 1.0) for term in heading_only)
         if self._LEADING_PRONOUN_RE.match(candidate[4].strip()):
             score *= 0.6
         return score
@@ -631,11 +662,29 @@ class RagAnswerService:
         "invalid_offsets": "unverified",
     }
 
+    _MAX_FOCUSED_QUOTE_CHARS = 600
+
+    @staticmethod
+    def _focus_quote(text: str, statements: tuple[str, ...]) -> str | None:
+        spans = []
+        for statement in statements:
+            start = text.find(statement)
+            if start >= 0:
+                spans.append((start, start + len(statement)))
+        if not spans:
+            return None
+        start = min(a for a, _ in spans)
+        end = max(b for _, b in spans)
+        if end - start > RagAnswerService._MAX_FOCUSED_QUOTE_CHARS:
+            start, end = spans[0]
+        return text[start:end].strip() or None
+
     async def _to_citation(
         self,
         chunk: RetrievedChunk,
         *,
         access_context: AccessContext,
+        statements: tuple[str, ...] = (),
     ) -> RagCitation | None:
         source_text: str | None = None
 
@@ -659,6 +708,9 @@ class RagAnswerService:
             quote = chunk.text[:char_end]
         elif chunk.citation_origin in {"chunk_evidence", "exact_source_span"} and not quote:
             quote = chunk.text
+
+        if chunk.citation_origin == "chunk_evidence" and statements:
+            quote = self._focus_quote(chunk.text, statements) or quote
 
         verification = verify_citation(
             citation_origin=effective_origin,
@@ -728,6 +780,8 @@ class RagAnswerService:
 
         if not answer.insufficient_evidence:
             abstention_reason: str | None = None
+        elif answer.abstention_reason:
+            abstention_reason = answer.abstention_reason
         elif not answer.retrieved_chunks:
             abstention_reason = "no_chunks"
         else:
