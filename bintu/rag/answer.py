@@ -87,7 +87,7 @@ class RagAnswer:
 _GENERIC_QUERY_WORDS = frozenset(
     {
         "page", "one", "say", "tell", "mention", "document", "file",
-        "paper", "section", "passage",
+        "paper", "section", "passage", "without",
     }
 )
 
@@ -357,17 +357,20 @@ class RagAnswerService:
         # Represent every meaningful query clause with its strongest
         # informative statement.
         for clause_terms in clauses:
-            required_matches = self._min_matches_required(clause_terms)
             distinctive = self._distinctive_terms(clause_terms)
             content_terms = self._content_terms(clause_terms)
             if not content_terms:
                 continue
+            required_matches = min(
+                self._min_matches_required(clause_terms), len(content_terms)
+            )
             clause_candidates = self._score_candidates(chunks, clause_terms)
             weights = self._term_weights(clause_terms, clause_candidates)
             matching = [
                 candidate
                 for candidate in clause_candidates
-                if -candidate[0] >= required_matches
+                if self._content_match_count(candidate, content_terms)
+                >= required_matches
                 and self._has_distinctive_match(
                     candidate[4], candidate[3].heading_path, content_terms
                 )
@@ -380,6 +383,24 @@ class RagAnswerService:
                         distinctive,
                     )
                 )
+            ]
+            prose_matching = [
+                c for c in matching if not c[4].rstrip().endswith(":")
+            ]
+            colon_matching = [
+                c for c in matching if c[4].rstrip().endswith(":")
+            ]
+            colon_floor = max(required_matches, 2)
+            if prose_matching:
+                best_prose = max(
+                    self._content_match_count(c, content_terms)
+                    for c in prose_matching
+                )
+                colon_floor = max(colon_floor, best_prose + 1)
+            matching = prose_matching + [
+                c
+                for c in colon_matching
+                if self._content_match_count(c, content_terms) >= colon_floor
             ]
             if not matching:
                 continue
@@ -420,7 +441,7 @@ class RagAnswerService:
             following = statement_index + 1
             while following < len(statements) and len(selected) < 5:
                 neighbor = statements[following]
-                if not self._is_low_information(neighbor):
+                if not self._is_low_information(neighbor) and not neighbor.rstrip().endswith(":"):
                     add(chunk_index, following)
                 following += 1
 
@@ -481,6 +502,16 @@ class RagAnswerService:
             for w in (*_GENERIC_QUERY_WORDS, *_AUXILIARY_QUERY_WORDS)
         )
         return frozenset(query_terms - generic)
+
+    def _content_match_count(
+        self,
+        candidate: tuple[int, int, int, RetrievedChunk, str],
+        content_terms: frozenset[str],
+    ) -> int:
+        evidence_terms = self._terms(candidate[4]) | self._terms(
+            " ".join(candidate[3].heading_path)
+        )
+        return len(content_terms & evidence_terms)
 
     def _has_distinctive_match(
         self,
@@ -555,7 +586,7 @@ class RagAnswerService:
             statements.extend(
                 statement.strip()
                 for statement in re.split(r"(?<=[.!?])\s+|;\s+", block)
-                if statement.strip() and not statement.strip().endswith(":")
+                if statement.strip()
             )
         return statements
 

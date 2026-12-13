@@ -52,7 +52,7 @@ def test_candidate_statements_skip_bare_raise_and_colon_lead_in():
     )
     statements = service._candidate_statements(text)
     assert not any(s.startswith("raise ValueError") for s in statements)
-    assert not any(s.endswith(":") for s in statements)
+    assert "To re-raise an exception without handling it, use the raise statement:" in statements
     assert "The bare form re-raises the active exception." in statements
 
 
