@@ -33,3 +33,7 @@ p45-mcp-chunk-*.json
 mcp-test.json
 .aider*
 *.egg-info/
+
+# local check output
+live_*_check.json
+/response.json
