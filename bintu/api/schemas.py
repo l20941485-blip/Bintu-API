@@ -7,7 +7,7 @@ Important boundaries, invariants, and compatibility notes are documented here so
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 from bintu.extraction.models import CacheInfo as CacheInfo
 from bintu.extraction.models import Provenance as Provenance
@@ -195,6 +195,47 @@ class RagAnswerResponse(BaseModel):
     insufficient_evidence: bool
     abstention_reason: str | None = None
     citations: list[RagAnswerCitation]
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description=(
+            "Overall citation verification state: none when there are no "
+            "citations, verified when all are, partial when some are, "
+            "source_unavailable when none verified and all sources are "
+            "unavailable, otherwise unverified."
+        )
+    )
+    @property
+    def verification_summary(
+        self,
+    ) -> Literal["none", "verified", "partial", "source_unavailable", "unverified"]:
+        statuses = [citation.verification_status for citation in self.citations]
+        if not statuses:
+            return "none"
+        if all(status == "verified" for status in statuses):
+            return "verified"
+        if any(status == "verified" for status in statuses):
+            return "partial"
+        if all(status == "source_unavailable" for status in statuses):
+            return "source_unavailable"
+        return "unverified"
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description=(
+            "high when every citation is verified and at least one is an exact "
+            "source span; medium when citations exist; low when the answer "
+            "abstained or has no citations."
+        )
+    )
+    @property
+    def confidence(self) -> Literal["high", "medium", "low"]:
+        if self.insufficient_evidence or not self.citations:
+            return "low"
+        all_verified = all(c.verification_status == "verified" for c in self.citations)
+        has_exact_span = any(
+            getattr(c, "citation_origin", None) == "exact_source_span"
+            for c in self.citations
+        )
+        return "high" if all_verified and has_exact_span else "medium"
 
 
 class MobileRagAnswerRequest(BaseModel):

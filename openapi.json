@@ -3455,13 +3455,39 @@
             },
             "type": "array",
             "title": "Citations"
+          },
+          "verification_summary": {
+            "type": "string",
+            "enum": [
+              "none",
+              "verified",
+              "partial",
+              "source_unavailable",
+              "unverified"
+            ],
+            "title": "Verification Summary",
+            "description": "Overall citation verification state: none when there are no citations, verified when all are, partial when some are, source_unavailable when none verified and all sources are unavailable, otherwise unverified.",
+            "readOnly": true
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "description": "high when every citation is verified and at least one is an exact source span; medium when citations exist; low when the answer abstained or has no citations.",
+            "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "answer",
           "insufficient_evidence",
-          "citations"
+          "citations",
+          "verification_summary",
+          "confidence"
         ],
         "title": "RagAnswerResponse"
       },

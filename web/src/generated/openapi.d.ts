@@ -922,6 +922,18 @@ export interface components {
             abstention_reason?: string | null;
             /** Citations */
             citations: components["schemas"]["RagAnswerCitation"][];
+            /**
+             * Verification Summary
+             * @description Overall citation verification state: none when there are no citations, verified when all are, partial when some are, source_unavailable when none verified and all sources are unavailable, otherwise unverified.
+             * @enum {string}
+             */
+            readonly verification_summary: "none" | "verified" | "partial" | "source_unavailable" | "unverified";
+            /**
+             * Confidence
+             * @description high when every citation is verified and at least one is an exact source span; medium when citations exist; low when the answer abstained or has no citations.
+             * @enum {string}
+             */
+            readonly confidence: "high" | "medium" | "low";
         };
         /**
          * RagDocsAnswerRequest
