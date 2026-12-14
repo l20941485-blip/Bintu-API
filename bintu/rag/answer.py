@@ -466,6 +466,23 @@ class RagAnswerService:
                     add(chunk_index, following)
                 following += 1
 
+        # A statement that opens with a pronoun depends on the sentence before
+        # it for its subject, so keep a short run of such followers.
+        for chunk_index, statement_index in primary_positions:
+            statements = statements_by_chunk[chunk_index]
+            following = statement_index + 1
+            added = 0
+            while (
+                following < len(statements)
+                and added < 2
+                and len(selected) < 5
+                and self._LEADING_PRONOUN_RE.match(statements[following].strip())
+                and not self._is_low_information(statements[following])
+            ):
+                if add(chunk_index, following):
+                    added += 1
+                following += 1
+
         ordered_indexes = sorted(
             range(len(selected)),
             key=lambda index: selected_keys[index],

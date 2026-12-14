@@ -119,5 +119,27 @@ class EntityTermTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(answer.insufficient_evidence)
 
 
+RESERVED = (
+    "As described in Registry Notes 14 and 22, a number of namespaces such as "
+    "demo.alpha and demo.beta are maintained for training purposes. These "
+    "namespaces may be used as illustrative examples in documents without prior "
+    "coordination with us. They are not available for registration or transfer."
+)
+
+
+class PronounFollowerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_pronoun_followers_complete_the_answer(self) -> None:
+        service = make_service(
+            make_chunk(
+                "iana-c1", RESERVED, ("Reserved Namespaces", "Demonstration namespaces")
+            )
+        )
+        answer = await service.answer(
+            query="Can I register demo.beta?", access_labels=("public",)
+        )
+        self.assertFalse(answer.insufficient_evidence)
+        self.assertIn("not available for registration or transfer", answer.answer)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
