@@ -129,6 +129,7 @@ async def main() -> int:
     parser.add_argument("--corpus", default="realistic_corpus_v2.json")
     parser.add_argument("--questions", default="realistic_questions_v2.json")
     parser.add_argument("--weights", default="0.2,0.5,1.0")
+    parser.add_argument("--dump")
     args = parser.parse_args()
     corpus = _read_json(EVAL_DIR / args.corpus)
     questions = _read_json(EVAL_DIR / args.questions)["questions"]
@@ -147,6 +148,8 @@ async def main() -> int:
         repository = HybridRepository(corpus, vectors, weight)
         results[f"hybrid w={weight}"] = await run(repository, questions)
 
+    if args.dump:
+        Path(args.dump).write_text(json.dumps(results))
     print(f"{'mode':<16}{'retrieved':>10}{'complete':>10}{'wrong':>8}{'abstain':>9}")
     for name, rows in results.items():
         s = summarize(rows)
