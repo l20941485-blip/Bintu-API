@@ -2,18 +2,38 @@
 
 from __future__ import annotations
 
+import logging
+import os
 from typing import Any
 
 from bintu.access.models import AccessContext
 from bintu.integrations.supabase import execute_supabase_rpc
+from bintu.rag.embedding import Embedder
+from bintu.rag.embedding_edge import EdgeFunctionEmbedder
 from bintu.rag.retrieval import RetrievedChunk
+
+logger = logging.getLogger(__name__)
+
+
+def _default_embedder() -> Embedder | None:
+    """Return an Edge embedder only when hybrid retrieval is explicitly enabled."""
+    flag = os.getenv("RAG_HYBRID_RETRIEVAL_ENABLED", "").strip().lower()
+    if flag not in {"1", "true", "yes", "on"}:
+        return None
+    url = os.getenv("SUPABASE_URL", "").strip()
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if not url or not key:
+        return None
+    region = os.getenv("EMBEDDING_FUNCTION_REGION", "").strip() or None
+    return EdgeFunctionEmbedder(url, key, region=region)
 
 
 class SupabaseRetrievalRepository:
     """Retrieves RAG chunks through a Supabase RPC."""
 
-    def __init__(self, supabase_client: Any) -> None:
+    def __init__(self, supabase_client: Any, embedder: Embedder | None = None) -> None:
         self._supabase_client = supabase_client
+        self._embedder = embedder if embedder is not None else _default_embedder()
 
     async def search_chunks(
         self,
@@ -48,6 +68,22 @@ class SupabaseRetrievalRepository:
             "p_organization_id": access_context.organization_id,
             "p_document_id": document_id,
         }
+        if self._embedder is not None:
+            try:
+                query_embedding = await self._embedder.embed_query(query)
+                hybrid = await execute_supabase_rpc(
+                    self._supabase_client,
+                    "search_authorized_rag_chunks_hybrid",
+                    {
+                        **params,
+                        "p_query_embedding": query_embedding,
+                        "p_embedding_model": self._embedder.model_name,
+                    },
+                )
+                return [self._to_retrieved_chunk(row) for row in hybrid.data or []]
+            except Exception:
+                logger.warning("hybrid_retrieval_failed_falling_back_to_keyword", exc_info=True)
+
         response = await execute_supabase_rpc(
             self._supabase_client,
             rpc_name,

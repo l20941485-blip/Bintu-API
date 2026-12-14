@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from fastapi import HTTPException, Request
 
@@ -11,13 +12,44 @@ from bintu.api import scrape_adapter as routes_common
 from bintu.api.scrape_adapter import fetch_and_extract
 from bintu.extraction.output import sanitize_url
 from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.rag.embedding_store import SupabaseEmbeddingStore
 from bintu.rag.ingestion import ExtractionIngestionRequest, RagIngestionService
 from bintu.rag.models import IngestedRevision
 from bintu.rag.supabase import SupabaseChunkRepository
+from bintu.rag.supabase_retrieval import _default_embedder
 from bintu.settings import Settings
 
+logger = logging.getLogger(__name__)
+
+EMBED_TIMEOUT_SECONDS = 30.0
 DEFAULT_INGEST_MAX_TOKENS = 6000
 DEFAULT_INGEST_OVERLAP_TOKENS = 1200
+
+
+async def _embed_ingested_chunks(supabase_client, ingested) -> None:
+    """Best-effort: store vectors for new chunks; never fail ingestion."""
+    embedder = _default_embedder()
+    if embedder is None:
+        logger.info(
+            "embedding_after_ingest_skipped reason=no_embedder chunks=%d",
+            len(ingested.chunks),
+        )
+        return
+    try:
+        await asyncio.wait_for(
+            SupabaseEmbeddingStore(supabase_client, embedder).store_chunks(ingested.chunks),
+            timeout=EMBED_TIMEOUT_SECONDS,
+        )
+    except TimeoutError:
+        logger.warning(
+            "embedding_after_ingest_timeout chunks=%d timeout=%.0fs",
+            len(ingested.chunks), EMBED_TIMEOUT_SECONDS,
+        )
+    except Exception:
+        logger.warning(
+            "embedding_after_ingest_failed chunks=%d",
+            len(ingested.chunks), exc_info=True,
+        )
 
 
 async def ingest_url_to_knowledge_core(
@@ -129,7 +161,7 @@ async def ingest_url_to_knowledge_core(
 
     repository = chunk_repository_cls(supabase_client)
     ingestion = ingestion_service_cls(repository)
-    return await ingestion.ingest(
+    ingested = await ingestion.ingest(
         ExtractionIngestionRequest(
             canonical_url=source_url,
             title=result.page_title,
@@ -151,6 +183,8 @@ async def ingest_url_to_knowledge_core(
             chunk_overlap_tokens=overlap_tokens,
         )
     )
+    await _embed_ingested_chunks(supabase_client, ingested)
+    return ingested
 
 
 async def ingest_public_knowledge(

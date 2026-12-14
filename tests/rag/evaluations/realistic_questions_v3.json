@@ -1,0 +1,543 @@
+{
+  "questions": [
+    {
+      "id": "h01",
+      "query_class": "paraphrased_fact",
+      "question": "How long are audit records kept?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d07-c01",
+          "source_url": "https://docs.northstar.invalid/security/audit-records",
+          "text": "Audit records are retained for 365 days"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/audit-records"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h02",
+      "query_class": "exact_fact",
+      "question": "Which hash algorithm signs webhook payloads?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d06-c01",
+          "source_url": "https://docs.northstar.invalid/integrations/webhook-delivery",
+          "text": "Sign webhook payloads with HMAC-SHA256"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/integrations/webhook-delivery"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h03",
+      "query_class": "paraphrased_fact",
+      "question": "What happens to a deleted document during the first month?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d13-c01",
+          "source_url": "https://docs.northstar.invalid/data/retention",
+          "text": "Deleted documents remain recoverable for 30 days"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/data/retention"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h04",
+      "query_class": "paraphrased_fact",
+      "question": "In which region does a new workspace store data unless told otherwise?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d08-c01",
+          "source_url": "https://docs.northstar.invalid/workspaces/data-regions",
+          "text": "The default region is eu-west"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/data-regions"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h05",
+      "query_class": "paraphrased_fact",
+      "question": "How frequently does the status page refresh while an incident is ongoing?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d14-c01",
+          "source_url": "https://docs.northstar.invalid/operations/incidents",
+          "text": "The status page updates every 15 minutes during an incident"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/incidents"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h06",
+      "query_class": "exact_fact",
+      "question": "What header must the Python client send with its key?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d15-c01",
+          "source_url": "https://docs.northstar.invalid/integrations/python",
+          "text": "uses an API key in the X-API-Key header"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/integrations/python"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h07",
+      "query_class": "paraphrased_fact",
+      "question": "How many documents can the phone app keep available offline?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d16-c01",
+          "source_url": "https://docs.northstar.invalid/mobile/offline-access",
+          "text": "stores at most 20 documents for offline access"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/mobile/offline-access"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h08",
+      "query_class": "paraphrased_fact",
+      "question": "What encryption protects notes cached on mobile?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d16-c01",
+          "source_url": "https://docs.northstar.invalid/mobile/offline-access",
+          "text": "encrypts cached notes with AES-256"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/mobile/offline-access"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h09",
+      "query_class": "paraphrased_fact",
+      "question": "How soon after ingestion does the search index catch up?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d17-c01",
+          "source_url": "https://docs.northstar.invalid/knowledge/search-indexing",
+          "text": "Reindexing completes within five minutes after ingestion"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/knowledge/search-indexing"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h10",
+      "query_class": "paraphrased_fact",
+      "question": "During which hours are email alerts silenced?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d18-c01",
+          "source_url": "https://docs.northstar.invalid/workspaces/notifications",
+          "text": "Quiet hours run from 22:00 to 07:00 local time"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/notifications"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h11",
+      "query_class": "exact_fact",
+      "question": "Must callback URLs use a secure protocol?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d19-c01",
+          "source_url": "https://docs.northstar.invalid/security/callbacks",
+          "text": "Callback URLs must use HTTPS"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/callbacks"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h12",
+      "query_class": "paraphrased_fact",
+      "question": "What is the maximum amount of data that may be lost in a disaster?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d09-c01",
+          "source_url": "https://docs.northstar.invalid/recovery/backups",
+          "text": "The recovery point objective (RPO) is 24 hours"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/recovery/backups"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h13",
+      "query_class": "exact_fact",
+      "question": "Which roles exist in a workspace?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d12-c01",
+          "source_url": "https://docs.northstar.invalid/workspaces/roles",
+          "text": "Workspace roles are owner, editor, and viewer"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/workspaces/roles"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h14",
+      "query_class": "paraphrased_fact",
+      "question": "Who must sign off before a destructive restore?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d20-c03",
+          "source_url": "https://docs.northstar.invalid/operations/recovery-manual",
+          "text": "Owners must authorize destructive restore operations"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/operations/recovery-manual"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h15",
+      "query_class": "paraphrased_fact",
+      "question": "Do owner accounts need a second login factor?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d02-c01",
+          "source_url": "https://docs.northstar.invalid/security/authentication",
+          "text": "Multi-factor authentication is required for owner accounts"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/security/authentication"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h16",
+      "query_class": "paraphrased_fact",
+      "question": "What counts toward usage in a subscription?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "d11-c01",
+          "source_url": "https://docs.northstar.invalid/billing/subscriptions",
+          "text": "Usage is measured in successful document ingestions"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.northstar.invalid/billing/subscriptions"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h17",
+      "query_class": "paraphrased_fact",
+      "question": "How large can an upstream response be before Bintu rejects it?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "bintu-c0",
+          "source_url": "https://github.com/l20941485-blip/Bintu-API",
+          "text": "It limits upstream responses to 1 MiB"
+        }
+      ],
+      "expected_source_urls": [
+        "https://github.com/l20941485-blip/Bintu-API"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h18",
+      "query_class": "negative_unsupported",
+      "question": "How much does it cost to restore a deleted document?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h19",
+      "query_class": "negative_unsupported",
+      "question": "What is the maximum number of webhook endpoints per project?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h20",
+      "query_class": "negative_unsupported",
+      "question": "How many editors can a workspace have?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h21",
+      "query_class": "negative_unsupported",
+      "question": "Are backups copied to a second region?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h22",
+      "query_class": "negative_unsupported",
+      "question": "What is the maximum size of an audit export?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h23",
+      "query_class": "negative_unsupported",
+      "question": "How many failed login attempts lock an owner account?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h24",
+      "query_class": "negative_unsupported",
+      "question": "What uptime percentage does the service level agreement guarantee?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h25",
+      "query_class": "negative_unsupported",
+      "question": "What is the price of the premium plan per month?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h26",
+      "query_class": "negative_unsupported",
+      "question": "How many days before renewal is an invoice emailed?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h27",
+      "query_class": "negative_unsupported",
+      "question": "What is the maximum number of documents a project can hold?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h28",
+      "query_class": "negative_unsupported",
+      "question": "Which regions besides eu-west are available for data residency?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h29",
+      "query_class": "negative_unsupported",
+      "question": "How long does a restore operation take to finish?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h30",
+      "query_class": "negative_unsupported",
+      "question": "What is the boiling point of water at sea level?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "h31",
+      "query_class": "negative_unsupported",
+      "question": "Who won the most recent football World Cup?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    }
+  ]
+}

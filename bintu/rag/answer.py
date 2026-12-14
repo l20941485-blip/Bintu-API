@@ -92,6 +92,20 @@ _GENERIC_QUERY_WORDS = frozenset(
 )
 
 
+_MIN_CONTENT_COVERAGE = 0.5
+
+_QUANTITY_QUERY_TERMS = frozenset(
+    {"maximum", "max", "minimum", "min", "limit", "size", "many", "much", "quota"}
+)
+_NUMBER_WORDS = frozenset(
+    {
+        "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "twelve", "twenty", "fifty", "hundred", "thousand", "million",
+        "unlimited",
+    }
+)
+
+
 class RagAnswerService:
     """Produces extractive answers strictly from retrieved evidence."""
 
@@ -358,6 +372,7 @@ class RagAnswerService:
         # informative statement.
         for clause_terms in clauses:
             distinctive = self._distinctive_terms(clause_terms)
+            clause_entities = self._entity_terms(query) & clause_terms
             content_terms = self._content_terms(clause_terms)
             if not content_terms:
                 continue
@@ -371,10 +386,16 @@ class RagAnswerService:
                 for candidate in clause_candidates
                 if self._content_match_count(candidate, content_terms)
                 >= required_matches
+                and self._content_match_count(candidate, content_terms)
+                >= _MIN_CONTENT_COVERAGE * len(content_terms)
                 and self._has_distinctive_match(
                     candidate[4], candidate[3].heading_path, content_terms
                 )
                 and not self._is_low_information(candidate[4])
+                and self._satisfies_quantity(candidate[4], clause_terms)
+                and self._has_entity_terms(
+                    candidate[4], candidate[3].heading_path, clause_entities
+                )
                 and (
                     len(clause_terms) < 4
                     or self._has_distinctive_match(
@@ -445,6 +466,23 @@ class RagAnswerService:
                     add(chunk_index, following)
                 following += 1
 
+        # A statement that opens with a pronoun depends on the sentence before
+        # it for its subject, so keep a short run of such followers.
+        for chunk_index, statement_index in primary_positions:
+            statements = statements_by_chunk[chunk_index]
+            following = statement_index + 1
+            added = 0
+            while (
+                following < len(statements)
+                and added < 2
+                and len(selected) < 5
+                and self._LEADING_PRONOUN_RE.match(statements[following].strip())
+                and not self._is_low_information(statements[following])
+            ):
+                if add(chunk_index, following):
+                    added += 1
+                following += 1
+
         ordered_indexes = sorted(
             range(len(selected)),
             key=lambda index: selected_keys[index],
@@ -476,6 +514,30 @@ class RagAnswerService:
         if len(normalized) < 10:
             return True
         return cls._is_procedural_lead_in(statement)
+
+    def _satisfies_quantity(
+        self, statement: str, clause_terms: frozenset[str]
+    ) -> bool:
+        asked = clause_terms & _QUANTITY_QUERY_TERMS
+        if not asked:
+            return True
+        terms = self._terms(statement)
+        if asked & terms or terms & _NUMBER_WORDS:
+            return True
+        if re.search(r"\d", statement):
+            return True
+        topic = clause_terms - _QUANTITY_QUERY_TERMS
+        tokens = [
+            self._normalize_term(t) for t in re.findall(r"\w+", statement)
+        ]
+        for index, token in enumerate(tokens):
+            if token != "one":
+                continue
+            neighbors = set(tokens[max(index - 1, 0) : index])
+            neighbors.update(tokens[index + 1 : index + 2])
+            if topic & neighbors:
+                return True
+        return False
 
     @staticmethod
     def _min_matches_required(query_terms: frozenset[str]) -> int:
@@ -548,6 +610,41 @@ class RagAnswerService:
             return True
         return bool(cls._CODE_LINE_RE.match(stripped))
 
+    def _entity_terms(self, query: str) -> frozenset[str]:
+        tokens = re.findall(r"\w+", query)
+        tail = tokens[1:]
+        capitalized = [t for t in tail if t[0].isupper()]
+        if tail and len(capitalized) * 2 > len(tail):
+            return frozenset()
+        return frozenset(
+            self._normalize_term(t)
+            for t in capitalized
+            if not t.isupper() and not any(ch.isdigit() for ch in t)
+        )
+
+    def _has_entity_terms(
+        self,
+        statement: str,
+        heading_path: tuple[str, ...],
+        entities: frozenset[str],
+    ) -> bool:
+        if not entities:
+            return True
+        evidence = self._terms(statement) | self._terms(" ".join(heading_path))
+        return entities <= evidence
+
+    @staticmethod
+    def _is_fenced_prose(stripped: str) -> bool:
+        words = stripped.split()
+        if len(words) < 8 or stripped[-1] not in ".!?":
+            return False
+        wordlike = sum(
+            1
+            for word in words
+            if re.fullmatch(r"[A-Za-z][A-Za-z'’-]*[,.;:!?]?", word)
+        )
+        return wordlike / len(words) >= 0.6
+
     def _candidate_statements(self, text: str) -> list[str]:
         blocks: list[str] = []
         buffer: list[str] = []
@@ -565,7 +662,7 @@ class RagAnswerService:
                 flush()
                 continue
             if (
-                in_fence
+                (in_fence and not self._is_fenced_prose(stripped))
                 or not stripped
                 or stripped.startswith("#")
                 or self._is_heading_line(stripped)

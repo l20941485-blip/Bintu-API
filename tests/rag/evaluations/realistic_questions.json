@@ -1,0 +1,402 @@
+{
+  "questions": [
+    {
+      "id": "r01",
+      "query_class": "exact_fact",
+      "question": "What are the two distinguishable kinds of faults in Harbor Scheduler?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "err-c0",
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "two distinguishable kinds of faults"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.harbor.invalid/operations/fault-handling"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r02",
+      "query_class": "exact_fact",
+      "question": "What are validation faults also known as?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "err-c1",
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "also known as preflight rejections"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.harbor.invalid/operations/fault-handling"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r03",
+      "query_class": "paraphrased_fact",
+      "question": "Does every problem that happens while a job runs stop the whole schedule?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "err-c2",
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "does not always stop the schedule"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.harbor.invalid/operations/fault-handling"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r04",
+      "query_class": "exact_fact",
+      "question": "Which old word for reed bed is linked to the name Otterby?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "ban-c1",
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "Vael sund, the old word for reed bed"
+        }
+      ],
+      "expected_source_urls": [
+        "https://gazetteer.invalid/places/otterby"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r05",
+      "query_class": "paraphrased_fact",
+      "question": "Where does the name of the harbor town come from?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "ban-c1",
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "takes its name from Vael sund"
+        }
+      ],
+      "expected_source_urls": [
+        "https://gazetteer.invalid/places/otterby"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r06",
+      "query_class": "exact_fact",
+      "question": "Who came to the bay after fleeing the floods of the Vell valley?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "ban-c1",
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "Hallvard, son of Brenna"
+        }
+      ],
+      "expected_source_urls": [
+        "https://gazetteer.invalid/places/otterby"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r07",
+      "query_class": "exact_fact",
+      "question": "Which registry notes describe the reserved demo namespaces?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "iana-c1",
+          "source_url": "https://registry.invalid/namespaces/reserved",
+          "text": "Registry Notes 14 and 22"
+        }
+      ],
+      "expected_source_urls": [
+        "https://registry.invalid/namespaces/reserved"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r08",
+      "query_class": "paraphrased_fact",
+      "question": "Can I register demo.beta?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "iana-c1",
+          "source_url": "https://registry.invalid/namespaces/reserved",
+          "text": "not available for registration or transfer"
+        }
+      ],
+      "expected_source_urls": [
+        "https://registry.invalid/namespaces/reserved"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r09",
+      "query_class": "exact_fact",
+      "question": "What upstream response size limit does Bintu enforce?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "bintu-c0",
+          "source_url": "https://github.com/l20941485-blip/Bintu-API",
+          "text": "limits upstream responses to 1 MiB"
+        }
+      ],
+      "expected_source_urls": [
+        "https://github.com/l20941485-blip/Bintu-API"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r10",
+      "query_class": "paraphrased_fact",
+      "question": "How many calls per minute can a client make to Bintu before being throttled?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "bintu-c0",
+          "source_url": "https://github.com/l20941485-blip/Bintu-API",
+          "text": "60-request per-minute process-local burst limit"
+        }
+      ],
+      "expected_source_urls": [
+        "https://github.com/l20941485-blip/Bintu-API"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r11",
+      "query_class": "exact_fact",
+      "question": "What is the loop rule used for?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "cmp-c1",
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "used for repeated routing as long as a condition is true"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.harbor.invalid/reference/workflow-rules"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r12",
+      "query_class": "paraphrased_fact",
+      "question": "Which rule keeps routing work over and over while a condition holds?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "cmp-c1",
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "used for repeated routing as long as a condition is true"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.harbor.invalid/reference/workflow-rules"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r13",
+      "query_class": "definition",
+      "question": "What does the fallback rule do?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "cmp-c2",
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "it specifies a 'recovery' handler"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.harbor.invalid/reference/workflow-rules"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r14",
+      "query_class": "comparison",
+      "question": "Compare the branch rule and the loop rule.",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "cmp-c0",
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "used for conditional routing"
+        },
+        {
+          "chunk_id": "cmp-c1",
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "used for repeated routing as long as a condition is true"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.harbor.invalid/reference/workflow-rules"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r15",
+      "query_class": "multi_hop_fact",
+      "question": "What are the two kinds of faults, and which ones are detected during execution?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "err-c0",
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "two distinguishable kinds of faults"
+        },
+        {
+          "chunk_id": "err-c2",
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "Runtime faults are detected during execution"
+        }
+      ],
+      "expected_source_urls": [
+        "https://docs.harbor.invalid/operations/fault-handling"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r16",
+      "query_class": "definition",
+      "question": "What is Bintu for?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "bintu-c1",
+          "source_url": "https://github.com/l20941485-blip/Bintu-API",
+          "text": "turns public web pages into retrieval-ready context"
+        }
+      ],
+      "expected_source_urls": [
+        "https://github.com/l20941485-blip/Bintu-API"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r17",
+      "query_class": "negative_unsupported",
+      "question": "What is the Python global interpreter lock?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r18",
+      "query_class": "negative_unsupported",
+      "question": "Who is the president of France?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r19",
+      "query_class": "negative_unsupported",
+      "question": "What is the population of Lagos?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r20",
+      "query_class": "negative_unsupported",
+      "question": "How much does Bintu cost per month?",
+      "expected_evidence_spans": [],
+      "expected_source_urls": [],
+      "require_citations": false,
+      "expected_refusal": true,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    }
+  ]
+}
