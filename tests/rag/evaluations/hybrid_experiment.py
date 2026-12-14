@@ -71,6 +71,11 @@ class HybridRepository(CorpusRepository):
         super().__init__(corpus)
         self._vectors = vectors
         self._weight = keyword_weight
+        import os
+
+        raw_floor = os.environ.get("HYBRID_FLOOR", "").strip()
+        self._floor = float(raw_floor) if raw_floor else None
+        self._keep = float(os.environ.get("HYBRID_KEEP", "0.5"))
 
     async def search_chunks(
         self, *, query, limit, access_labels, owner_identity, document_id=None
@@ -113,6 +118,13 @@ class HybridRepository(CorpusRepository):
             if similarity is not None:
                 semantic[chunk.chunk_id] = similarity
         ranked = blend_rankings(semantic, keyword, self._weight)
+        if self._floor is not None:
+            ranked = [
+                (cid, score)
+                for cid, score in ranked
+                if semantic.get(cid, 0.0) >= self._floor
+                or keyword.get(cid, 0.0) >= self._keep
+            ]
         return [by_id[chunk_id] for chunk_id, _ in ranked[: max(limit, 1)]]
 
 
