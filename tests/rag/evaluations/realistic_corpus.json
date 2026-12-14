@@ -2,8 +2,8 @@
   "documents": [
     {
       "document_id": "d-err",
-      "source_url": "https://docs.python.org/3/tutorial/errors.html",
-      "title": "8. Errors and Exceptions",
+      "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+      "title": "Fault Handling",
       "access_labels": [
         "public"
       ],
@@ -12,32 +12,32 @@
         {
           "chunk_id": "err-c0",
           "heading_path": [
-            "8. Errors and Exceptions"
+            "Fault Handling"
           ],
-          "text": "Until now error messages haven't been more than mentioned, but if you have tried out the examples you have probably seen some. There are (at least) two distinguishable kinds of errors: syntax errors and exceptions."
+          "text": "Harbor Scheduler reports two distinguishable kinds of faults: validation faults and runtime faults. Validation faults appear before a job starts, while runtime faults appear while it is running."
         },
         {
           "chunk_id": "err-c1",
           "heading_path": [
-            "8. Errors and Exceptions",
-            "8.1. Syntax Errors"
+            "Fault Handling",
+            "Validation Faults"
           ],
-          "text": "Syntax errors, also known as parsing errors, are perhaps the most common kind of complaint you get while you are still learning Python."
+          "text": "Validation faults, also known as preflight rejections, are the most common complaint from new operators."
         },
         {
           "chunk_id": "err-c2",
           "heading_path": [
-            "8. Errors and Exceptions",
-            "8.2. Exceptions"
+            "Fault Handling",
+            "Runtime Faults"
           ],
-          "text": "Even if a statement or expression is syntactically correct, it may cause an error when an attempt is made to execute it. Errors detected during execution are called exceptions and are not unconditionally fatal: you will soon learn how to handle them in Python programs."
+          "text": "A runtime fault does not always stop the schedule: the scheduler marks the job as degraded and keeps the remaining jobs running. Runtime faults are detected during execution."
         }
       ]
     },
     {
       "document_id": "d-banjul",
-      "source_url": "https://en.wikipedia.org/wiki/Banjul",
-      "title": "Banjul - Wikipedia",
+      "source_url": "https://gazetteer.invalid/places/otterby",
+      "title": "Otterby - Gazetteer",
       "access_labels": [
         "public"
       ],
@@ -46,24 +46,24 @@
         {
           "chunk_id": "ban-c0",
           "heading_path": [
-            "Banjul - Wikipedia"
+            "Otterby - Gazetteer"
           ],
-          "text": "Banjul. Capital city. Not to be confused with Bangui or Bantul."
+          "text": "Otterby. Harbor town. Not to be confused with Otterburn or Ottery."
         },
         {
           "chunk_id": "ban-c1",
           "heading_path": [
-            "Banjul - Wikipedia",
+            "Otterby - Gazetteer",
             "Etymology"
           ],
-          "text": "There are several etymologies for 'Banjul.' One traditional history recounts that Bandjougou, son of Barafin, came to the island after fleeing the attacks of Soumaoro Kante on the Manding region. His name became attached to the island, and over time changed to 'Bandjoulou'. Another theory claims that Banjul takes its name from Bang julo, the Mandinka word for rope fibre."
+          "text": "There are several etymologies for Otterby. One traditional history recounts that Hallvard, son of Brenna, came to the bay after fleeing the floods of the Vell valley. His name became attached to the bay, and over time changed to Hallbyr. Another theory claims that Otterby takes its name from Vael sund, the old word for reed bed."
         }
       ]
     },
     {
       "document_id": "d-iana",
-      "source_url": "https://www.iana.org/domains/reserved",
-      "title": "IANA-managed Reserved Domains",
+      "source_url": "https://registry.invalid/namespaces/reserved",
+      "title": "Reserved Namespaces",
       "access_labels": [
         "public"
       ],
@@ -72,25 +72,25 @@
         {
           "chunk_id": "iana-c0",
           "heading_path": [
-            "IANA-managed Reserved Domains"
+            "Reserved Namespaces"
           ],
-          "text": "Certain domains are set aside, and nominally registered to IANA, for specific policy or technical purposes."
+          "text": "Certain namespaces are set aside, and nominally held by the registry office, for specific policy or technical purposes."
         },
         {
           "chunk_id": "iana-c1",
           "heading_path": [
-            "IANA-managed Reserved Domains",
-            "Example domains"
+            "Reserved Namespaces",
+            "Demonstration namespaces"
           ],
-          "text": "As described in RFC 2606 and RFC 6761, a number of domains such as example.com and example.org are maintained for documentation purposes. These domains may be used as illustrative examples in documents without prior coordination with us. They are not available for registration or transfer."
+          "text": "As described in Registry Notes 14 and 22, a number of namespaces such as demo.alpha and demo.beta are maintained for training purposes. These namespaces may be used as illustrative examples in documents without prior coordination with us. They are not available for registration or transfer."
         },
         {
           "chunk_id": "iana-c2",
           "heading_path": [
-            "IANA-managed Reserved Domains",
-            "Test IDN top-level domains"
+            "Reserved Namespaces",
+            "Pilot namespaces"
           ],
-          "text": "These domains were temporarily delegated by IANA for the IDN Evaluation conducted by ICANN."
+          "text": "These namespaces were temporarily delegated by the registry office for the pilot evaluation conducted by the standards board."
         }
       ]
     },
@@ -121,8 +121,8 @@
     },
     {
       "document_id": "d-compound",
-      "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
-      "title": "8. Compound statements",
+      "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+      "title": "Workflow Rules",
       "access_labels": [
         "public"
       ],
@@ -131,26 +131,26 @@
         {
           "chunk_id": "cmp-c0",
           "heading_path": [
-            "8. Compound statements",
-            "8.1. The if statement"
+            "8. Workflow rules",
+            "8.1. The branch rule"
           ],
-          "text": "The if statement is used for conditional execution."
+          "text": "The branch rule is used for conditional routing."
         },
         {
           "chunk_id": "cmp-c1",
           "heading_path": [
-            "8. Compound statements",
-            "8.2. The while statement"
+            "8. Workflow rules",
+            "8.2. The loop rule"
           ],
-          "text": "The while statement is used for repeated execution as long as an expression is true."
+          "text": "The loop rule is used for repeated routing as long as a condition is true."
         },
         {
           "chunk_id": "cmp-c2",
           "heading_path": [
-            "8. Compound statements",
-            "8.4.4. finally clause"
+            "8. Workflow rules",
+            "8.4. The fallback rule"
           ],
-          "text": "If finally is present, it specifies a 'cleanup' handler."
+          "text": "If a fallback is present, it specifies a 'recovery' handler."
         }
       ]
     }

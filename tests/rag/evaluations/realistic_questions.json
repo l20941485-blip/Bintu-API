@@ -3,16 +3,16 @@
     {
       "id": "r01",
       "query_class": "exact_fact",
-      "question": "What are the two distinguishable kinds of errors in Python?",
+      "question": "What are the two distinguishable kinds of faults in Harbor Scheduler?",
       "expected_evidence_spans": [
         {
           "chunk_id": "err-c0",
-          "source_url": "https://docs.python.org/3/tutorial/errors.html",
-          "text": "two distinguishable kinds of errors"
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "two distinguishable kinds of faults"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/tutorial/errors.html"
+        "https://docs.harbor.invalid/operations/fault-handling"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -24,16 +24,16 @@
     {
       "id": "r02",
       "query_class": "exact_fact",
-      "question": "What are syntax errors also known as?",
+      "question": "What are validation faults also known as?",
       "expected_evidence_spans": [
         {
           "chunk_id": "err-c1",
-          "source_url": "https://docs.python.org/3/tutorial/errors.html",
-          "text": "also known as parsing errors"
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "also known as preflight rejections"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/tutorial/errors.html"
+        "https://docs.harbor.invalid/operations/fault-handling"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -45,16 +45,16 @@
     {
       "id": "r03",
       "query_class": "paraphrased_fact",
-      "question": "Does every problem that happens while a script runs stop it dead?",
+      "question": "Does every problem that happens while a job runs stop the whole schedule?",
       "expected_evidence_spans": [
         {
           "chunk_id": "err-c2",
-          "source_url": "https://docs.python.org/3/tutorial/errors.html",
-          "text": "not unconditionally fatal"
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "does not always stop the schedule"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/tutorial/errors.html"
+        "https://docs.harbor.invalid/operations/fault-handling"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -66,16 +66,16 @@
     {
       "id": "r04",
       "query_class": "exact_fact",
-      "question": "Which Mandinka word for rope fibre is linked to the name Banjul?",
+      "question": "Which old word for reed bed is linked to the name Otterby?",
       "expected_evidence_spans": [
         {
           "chunk_id": "ban-c1",
-          "source_url": "https://en.wikipedia.org/wiki/Banjul",
-          "text": "Bang julo, the Mandinka word for rope fibre"
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "Vael sund, the old word for reed bed"
         }
       ],
       "expected_source_urls": [
-        "https://en.wikipedia.org/wiki/Banjul"
+        "https://gazetteer.invalid/places/otterby"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -87,16 +87,16 @@
     {
       "id": "r05",
       "query_class": "paraphrased_fact",
-      "question": "Where does the name of Gambia's capital come from?",
+      "question": "Where does the name of the harbor town come from?",
       "expected_evidence_spans": [
         {
           "chunk_id": "ban-c1",
-          "source_url": "https://en.wikipedia.org/wiki/Banjul",
-          "text": "takes its name from Bang julo"
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "takes its name from Vael sund"
         }
       ],
       "expected_source_urls": [
-        "https://en.wikipedia.org/wiki/Banjul"
+        "https://gazetteer.invalid/places/otterby"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -108,16 +108,16 @@
     {
       "id": "r06",
       "query_class": "exact_fact",
-      "question": "Who came to the island after fleeing Soumaoro Kante?",
+      "question": "Who came to the bay after fleeing the floods of the Vell valley?",
       "expected_evidence_spans": [
         {
           "chunk_id": "ban-c1",
-          "source_url": "https://en.wikipedia.org/wiki/Banjul",
-          "text": "Bandjougou, son of Barafin"
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "Hallvard, son of Brenna"
         }
       ],
       "expected_source_urls": [
-        "https://en.wikipedia.org/wiki/Banjul"
+        "https://gazetteer.invalid/places/otterby"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -129,16 +129,16 @@
     {
       "id": "r07",
       "query_class": "exact_fact",
-      "question": "Which RFCs describe the reserved example domains?",
+      "question": "Which registry notes describe the reserved demo namespaces?",
       "expected_evidence_spans": [
         {
           "chunk_id": "iana-c1",
-          "source_url": "https://www.iana.org/domains/reserved",
-          "text": "RFC 2606 and RFC 6761"
+          "source_url": "https://registry.invalid/namespaces/reserved",
+          "text": "Registry Notes 14 and 22"
         }
       ],
       "expected_source_urls": [
-        "https://www.iana.org/domains/reserved"
+        "https://registry.invalid/namespaces/reserved"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -150,16 +150,16 @@
     {
       "id": "r08",
       "query_class": "paraphrased_fact",
-      "question": "Can I buy example.org?",
+      "question": "Can I register demo.beta?",
       "expected_evidence_spans": [
         {
           "chunk_id": "iana-c1",
-          "source_url": "https://www.iana.org/domains/reserved",
+          "source_url": "https://registry.invalid/namespaces/reserved",
           "text": "not available for registration or transfer"
         }
       ],
       "expected_source_urls": [
-        "https://www.iana.org/domains/reserved"
+        "https://registry.invalid/namespaces/reserved"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -213,16 +213,16 @@
     {
       "id": "r11",
       "query_class": "exact_fact",
-      "question": "What is the while statement used for in Python?",
+      "question": "What is the loop rule used for?",
       "expected_evidence_spans": [
         {
           "chunk_id": "cmp-c1",
-          "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
-          "text": "used for repeated execution as long as an expression is true"
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "used for repeated routing as long as a condition is true"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/reference/compound_stmts.html"
+        "https://docs.harbor.invalid/reference/workflow-rules"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -234,16 +234,16 @@
     {
       "id": "r12",
       "query_class": "paraphrased_fact",
-      "question": "Which Python construct runs code over and over while a condition holds?",
+      "question": "Which rule keeps routing work over and over while a condition holds?",
       "expected_evidence_spans": [
         {
           "chunk_id": "cmp-c1",
-          "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
-          "text": "used for repeated execution as long as an expression is true"
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "used for repeated routing as long as a condition is true"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/reference/compound_stmts.html"
+        "https://docs.harbor.invalid/reference/workflow-rules"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -255,16 +255,16 @@
     {
       "id": "r13",
       "query_class": "definition",
-      "question": "What does the finally clause do?",
+      "question": "What does the fallback rule do?",
       "expected_evidence_spans": [
         {
           "chunk_id": "cmp-c2",
-          "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
-          "text": "it specifies a 'cleanup' handler"
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "it specifies a 'recovery' handler"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/reference/compound_stmts.html"
+        "https://docs.harbor.invalid/reference/workflow-rules"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -276,21 +276,21 @@
     {
       "id": "r14",
       "query_class": "comparison",
-      "question": "Compare the if statement and the while statement.",
+      "question": "Compare the branch rule and the loop rule.",
       "expected_evidence_spans": [
         {
           "chunk_id": "cmp-c0",
-          "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
-          "text": "used for conditional execution"
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "used for conditional routing"
         },
         {
           "chunk_id": "cmp-c1",
-          "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
-          "text": "used for repeated execution as long as an expression is true"
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "used for repeated routing as long as a condition is true"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/reference/compound_stmts.html"
+        "https://docs.harbor.invalid/reference/workflow-rules"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -302,21 +302,21 @@
     {
       "id": "r15",
       "query_class": "multi_hop_fact",
-      "question": "What are the two kinds of errors, and which ones are detected during execution?",
+      "question": "What are the two kinds of faults, and which ones are detected during execution?",
       "expected_evidence_spans": [
         {
           "chunk_id": "err-c0",
-          "source_url": "https://docs.python.org/3/tutorial/errors.html",
-          "text": "two distinguishable kinds of errors"
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "two distinguishable kinds of faults"
         },
         {
           "chunk_id": "err-c2",
-          "source_url": "https://docs.python.org/3/tutorial/errors.html",
-          "text": "Errors detected during execution are called exceptions"
+          "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+          "text": "Runtime faults are detected during execution"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/tutorial/errors.html"
+        "https://docs.harbor.invalid/operations/fault-handling"
       ],
       "require_citations": true,
       "expected_refusal": false,

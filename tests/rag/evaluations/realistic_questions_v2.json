@@ -465,16 +465,16 @@
     {
       "id": "v23",
       "query_class": "exact_fact",
-      "question": "Which Python statement is used for conditional execution?",
+      "question": "Which rule is used for conditional routing?",
       "expected_evidence_spans": [
         {
           "chunk_id": "cmp-c0",
-          "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
-          "text": "if statement is used for conditional execution"
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "branch rule is used for conditional routing"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/reference/compound_stmts.html"
+        "https://docs.harbor.invalid/reference/workflow-rules"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -486,16 +486,16 @@
     {
       "id": "v24",
       "query_class": "paraphrased_fact",
-      "question": "Which clause specifies a cleanup handler?",
+      "question": "Which rule specifies a recovery handler?",
       "expected_evidence_spans": [
         {
           "chunk_id": "cmp-c2",
-          "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
-          "text": "finally is present, it specifies a 'cleanup' handler"
+          "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+          "text": "fallback is present, it specifies a 'recovery' handler"
         }
       ],
       "expected_source_urls": [
-        "https://docs.python.org/3/reference/compound_stmts.html"
+        "https://docs.harbor.invalid/reference/workflow-rules"
       ],
       "require_citations": true,
       "expected_refusal": false,
@@ -507,16 +507,16 @@
     {
       "id": "v25",
       "query_class": "paraphrased_fact",
-      "question": "Why are some domains reserved and registered to IANA?",
+      "question": "Why are some namespaces reserved and held by the registry office?",
       "expected_evidence_spans": [
         {
           "chunk_id": "iana-c0",
-          "source_url": "https://www.iana.org/domains/reserved",
+          "source_url": "https://registry.invalid/namespaces/reserved",
           "text": "for specific policy or technical purposes"
         }
       ],
       "expected_source_urls": [
-        "https://www.iana.org/domains/reserved"
+        "https://registry.invalid/namespaces/reserved"
       ],
       "require_citations": true,
       "expected_refusal": false,
