@@ -134,7 +134,9 @@ async def main() -> int:
     corpus = _read_json(EVAL_DIR / args.corpus)
     questions = _read_json(EVAL_DIR / args.questions)["questions"]
     embedder = EdgeFunctionEmbedder(
-        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+        os.environ["SUPABASE_URL"],
+        os.environ["SUPABASE_SERVICE_ROLE_KEY"],
+        region=os.environ.get("EMBEDDING_FUNCTION_REGION"),
     )
     vectors = Vectors(embedder)
     texts = [q["question"].strip() for q in questions]
