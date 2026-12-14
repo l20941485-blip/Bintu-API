@@ -92,6 +92,9 @@ _GENERIC_QUERY_WORDS = frozenset(
 )
 
 
+_MIN_CONTENT_COVERAGE = 0.5
+
+
 class RagAnswerService:
     """Produces extractive answers strictly from retrieved evidence."""
 
@@ -371,6 +374,8 @@ class RagAnswerService:
                 for candidate in clause_candidates
                 if self._content_match_count(candidate, content_terms)
                 >= required_matches
+                and self._content_match_count(candidate, content_terms)
+                >= _MIN_CONTENT_COVERAGE * len(content_terms)
                 and self._has_distinctive_match(
                     candidate[4], candidate[3].heading_path, content_terms
                 )
