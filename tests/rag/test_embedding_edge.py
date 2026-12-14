@@ -1,0 +1,102 @@
+import asyncio
+import json
+
+import httpx
+import pytest
+
+from bintu.rag import embedding_edge
+from bintu.rag.embedding_edge import EdgeFunctionEmbedder, EmbeddingError
+from bintu.rag.hybrid import EMBEDDING_DIMENSIONS
+
+
+def _embedder(handler):
+    return EdgeFunctionEmbedder(
+        "https://example.supabase.co/", "service-key", transport=httpx.MockTransport(handler)
+    )
+
+
+def test_batches_of_three_and_headers():
+    calls = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        calls.append((str(request.url), request.headers["authorization"], len(body["texts"])))
+        return httpx.Response(200, json={"embeddings": [[0.1] * EMBEDDING_DIMENSIONS for _ in body["texts"]]})
+
+    vectors = asyncio.run(_embedder(handler).embed_passages([f"text {i}" for i in range(20)]))
+
+    assert len(vectors) == 20
+    assert [size for _, _, size in calls] == [3, 3, 3, 3, 3, 3, 2]
+    assert calls[0][0] == "https://example.supabase.co/functions/v1/embed"
+    assert calls[0][1] == "Bearer service-key"
+
+
+def test_query_returns_single_vector():
+    def handler(request):
+        return httpx.Response(200, json={"embeddings": [[0.2] * EMBEDDING_DIMENSIONS]})
+
+    vector = asyncio.run(_embedder(handler).embed_query("hello"))
+    assert len(vector) == EMBEDDING_DIMENSIONS
+
+
+def test_http_error_becomes_embedding_error_without_leaking_key():
+    def handler(request):
+        return httpx.Response(500, json={"error": "boom"})
+
+    with pytest.raises(EmbeddingError) as info:
+        asyncio.run(_embedder(handler).embed_query("hello"))
+    assert "500" in str(info.value)
+    assert "service-key" not in str(info.value)
+
+
+def test_wrong_dimensions_rejected():
+    def handler(request):
+        return httpx.Response(200, json={"embeddings": [[0.1, 0.2]]})
+
+    with pytest.raises(EmbeddingError):
+        asyncio.run(_embedder(handler).embed_query("hello"))
+
+
+def test_empty_input_makes_no_request():
+    def handler(request):
+        raise AssertionError("no request expected")
+
+    assert asyncio.run(_embedder(handler).embed_passages([])) == []
+
+
+def test_retries_once_on_gateway_error(monkeypatch):
+    monkeypatch.setattr(embedding_edge, "_RETRY_DELAY_SECONDS", 0)
+    statuses = iter([503, 200])
+
+    def handler(request):
+        if next(statuses) != 200:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"embeddings": [[0.1] * EMBEDDING_DIMENSIONS]})
+
+    assert len(asyncio.run(_embedder(handler).embed_query("hi"))) == EMBEDDING_DIMENSIONS
+
+
+def test_resource_limit_is_not_retried(monkeypatch):
+    monkeypatch.setattr(embedding_edge, "_RETRY_DELAY_SECONDS", 0)
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(546)
+
+    with pytest.raises(EmbeddingError):
+        asyncio.run(_embedder(handler).embed_query("hi"))
+    assert len(calls) == 1
+
+
+def test_network_error_is_retried_then_raised(monkeypatch):
+    monkeypatch.setattr(embedding_edge, "_RETRY_DELAY_SECONDS", 0)
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        raise httpx.ConnectError("down")
+
+    with pytest.raises(EmbeddingError):
+        asyncio.run(_embedder(handler).embed_query("hi"))
+    assert len(calls) == 2
