@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from collections.abc import Sequence
 from typing import Any
 
 from bintu.integrations.supabase import execute_supabase_rpc
 from bintu.rag.embedding import Embedder
 from bintu.rag.hybrid import DEFAULT_WINDOW_CHARS, split_into_windows
+
+logger = logging.getLogger(__name__)
 
 _BATCH_ROWS = 100
 
@@ -45,6 +48,10 @@ class SupabaseEmbeddingStore:
             return 0
 
         vectors = await self._embedder.embed_passages(texts)
+        if len(vectors) != len(texts):
+            raise ValueError(
+                f"embedder returned {len(vectors)} vectors for {len(texts)} windows"
+            )
         rows = [
             {
                 "document_id": document_id,
@@ -66,4 +73,12 @@ class SupabaseEmbeddingStore:
                 {"p_rows": rows[start : start + _BATCH_ROWS]},
             )
             stored += int(response.data or 0)
+        logger.info(
+            "embeddings_stored chunks=%d windows=%d stored=%d",
+            len(chunks), len(rows), stored,
+        )
+        if stored != len(rows):
+            logger.warning(
+                "embeddings_store_mismatch windows=%d stored=%d", len(rows), stored
+            )
         return stored

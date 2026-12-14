@@ -55,3 +55,45 @@ def test_store_chunks_with_nothing_to_embed_makes_no_call(monkeypatch):
     monkeypatch.setattr(embedding_store, "execute_supabase_rpc", boom)
     store = embedding_store.SupabaseEmbeddingStore(object(), FakeEmbedder())
     assert asyncio.run(store.store_chunks([])) == 0
+
+
+class _ShortEmbedder:
+    model_name = "short"
+
+    async def embed_passages(self, texts):
+        return []
+
+    async def embed_query(self, text):
+        return []
+
+
+def _one_chunk():
+    return [
+        SimpleNamespace(
+            document_id="d1", chunk_id="c1", text="hello world", heading_path=("Doc",)
+        )
+    ]
+
+
+def test_store_chunks_rejects_short_vector_list(monkeypatch):
+    async def fake_rpc(client, name, params, *args, **kwargs):
+        raise AssertionError("must not store when vectors are missing")
+
+    monkeypatch.setattr(embedding_store, "execute_supabase_rpc", fake_rpc)
+    store = embedding_store.SupabaseEmbeddingStore(object(), _ShortEmbedder())
+    with pytest.raises(ValueError, match="vectors for"):
+        asyncio.run(store.store_chunks(_one_chunk()))
+
+
+def test_store_chunks_logs_stored_count(monkeypatch, caplog):
+    import logging
+
+    async def fake_rpc(client, name, params, *args, **kwargs):
+        return SimpleNamespace(data=len(params["p_rows"]))
+
+    monkeypatch.setattr(embedding_store, "execute_supabase_rpc", fake_rpc)
+    caplog.set_level(logging.INFO, logger=embedding_store.logger.name)
+    store = embedding_store.SupabaseEmbeddingStore(object(), FakeEmbedder())
+    asyncio.run(store.store_chunks(_one_chunk()))
+    messages = [r.getMessage() for r in caplog.records]
+    assert any("embeddings_stored chunks=1 windows=1 stored=1" in m for m in messages)

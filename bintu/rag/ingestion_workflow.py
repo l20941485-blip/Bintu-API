@@ -30,14 +30,26 @@ async def _embed_ingested_chunks(supabase_client, ingested) -> None:
     """Best-effort: store vectors for new chunks; never fail ingestion."""
     embedder = _default_embedder()
     if embedder is None:
+        logger.info(
+            "embedding_after_ingest_skipped reason=no_embedder chunks=%d",
+            len(ingested.chunks),
+        )
         return
     try:
         await asyncio.wait_for(
             SupabaseEmbeddingStore(supabase_client, embedder).store_chunks(ingested.chunks),
             timeout=EMBED_TIMEOUT_SECONDS,
         )
+    except asyncio.TimeoutError:
+        logger.warning(
+            "embedding_after_ingest_timeout chunks=%d timeout=%.0fs",
+            len(ingested.chunks), EMBED_TIMEOUT_SECONDS,
+        )
     except Exception:
-        logger.warning("embedding_after_ingest_failed", exc_info=True)
+        logger.warning(
+            "embedding_after_ingest_failed chunks=%d",
+            len(ingested.chunks), exc_info=True,
+        )
 
 
 async def ingest_url_to_knowledge_core(

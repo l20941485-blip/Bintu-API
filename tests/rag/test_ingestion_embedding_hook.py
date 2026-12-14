@@ -1,3 +1,6 @@
+import asyncio
+import logging
+
 from types import SimpleNamespace
 
 import pytest
@@ -70,4 +73,36 @@ async def test_embedding_failure_does_not_raise(monkeypatch):
     monkeypatch.setattr(ingestion_workflow, "_default_embedder", lambda: _Broken())
     client = _Client()
     await ingestion_workflow._embed_ingested_chunks(client, _ingested())
+    assert client.calls == []
+
+
+class _Slow:
+    model_name = "slow"
+
+    async def embed_passages(self, texts):
+        await asyncio.sleep(1)
+        return []
+
+    async def embed_query(self, text):
+        return []
+
+
+@pytest.mark.asyncio
+async def test_no_embedder_logs_skip(monkeypatch, caplog):
+    monkeypatch.setattr(ingestion_workflow, "_default_embedder", lambda: None)
+    caplog.set_level(logging.INFO, logger=ingestion_workflow.logger.name)
+    await ingestion_workflow._embed_ingested_chunks(_Client(), _ingested())
+    messages = [r.getMessage() for r in caplog.records]
+    assert any("embedding_after_ingest_skipped reason=no_embedder chunks=1" in m for m in messages)
+
+
+@pytest.mark.asyncio
+async def test_embedding_timeout_logs_and_does_not_raise(monkeypatch, caplog):
+    monkeypatch.setattr(ingestion_workflow, "_default_embedder", lambda: _Slow())
+    monkeypatch.setattr(ingestion_workflow, "EMBED_TIMEOUT_SECONDS", 0.01)
+    caplog.set_level(logging.WARNING, logger=ingestion_workflow.logger.name)
+    client = _Client()
+    await ingestion_workflow._embed_ingested_chunks(client, _ingested())
+    messages = [r.getMessage() for r in caplog.records]
+    assert any("embedding_after_ingest_timeout chunks=1" in m for m in messages)
     assert client.calls == []
