@@ -1,0 +1,158 @@
+{
+  "documents": [
+    {
+      "document_id": "d-err",
+      "source_url": "https://docs.python.org/3/tutorial/errors.html",
+      "title": "8. Errors and Exceptions",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "err-c0",
+          "heading_path": [
+            "8. Errors and Exceptions"
+          ],
+          "text": "Until now error messages haven't been more than mentioned, but if you have tried out the examples you have probably seen some. There are (at least) two distinguishable kinds of errors: syntax errors and exceptions."
+        },
+        {
+          "chunk_id": "err-c1",
+          "heading_path": [
+            "8. Errors and Exceptions",
+            "8.1. Syntax Errors"
+          ],
+          "text": "Syntax errors, also known as parsing errors, are perhaps the most common kind of complaint you get while you are still learning Python."
+        },
+        {
+          "chunk_id": "err-c2",
+          "heading_path": [
+            "8. Errors and Exceptions",
+            "8.2. Exceptions"
+          ],
+          "text": "Even if a statement or expression is syntactically correct, it may cause an error when an attempt is made to execute it. Errors detected during execution are called exceptions and are not unconditionally fatal: you will soon learn how to handle them in Python programs."
+        }
+      ]
+    },
+    {
+      "document_id": "d-banjul",
+      "source_url": "https://en.wikipedia.org/wiki/Banjul",
+      "title": "Banjul - Wikipedia",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "ban-c0",
+          "heading_path": [
+            "Banjul - Wikipedia"
+          ],
+          "text": "Banjul. Capital city. Not to be confused with Bangui or Bantul."
+        },
+        {
+          "chunk_id": "ban-c1",
+          "heading_path": [
+            "Banjul - Wikipedia",
+            "Etymology"
+          ],
+          "text": "There are several etymologies for 'Banjul.' One traditional history recounts that Bandjougou, son of Barafin, came to the island after fleeing the attacks of Soumaoro Kante on the Manding region. His name became attached to the island, and over time changed to 'Bandjoulou'. Another theory claims that Banjul takes its name from Bang julo, the Mandinka word for rope fibre."
+        }
+      ]
+    },
+    {
+      "document_id": "d-iana",
+      "source_url": "https://www.iana.org/domains/reserved",
+      "title": "IANA-managed Reserved Domains",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "iana-c0",
+          "heading_path": [
+            "IANA-managed Reserved Domains"
+          ],
+          "text": "Certain domains are set aside, and nominally registered to IANA, for specific policy or technical purposes."
+        },
+        {
+          "chunk_id": "iana-c1",
+          "heading_path": [
+            "IANA-managed Reserved Domains",
+            "Example domains"
+          ],
+          "text": "As described in RFC 2606 and RFC 6761, a number of domains such as example.com and example.org are maintained for documentation purposes. These domains may be used as illustrative examples in documents without prior coordination with us. They are not available for registration or transfer."
+        },
+        {
+          "chunk_id": "iana-c2",
+          "heading_path": [
+            "IANA-managed Reserved Domains",
+            "Test IDN top-level domains"
+          ],
+          "text": "These domains were temporarily delegated by IANA for the IDN Evaluation conducted by ICANN."
+        }
+      ]
+    },
+    {
+      "document_id": "d-bintu",
+      "source_url": "https://github.com/l20941485-blip/Bintu-API",
+      "title": "Bintu-API",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "bintu-c0",
+          "heading_path": [
+            "Bintu-API"
+          ],
+          "text": "A FastAPI service that extracts readable text from public HTML pages. It limits upstream responses to 1 MiB, accepts HTML/XHTML only, pins outbound connections to validated public IPs, and applies a 60-request per-minute process-local burst limit."
+        },
+        {
+          "chunk_id": "bintu-c1",
+          "heading_path": [
+            "Bintu Data Extraction API"
+          ],
+          "text": "Bintu turns public web pages into retrieval-ready context: clean Markdown, semantic section boundaries, stable chunk metadata, and source provenance for RAG pipelines."
+        }
+      ]
+    },
+    {
+      "document_id": "d-compound",
+      "source_url": "https://docs.python.org/3/reference/compound_stmts.html",
+      "title": "8. Compound statements",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "cmp-c0",
+          "heading_path": [
+            "8. Compound statements",
+            "8.1. The if statement"
+          ],
+          "text": "The if statement is used for conditional execution."
+        },
+        {
+          "chunk_id": "cmp-c1",
+          "heading_path": [
+            "8. Compound statements",
+            "8.2. The while statement"
+          ],
+          "text": "The while statement is used for repeated execution as long as an expression is true."
+        },
+        {
+          "chunk_id": "cmp-c2",
+          "heading_path": [
+            "8. Compound statements",
+            "8.4.4. finally clause"
+          ],
+          "text": "If finally is present, it specifies a 'cleanup' handler."
+        }
+      ]
+    }
+  ]
+}
