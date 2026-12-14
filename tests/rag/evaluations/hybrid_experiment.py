@@ -57,7 +57,7 @@ class Vectors:
         for start in range(0, len(missing), 30):
             part = missing[start : start + 30]
             vectors = await self._embedder.embed_passages(part)
-            for text, vector in zip(part, vectors):
+            for text, vector in zip(part, vectors, strict=True):
                 self._cache[_key(text)] = vector
             CACHE.write_text(json.dumps(self._cache))
             print(f"embedded {min(start + 30, len(missing))}/{len(missing)}", file=sys.stderr)

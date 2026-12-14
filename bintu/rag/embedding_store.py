@@ -62,7 +62,7 @@ class SupabaseEmbeddingStore:
                 "chunk_sha256": chunk_sha256,
             }
             for (document_id, chunk_id, window_index, chunk_sha256), vector in zip(
-                owners, vectors
+                owners, vectors, strict=True
             )
         ]
         stored = 0

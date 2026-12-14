@@ -1,6 +1,5 @@
 import asyncio
 import logging
-
 from types import SimpleNamespace
 
 import pytest

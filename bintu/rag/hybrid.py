@@ -47,7 +47,7 @@ def split_into_windows(text: str, max_chars: int = DEFAULT_WINDOW_CHARS) -> list
 def cosine_similarity(left: Sequence[float], right: Sequence[float]) -> float:
     if len(left) != len(right):
         raise ValueError("embedding dimensions differ")
-    dot = sum(a * b for a, b in zip(left, right))
+    dot = sum(a * b for a, b in zip(left, right, strict=True))
     norm = math.sqrt(sum(a * a for a in left)) * math.sqrt(sum(b * b for b in right))
     if norm == 0.0:
         return 0.0

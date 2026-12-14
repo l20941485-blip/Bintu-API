@@ -12,8 +12,8 @@ from bintu.api import scrape_adapter as routes_common
 from bintu.api.scrape_adapter import fetch_and_extract
 from bintu.extraction.output import sanitize_url
 from bintu.extraction.rag_chunking import split_semantic_chunks
-from bintu.rag.ingestion import ExtractionIngestionRequest, RagIngestionService
 from bintu.rag.embedding_store import SupabaseEmbeddingStore
+from bintu.rag.ingestion import ExtractionIngestionRequest, RagIngestionService
 from bintu.rag.models import IngestedRevision
 from bintu.rag.supabase import SupabaseChunkRepository
 from bintu.rag.supabase_retrieval import _default_embedder
@@ -40,7 +40,7 @@ async def _embed_ingested_chunks(supabase_client, ingested) -> None:
             SupabaseEmbeddingStore(supabase_client, embedder).store_chunks(ingested.chunks),
             timeout=EMBED_TIMEOUT_SECONDS,
         )
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning(
             "embedding_after_ingest_timeout chunks=%d timeout=%.0fs",
             len(ingested.chunks), EMBED_TIMEOUT_SECONDS,
