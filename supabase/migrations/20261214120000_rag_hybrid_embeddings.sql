@@ -6,6 +6,7 @@ create table if not exists public.rag_chunk_embeddings (
     window_index integer not null,
     embedding extensions.vector(384) not null,
     embedding_model text not null,
+    chunk_sha256 text not null,
     created_at timestamptz not null default now(),
     primary key (document_id, chunk_id, window_index),
     foreign key (document_id, chunk_id)
@@ -74,7 +75,7 @@ as $$
     ),
     authorized as (
         select
-            c.chunk_id, c.revision_id, c.document_id, c.text,
+            c.chunk_id, c.revision_id, c.document_id, c.text, c.chunk_sha256,
             c.source_url, c.final_url, c.heading_path, c.access_labels,
             c.char_start, c.char_end, c.quote, c.citation_origin
         from public.rag_chunks c
@@ -146,6 +147,7 @@ as $$
         from public.rag_chunk_embeddings e
         join authorized a
           on a.document_id = e.document_id and a.chunk_id = e.chunk_id
+         and a.chunk_sha256 = e.chunk_sha256
         where e.embedding_model = p_embedding_model
         group by e.document_id, e.chunk_id
     )
@@ -186,17 +188,19 @@ as $$
 declare
     v_count integer;
 begin
-    insert into public.rag_chunk_embeddings (document_id, chunk_id, window_index, embedding, embedding_model)
+    insert into public.rag_chunk_embeddings (document_id, chunk_id, window_index, embedding, embedding_model, chunk_sha256)
     select
         (r ->> 'document_id')::uuid,
         r ->> 'chunk_id',
         (r ->> 'window_index')::integer,
         (r ->> 'embedding')::extensions.vector(384),
-        r ->> 'embedding_model'
+        r ->> 'embedding_model',
+        r ->> 'chunk_sha256'
     from jsonb_array_elements(p_rows) as r
     on conflict (document_id, chunk_id, window_index) do update
         set embedding = excluded.embedding,
-            embedding_model = excluded.embedding_model;
+            embedding_model = excluded.embedding_model,
+            chunk_sha256 = excluded.chunk_sha256;
     get diagnostics v_count = row_count;
     return v_count;
 end;

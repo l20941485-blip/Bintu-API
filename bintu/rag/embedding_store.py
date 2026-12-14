@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Sequence
 from typing import Any
 
@@ -26,14 +27,19 @@ class SupabaseEmbeddingStore:
 
     async def store_chunks(self, chunks: Sequence[Any]) -> int:
         """Embed every window of each persisted chunk and store the vectors."""
-        owners: list[tuple[str, str, int]] = []
+        owners: list[tuple[str, str, int, str]] = []
         texts: list[str] = []
         for chunk in chunks:
             heading = " > ".join(chunk.heading_path)
+            chunk_sha256 = getattr(chunk, "chunk_sha256", None) or hashlib.sha256(
+                chunk.text.encode("utf-8")
+            ).hexdigest()
             for index, window in enumerate(
                 split_into_windows(chunk.text, self._max_window_chars)
             ):
-                owners.append((str(chunk.document_id), chunk.chunk_id, index))
+                owners.append(
+                    (str(chunk.document_id), chunk.chunk_id, index, chunk_sha256)
+                )
                 texts.append(f"{heading}\n{window}")
         if not texts:
             return 0
@@ -46,8 +52,11 @@ class SupabaseEmbeddingStore:
                 "window_index": window_index,
                 "embedding": vector,
                 "embedding_model": self._embedder.model_name,
+                "chunk_sha256": chunk_sha256,
             }
-            for (document_id, chunk_id, window_index), vector in zip(owners, vectors)
+            for (document_id, chunk_id, window_index, chunk_sha256), vector in zip(
+                owners, vectors
+            )
         ]
         stored = 0
         for start in range(0, len(rows), _BATCH_ROWS):
