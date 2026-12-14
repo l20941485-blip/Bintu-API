@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -27,9 +28,23 @@ from tests.rag.evaluations.realistic_evaluation import TOP_K, classify
 EVAL_DIR = Path(__file__).parent
 CACHE = Path(tempfile.gettempdir()) / "bintu_embedding_cache.json"
 
+SQL_STOPWORDS = frozenset(
+    {
+        "a", "an", "and", "are", "as", "at", "be", "by", "can", "did", "do",
+        "does", "for", "from", "how", "i", "if", "in", "is", "it", "of", "on",
+        "or", "so", "that", "the", "this", "to", "was", "what", "when",
+        "where", "which", "who", "why", "will", "with", "you",
+    }
+)
+
 
 def _key(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def passage_texts(heading_path, text):
+    heading = " > ".join(heading_path)
+    return [f"{heading}\n{window}" for window in split_into_windows(text)]
 
 
 class Vectors:
@@ -60,12 +75,11 @@ class HybridRepository(CorpusRepository):
     async def search_chunks(
         self, *, query, limit, access_labels, owner_identity, document_id=None
     ):
-        terms = re.findall(r"\w+", query.lower())
+        raw_terms = {t for t in re.split(r"\W+", query.lower().strip()) if t}
+        terms = {t for t in raw_terms if t not in SQL_STOPWORDS} or raw_terms
         query_vector = self._vectors.get(query)
         requested = set(access_labels)
-        keyword: dict[str, float] = {}
-        semantic: dict[str, float] = {}
-        by_id = {}
+        authorized = []
         for document, chunk in self._chunks:
             if document_id and document["document_id"] != document_id:
                 continue
@@ -74,12 +88,25 @@ class HybridRepository(CorpusRepository):
                 continue
             if requested and not requested.intersection(document["access_labels"]):
                 continue
+            authorized.append(chunk)
+        matched = {}
+        for chunk in authorized:
             searchable = (chunk.text + " " + " ".join(chunk.heading_path)).lower()
-            hits = sum(
-                bool(re.search(rf"\b{re.escape(t)}\b", searchable)) for t in terms
-            )
-            fraction = hits / max(len(terms), 1)
-            windows = [self._vectors.get(w) for w in split_into_windows(chunk.text)]
+            matched[chunk.chunk_id] = {
+                t for t in terms if re.search(rf"\b{re.escape(t)}\b", searchable)
+            }
+        count = len(authorized)
+        weights = {
+            t: math.log(1 + (count + 1) / (sum(t in m for m in matched.values()) + 1))
+            for t in terms
+        }
+        total = max(sum(weights.values()), 1e-9)
+        keyword = {}
+        semantic = {}
+        by_id = {}
+        for chunk in authorized:
+            fraction = sum(weights[t] for t in matched[chunk.chunk_id]) / total
+            windows = [self._vectors.get(w) for w in passage_texts(chunk.heading_path, chunk.text)]
             similarity = best_window_similarity(query_vector, windows)
             by_id[chunk.chunk_id] = replace(chunk, score=fraction)
             keyword[chunk.chunk_id] = fraction
@@ -142,7 +169,7 @@ async def main() -> int:
     texts = [q["question"].strip() for q in questions]
     for document in corpus["documents"]:
         for chunk in document["chunks"]:
-            texts.extend(split_into_windows(chunk["text"]))
+            texts.extend(passage_texts(chunk["heading_path"], chunk["text"]))
     await vectors.ensure(texts)
 
     results = {"keyword": await run(CorpusRepository(corpus), questions)}
