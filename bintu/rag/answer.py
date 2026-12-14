@@ -94,6 +94,17 @@ _GENERIC_QUERY_WORDS = frozenset(
 
 _MIN_CONTENT_COVERAGE = 0.5
 
+_QUANTITY_QUERY_TERMS = frozenset(
+    {"maximum", "max", "minimum", "min", "limit", "size", "many", "much", "quota"}
+)
+_NUMBER_WORDS = frozenset(
+    {
+        "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "twelve", "twenty", "fifty", "hundred", "thousand", "million",
+        "unlimited",
+    }
+)
+
 
 class RagAnswerService:
     """Produces extractive answers strictly from retrieved evidence."""
@@ -380,6 +391,7 @@ class RagAnswerService:
                     candidate[4], candidate[3].heading_path, content_terms
                 )
                 and not self._is_low_information(candidate[4])
+                and self._satisfies_quantity(candidate[4], clause_terms)
                 and (
                     len(clause_terms) < 4
                     or self._has_distinctive_match(
@@ -481,6 +493,30 @@ class RagAnswerService:
         if len(normalized) < 10:
             return True
         return cls._is_procedural_lead_in(statement)
+
+    def _satisfies_quantity(
+        self, statement: str, clause_terms: frozenset[str]
+    ) -> bool:
+        asked = clause_terms & _QUANTITY_QUERY_TERMS
+        if not asked:
+            return True
+        terms = self._terms(statement)
+        if asked & terms or terms & _NUMBER_WORDS:
+            return True
+        if re.search(r"\d", statement):
+            return True
+        topic = clause_terms - _QUANTITY_QUERY_TERMS
+        tokens = [
+            self._normalize_term(t) for t in re.findall(r"\w+", statement)
+        ]
+        for index, token in enumerate(tokens):
+            if token != "one":
+                continue
+            neighbors = set(tokens[max(index - 1, 0) : index])
+            neighbors.update(tokens[index + 1 : index + 2])
+            if topic & neighbors:
+                return True
+        return False
 
     @staticmethod
     def _min_matches_required(query_terms: frozenset[str]) -> int:
