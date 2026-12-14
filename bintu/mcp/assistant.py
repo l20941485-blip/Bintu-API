@@ -731,16 +731,26 @@ def _tool_result(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_MANAGE_WRITE_ACTIONS = {"delete": "delete", "refresh": "refresh"}
+
+
+def _manage_access_action(operation: str | None) -> str:
+    """Map a manage_knowledge operation to its access action (write ops are gated)."""
+    return _MANAGE_WRITE_ACTIONS.get(operation or "", "access")
+
+
 async def _resolve_knowledge_access_context(
     request: Request,
     *,
     organization_id: str | None,
     collection_id: str | None,
+    action: str = "access",
 ) -> AccessContext:
     principal = await authenticate_principal(request)
     decision = await authorize_access(
         request,
         principal,
+        action=action,
         organization_id=organization_id,
         collection_id=collection_id,
     )
@@ -804,6 +814,7 @@ async def call_assistant_tool(
                 request,
                 organization_id=arguments.organization_id,
                 collection_id=arguments.collection_id,
+                action=_manage_access_action(arguments.operation),
             )
         except TimeoutError:
             return _timeout_tool_error("authentication")
@@ -974,6 +985,7 @@ async def call_assistant_tool(
                 request,
                 organization_id=arguments.organization_id,
                 collection_id=arguments.collection_id,
+                action="ingest",
             )
         except TimeoutError:
             return _timeout_tool_error("authentication")
