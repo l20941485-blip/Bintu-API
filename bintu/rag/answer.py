@@ -372,6 +372,7 @@ class RagAnswerService:
         # informative statement.
         for clause_terms in clauses:
             distinctive = self._distinctive_terms(clause_terms)
+            clause_entities = self._entity_terms(query) & clause_terms
             content_terms = self._content_terms(clause_terms)
             if not content_terms:
                 continue
@@ -392,6 +393,9 @@ class RagAnswerService:
                 )
                 and not self._is_low_information(candidate[4])
                 and self._satisfies_quantity(candidate[4], clause_terms)
+                and self._has_entity_terms(
+                    candidate[4], candidate[3].heading_path, clause_entities
+                )
                 and (
                     len(clause_terms) < 4
                     or self._has_distinctive_match(
@@ -589,6 +593,41 @@ class RagAnswerService:
             return True
         return bool(cls._CODE_LINE_RE.match(stripped))
 
+    def _entity_terms(self, query: str) -> frozenset[str]:
+        tokens = re.findall(r"\w+", query)
+        tail = tokens[1:]
+        capitalized = [t for t in tail if t[0].isupper()]
+        if tail and len(capitalized) * 2 > len(tail):
+            return frozenset()
+        return frozenset(
+            self._normalize_term(t)
+            for t in capitalized
+            if not t.isupper() and not any(ch.isdigit() for ch in t)
+        )
+
+    def _has_entity_terms(
+        self,
+        statement: str,
+        heading_path: tuple[str, ...],
+        entities: frozenset[str],
+    ) -> bool:
+        if not entities:
+            return True
+        evidence = self._terms(statement) | self._terms(" ".join(heading_path))
+        return entities <= evidence
+
+    @staticmethod
+    def _is_fenced_prose(stripped: str) -> bool:
+        words = stripped.split()
+        if len(words) < 8 or stripped[-1] not in ".!?":
+            return False
+        wordlike = sum(
+            1
+            for word in words
+            if re.fullmatch(r"[A-Za-z][A-Za-z'’-]*[,.;:!?]?", word)
+        )
+        return wordlike / len(words) >= 0.6
+
     def _candidate_statements(self, text: str) -> list[str]:
         blocks: list[str] = []
         buffer: list[str] = []
@@ -606,7 +645,7 @@ class RagAnswerService:
                 flush()
                 continue
             if (
-                in_fence
+                (in_fence and not self._is_fenced_prose(stripped))
                 or not stripped
                 or stripped.startswith("#")
                 or self._is_heading_line(stripped)
