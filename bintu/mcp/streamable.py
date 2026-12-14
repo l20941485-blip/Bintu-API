@@ -226,6 +226,13 @@ def _tools_list_result(request_id: Any) -> dict[str, Any]:
     return _protocol_tools_list_result(request_id)
 
 
+def _ensure_rpc_envelope(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
+    """Wrap a bare tool result in a JSON-RPC envelope; leave envelopes as-is."""
+    if isinstance(result, dict) and result.get("jsonrpc") == "2.0":
+        return result
+    return _rpc_result(request_id, result)
+
+
 async def _tools_call_result(
     request: Request,
     settings: Settings,
@@ -235,14 +242,20 @@ async def _tools_call_result(
     tool_name = params.get("name")
 
     if tool_name == CHAT_TOOL_NAME:
-        return await call_chat_tool(request, settings, request_id, params)
+        return _ensure_rpc_envelope(
+            request_id,
+            await call_chat_tool(request, settings, request_id, params),
+        )
 
     if tool_name == ASSISTANT_TOOL_NAME:
-        return await call_assistant_tool(
-            request=request,
-            settings=settings,
-            request_id=request_id,
-            params=params,
+        return _ensure_rpc_envelope(
+            request_id,
+            await call_assistant_tool(
+                request=request,
+                settings=settings,
+                request_id=request_id,
+                params=params,
+            ),
         )
 
     if tool_name != TOOL_NAME:
