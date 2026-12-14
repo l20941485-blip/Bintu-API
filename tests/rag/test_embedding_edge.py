@@ -100,3 +100,12 @@ def test_network_error_is_retried_then_raised(monkeypatch):
     with pytest.raises(EmbeddingError):
         asyncio.run(_embedder(handler).embed_query("hi"))
     assert len(calls) == 2
+
+
+def test_edge_embedder_sends_region_header_only_when_configured():
+    from bintu.rag.embedding_edge import EdgeFunctionEmbedder
+
+    pinned = EdgeFunctionEmbedder("https://example.invalid", "key", region="ca-central-1")
+    unpinned = EdgeFunctionEmbedder("https://example.invalid", "key")
+    assert pinned._headers["x-region"] == "ca-central-1"
+    assert "x-region" not in unpinned._headers

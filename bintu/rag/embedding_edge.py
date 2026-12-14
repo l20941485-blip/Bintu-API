@@ -30,6 +30,7 @@ class EdgeFunctionEmbedder:
         *,
         function_name: str = "embed",
         timeout_seconds: float = 20.0,
+        region: str | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._url = f"{supabase_url.rstrip('/')}/functions/v1/{function_name}"
@@ -38,6 +39,8 @@ class EdgeFunctionEmbedder:
             "apikey": service_role_key,
             "Content-Type": "application/json",
         }
+        if region:
+            self._headers["x-region"] = region
         self._timeout = timeout_seconds
         self._transport = transport
 
