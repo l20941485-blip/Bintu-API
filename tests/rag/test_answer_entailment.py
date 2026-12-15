@@ -30,3 +30,22 @@ class AnswerEntailmentTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(result.insufficient_evidence)
         self.assertEqual(result.abstention_reason, "not_entailed")
+
+    async def test_matching_qualifier_still_answers(self) -> None:
+        repository = FakeAnswerRepository(
+            [
+                make_chunk(
+                    "ops-c1",
+                    "Backups are copied to a second region every night.",
+                    1.0,
+                    heading_path=("Operations manual", "Recovery"),
+                )
+            ]
+        )
+        service = RagAnswerService(RagRetrievalService(repository))
+
+        result = await service.answer(
+            query="Are backups copied to a second region?"
+        )
+
+        self.assertFalse(result.insufficient_evidence)
