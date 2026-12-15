@@ -159,19 +159,13 @@ cache bypasses report `revalidated: false`.
 
 ### Cached summary validation
 
-Persistent cache entries containing an extractive summary are validated
-before reuse.
+Extractive summaries are built per request. A persistent cache hit never
+replays a stored summary: Bintu rebuilds it from the cached Markdown using
+that request's summary settings and, when supplied, its `sections`, so the
+result always matches the current request and the current algorithm.
 
-A cached summary is retained only when all of the following remain true:
-
-- The summary algorithm version matches the current implementation.
-- The SHA-256 source fingerprint matches the cached Markdown.
-- Every selected summary sentence is exactly present in the cached Markdown.
-- The cached summary metadata is structurally valid.
-
-If validation fails, Bintu discards the cached summary metadata and
-regenerates the summary from the cached Markdown. Legacy cache entries
-without summary metadata remain supported.
+Legacy cache entries with or without summary metadata remain supported,
+because the stored summary is not used to produce the response.
 
 Cache validation emits a privacy-safe `cached_summary_validation` log event
 containing only the validation status. It does not log URLs, Markdown,
