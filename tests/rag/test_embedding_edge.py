@@ -73,7 +73,7 @@ def test_retries_once_on_gateway_error(monkeypatch):
             return httpx.Response(503)
         return httpx.Response(200, json={"embeddings": [[0.1] * EMBEDDING_DIMENSIONS]})
 
-    assert len(asyncio.run(_embedder(handler).embed_query("hi"))) == EMBEDDING_DIMENSIONS
+    assert len(asyncio.run(_embedder(handler).embed_passages(["hi"]))[0]) == EMBEDDING_DIMENSIONS
 
 
 def test_resource_limit_is_not_retried(monkeypatch):
@@ -98,7 +98,7 @@ def test_network_error_is_retried_then_raised(monkeypatch):
         raise httpx.ConnectError("down")
 
     with pytest.raises(EmbeddingError):
-        asyncio.run(_embedder(handler).embed_query("hi"))
+        asyncio.run(_embedder(handler).embed_passages(["hi"]))
     assert len(calls) == 2
 
 
