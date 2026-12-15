@@ -93,6 +93,14 @@ _GENERIC_QUERY_WORDS = frozenset(
 
 
 _MIN_CONTENT_COVERAGE = 0.5
+_QUALIFIER_WORDS = frozenset({"second", "third", "secondary", "additional"})
+_QUALIFIER_EQUIVALENTS = frozenset(
+    {"second", "third", "secondary", "additional", "another", "separate",
+     "other", "two", "2", "dual"}
+)
+_QUALIFIER_PHRASES = re.compile(
+    r"\b(?:multi|two)[-\s]?factor\b|\b(?:2fa|mfa)\b", re.IGNORECASE
+)
 
 _QUANTITY_QUERY_TERMS = frozenset(
     {"maximum", "max", "minimum", "min", "limit", "size", "many", "much", "quota"}
@@ -240,6 +248,23 @@ class RagAnswerService:
             )
             return answer
 
+        if not self._qualifiers_satisfied(query, evidence):
+            answer = RagAnswer(
+                answer="",
+                citations=(),
+                retrieved_chunks=tuple(chunks),
+                insufficient_evidence=True,
+                abstention_reason="not_entailed",
+            )
+            self._record(
+                query=query,
+                answer=answer,
+                access_context=access_context,
+                selected_evidence_count=len(evidence),
+                started_at=started_at,
+            )
+            return answer
+
         citations: list[RagCitation] = []
         seen_citation_chunks: set[str] = set()
         statements_by_chunk: dict[str, list[str]] = {}
@@ -291,6 +316,25 @@ class RagAnswerService:
             started_at=started_at,
         )
         return answer
+
+    def _qualifiers_satisfied(
+        self,
+        query: str,
+        evidence: list[tuple[RetrievedChunk, str, int]],
+    ) -> bool:
+        qualifiers = self._terms(query) & {
+            self._normalize_term(w) for w in _QUALIFIER_WORDS
+        }
+        if not qualifiers:
+            return True
+        accepted = {self._normalize_term(w) for w in _QUALIFIER_EQUIVALENTS}
+        evidence_terms: set[str] = set()
+        for chunk, statement, _ in evidence:
+            evidence_terms |= self._terms(statement)
+            evidence_terms |= self._terms(" ".join(chunk.heading_path))
+        if evidence_terms & accepted:
+            return True
+        return any(_QUALIFIER_PHRASES.search(s) for _, s, _ in evidence)
 
     def _score_candidates(
         self,
