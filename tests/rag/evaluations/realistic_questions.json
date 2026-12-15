@@ -397,6 +397,53 @@
         "public"
       ],
       "owner_identity": null
+    },
+    {
+      "id": "r21",
+      "query_class": "paraphrased_fact",
+      "question": "Why is the harbor town called Otterby?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "ban-c1",
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "Hallvard, son of Brenna"
+        },
+        {
+          "chunk_id": "ban-c1",
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "takes its name from Vael sund"
+        }
+      ],
+      "expected_source_urls": [
+        "https://gazetteer.invalid/places/otterby"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "r22",
+      "query_class": "multi_hop_fact",
+      "question": "Who is the town traditionally named after and where did he come from?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "ban-c1",
+          "source_url": "https://gazetteer.invalid/places/otterby",
+          "text": "Hallvard, son of Brenna, came to the bay after fleeing the floods of the Vell valley"
+        }
+      ],
+      "expected_source_urls": [
+        "https://gazetteer.invalid/places/otterby"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
     }
   ]
 }
