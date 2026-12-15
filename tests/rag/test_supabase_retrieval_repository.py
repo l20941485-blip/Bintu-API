@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import unittest
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 
 
 class SupabaseRetrievalRepositoryTests(unittest.IsolatedAsyncioTestCase):
-    async def test_search_calls_keyword_retrieval_rpc(self) -> None:
+    @patch("bintu.rag.supabase_retrieval._default_embedder", return_value=None)
+    async def test_search_calls_keyword_retrieval_rpc(self, _embedder) -> None:
         supabase = Mock()
         supabase.rpc = Mock(
             return_value=Mock(

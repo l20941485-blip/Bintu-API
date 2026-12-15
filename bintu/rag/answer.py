@@ -43,6 +43,9 @@ _STOPWORDS = frozenset(
         "what",
         "which",
         "with",
+        "who", "why", "where", "when", "from", "it", "he", "she",
+        "they", "hi", "her", "wa", "were", "be", "been", "thi",
+        "this", "that", "there", "did",
     }
 )
 
@@ -93,6 +96,10 @@ _GENERIC_QUERY_WORDS = frozenset(
 
 
 _MIN_CONTENT_COVERAGE = 0.5
+
+_DEICTIC_RE = re.compile(
+    r"\b(?:it|its|this|that|these|those|they|them)\b", re.IGNORECASE
+)
 _QUALIFIER_WORDS = frozenset({"second", "third", "secondary", "additional"})
 _QUALIFIER_EQUIVALENTS = frozenset(
     {"second", "third", "secondary", "additional", "another", "separate",
@@ -225,6 +232,23 @@ class RagAnswerService:
                 answer=answer,
                 access_context=access_context,
                 selected_evidence_count=len(summary_chunks),
+                started_at=started_at,
+            )
+            return answer
+
+        if self._is_ambiguous_reference(query):
+            answer = RagAnswer(
+                answer="",
+                citations=(),
+                retrieved_chunks=tuple(chunks),
+                insufficient_evidence=True,
+                abstention_reason="ambiguous_reference",
+            )
+            self._record(
+                query=query,
+                answer=answer,
+                access_context=access_context,
+                selected_evidence_count=0,
                 started_at=started_at,
             )
             return answer
@@ -771,11 +795,18 @@ class RagAnswerService:
             score *= 0.6
         return score
 
+    def _is_ambiguous_reference(self, query: str) -> bool:
+        """True when a pronoun points at nothing the question names."""
+        if not _DEICTIC_RE.search(query):
+            return False
+        informative = self._content_terms(self._query_terms(query))
+        return len(informative) < 2
+
     def _query_terms(self, query: str) -> frozenset[str]:
         return frozenset(
             term
             for term in self._terms(query)
-            if term not in _STOPWORDS
+            if term and term not in _STOPWORDS
         )
 
     def _query_clauses(self, query: str) -> tuple[frozenset[str], ...]:
