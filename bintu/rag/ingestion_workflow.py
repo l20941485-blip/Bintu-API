@@ -21,7 +21,7 @@ from bintu.settings import Settings
 
 logger = logging.getLogger(__name__)
 
-EMBED_TIMEOUT_SECONDS = 30.0
+EMBED_TIMEOUT_SECONDS = 60.0
 DEFAULT_INGEST_MAX_TOKENS = 6000
 DEFAULT_INGEST_OVERLAP_TOKENS = 1200
 
@@ -45,10 +45,10 @@ async def _embed_ingested_chunks(supabase_client, ingested) -> None:
             "embedding_after_ingest_timeout chunks=%d timeout=%.0fs",
             len(ingested.chunks), EMBED_TIMEOUT_SECONDS,
         )
-    except Exception:
+    except Exception as exc:
         logger.warning(
-            "embedding_after_ingest_failed chunks=%d",
-            len(ingested.chunks), exc_info=True,
+            "embedding_after_ingest_failed chunks=%d error=%s detail=%s",
+            len(ingested.chunks), type(exc).__name__, exc, exc_info=True,
         )
 
 

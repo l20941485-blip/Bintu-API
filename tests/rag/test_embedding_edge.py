@@ -15,7 +15,7 @@ def _embedder(handler):
     )
 
 
-def test_batches_of_three_and_headers():
+def test_one_window_per_request_and_headers():
     calls = []
 
     def handler(request):
@@ -26,7 +26,7 @@ def test_batches_of_three_and_headers():
     vectors = asyncio.run(_embedder(handler).embed_passages([f"text {i}" for i in range(20)]))
 
     assert len(vectors) == 20
-    assert [size for _, _, size in calls] == [3, 3, 3, 3, 3, 3, 2]
+    assert [size for _, _, size in calls] == [1] * 20
     assert calls[0][0] == "https://example.supabase.co/functions/v1/embed"
     assert calls[0][1] == "Bearer service-key"
 
@@ -109,3 +109,17 @@ def test_edge_embedder_sends_region_header_only_when_configured():
     unpinned = EdgeFunctionEmbedder("https://example.invalid", "key")
     assert pinned._headers["x-region"] == "ca-central-1"
     assert "x-region" not in unpinned._headers
+
+
+def test_passage_vectors_keep_input_order_under_concurrency():
+    def handler(request):
+        body = json.loads(request.content)
+        vectors = []
+        for text in body["texts"]:
+            index = int(text.split()[1])
+            vectors.append([float(index)] + [0.0] * (EMBEDDING_DIMENSIONS - 1))
+        return httpx.Response(200, json={"embeddings": vectors})
+
+    vectors = asyncio.run(_embedder(handler).embed_passages([f"text {i}" for i in range(12)]))
+
+    assert [vector[0] for vector in vectors] == [float(i) for i in range(12)]
