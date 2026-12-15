@@ -43,6 +43,9 @@ _STOPWORDS = frozenset(
         "what",
         "which",
         "with",
+        "who", "why", "where", "when", "from", "it", "he", "she",
+        "they", "hi", "her", "wa", "were", "be", "been", "thi",
+        "this", "that", "there", "did",
     }
 )
 
