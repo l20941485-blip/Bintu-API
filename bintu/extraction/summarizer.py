@@ -507,13 +507,29 @@ def _select_key_sentences(
     return [item[1] for item in sorted(selected, key=lambda item: item[0])]
 
 
+def _scope_key(value: str) -> str:
+    normalized = " ".join(value.split()).casefold()
+    return re.sub(r"\s*\[edit\]\s*$", "", normalized).strip()
+
+
+def _in_heading_scope(
+    heading_path: tuple[str, ...],
+    scope_keys: frozenset[str] | None,
+) -> bool:
+    if scope_keys is None:
+        return True
+    return any(_scope_key(title) in scope_keys for title in heading_path)
+
+
 def build_extractive_summary(
     markdown: str,
     *,
     mode: Literal["leading", "key_sentences"],
     sentence_count: int,
+    heading_scope: tuple[str, ...] | None = None,
 ) -> ExtractiveSummary:
     """Build a deterministic, source-grounded extractive summary."""
+    scope_keys = None if heading_scope is None else frozenset(_scope_key(title) for title in heading_scope)
     if sentence_count < 1:
         raise ValueError("sentence_count must be at least 1")
 
@@ -524,6 +540,7 @@ def build_extractive_summary(
             if (
                 _is_eligible_summary_sentence(text)
                 and not _contains_link_noise(" > ".join(heading_path))
+                and _in_heading_scope(heading_path, scope_keys)
             )
         )
     )
