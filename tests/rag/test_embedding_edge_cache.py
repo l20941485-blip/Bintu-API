@@ -103,3 +103,21 @@ def test_usable_across_separate_event_loops():
     asyncio.run(emb.embed_query("one"))
     asyncio.run(emb.embed_query("two"))
     assert len(calls) == 2
+
+
+def test_query_embedding_does_not_retry_on_server_error():
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(503)
+
+    emb = _embedder(handler)
+
+    async def run():
+        with pytest.raises(EmbeddingError):
+            await emb.embed_query("q")
+        await emb.aclose()
+
+    asyncio.run(run())
+    assert len(calls) == 1

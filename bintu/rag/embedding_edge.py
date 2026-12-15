@@ -34,6 +34,7 @@ class EdgeFunctionEmbedder:
         region: str | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         query_cache_size: int = 256,
+        query_timeout_seconds: float = 4.0,
     ) -> None:
         self._url = f"{supabase_url.rstrip('/')}/functions/v1/{function_name}"
         self._headers = {
@@ -49,15 +50,25 @@ class EdgeFunctionEmbedder:
         self._client_loop: asyncio.AbstractEventLoop | None = None
         self._query_cache: OrderedDict[str, list[float]] = OrderedDict()
         self._query_cache_size = max(query_cache_size, 0)
+        self._query_timeout = query_timeout_seconds
 
     async def _embed_batch(
-        self, client: httpx.AsyncClient, texts: list[str]
+        self,
+        client: httpx.AsyncClient,
+        texts: list[str],
+        *,
+        attempts: int = _ATTEMPTS,
+        timeout: float | httpx.Timeout | httpx._client.UseClientDefault = (
+            httpx.USE_CLIENT_DEFAULT
+        ),
     ) -> list[list[float]]:
         response = None
-        for attempt in range(_ATTEMPTS):
-            last_attempt = attempt + 1 == _ATTEMPTS
+        for attempt in range(attempts):
+            last_attempt = attempt + 1 == attempts
             try:
-                response = await client.post(self._url, json={"texts": texts})
+                response = await client.post(
+                    self._url, json={"texts": texts}, timeout=timeout
+                )
             except httpx.HTTPError as exc:
                 if last_attempt:
                     raise EmbeddingError(
@@ -116,7 +127,12 @@ class EdgeFunctionEmbedder:
         if cached is not None:
             self._query_cache.move_to_end(key)
             return list(cached)
-        vector = (await self.embed_passages([text]))[0]
+        client = await self._get_client()
+        vector = (
+            await self._embed_batch(
+                client, [text], attempts=1, timeout=self._query_timeout
+            )
+        )[0]
         if self._query_cache_size > 0:
             self._query_cache[key] = list(vector)
             while len(self._query_cache) > self._query_cache_size:
