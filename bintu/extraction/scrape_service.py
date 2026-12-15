@@ -8,6 +8,7 @@ FastAPI request objects, concrete cache implementations, and database clients.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 import re
 import time
@@ -61,6 +62,7 @@ from bintu.extraction.request_policy import (
     validate_link_mode,
 )
 from bintu.extraction.scrape_options import ScrapeOptions
+from bintu.extraction.sections import select_sections
 from bintu.extraction.summarizer import build_extractive_summary
 from bintu.extraction.summary_cache import (
     log_summary_cache_validation,
@@ -83,6 +85,43 @@ def _count_quality_markdown_sections(text: str) -> tuple[int, int]:
         if "\n".join(lines[heading_idx + 1 : end]).strip():
             complete += 1
     return len(headings), complete
+
+
+def build_extractive_summary_payload(markdown: str, options) -> dict:
+    """Build the extractive-summary payload for one request's options."""
+    heading_scope = None
+    if options.sections:
+        try:
+            selection = select_sections(markdown, options.sections, None)
+            heading_scope = tuple(section["heading"] for section in selection.sections)
+        except Exception:
+            heading_scope = None
+
+    summary = build_extractive_summary(
+        markdown,
+        mode=options.summary_mode,
+        sentence_count=options.summary_sentence_count,
+        heading_scope=heading_scope,
+    )
+    return {
+        "applied": True,
+        "mode": summary.mode,
+        "algorithm_version": summary.algorithm_version,
+        "source_fingerprint": summary.source_fingerprint,
+        "requested_sentence_count": summary.requested_sentence_count,
+        "returned_sentence_count": summary.returned_sentence_count,
+        "truncated": summary.truncated,
+        "sentences": [
+            {
+                "text": sentence.text,
+                "heading_path": list(sentence.heading_path),
+                "char_start": sentence.char_start,
+                "char_end": sentence.char_end,
+                "score": sentence.score,
+            }
+            for sentence in summary.sentences
+        ],
+    }
 
 
 class ScrapeService:
@@ -216,6 +255,16 @@ class ScrapeService:
 
             if summary_validation.status != "valid" and summary_payload is not None:
                 result.content_cleaning.pop("extractive_summary", None)
+
+            # Summaries depend on the request (mode, count, sections), which the
+            # cache key does not cover, so never replay a stored one.
+            if result.content_cleaning is None and options.summary_mode != "none":
+                result = dataclasses.replace(result, content_cleaning={})
+            if result.content_cleaning is not None:
+                result.content_cleaning.pop("extractive_summary", None)
+                if options.summary_mode != "none":
+                    rebuilt_summary = build_extractive_summary_payload(result.markdown, options)
+                    result.content_cleaning["extractive_summary"] = rebuilt_summary
 
             cache_layer = "persistent"
             record_stage_trace(
@@ -416,10 +465,9 @@ class ScrapeService:
 
         if options.summary_mode != "none":
             summary_started = time.perf_counter()
-            summary = build_extractive_summary(
+            summary_payload_for_request = build_extractive_summary_payload(
                 cleaned_text,
-                mode=options.summary_mode,
-                sentence_count=options.summary_sentence_count,
+                options,
             )
             record_stage_trace(
                 request_id=request_id,
@@ -430,25 +478,7 @@ class ScrapeService:
                 cache_layer=cache_layer,
                 tokens_returned=compute_approx_tokens(cleaned_text),
             )
-            content_cleaning["extractive_summary"] = {
-                "applied": True,
-                "mode": summary.mode,
-                "algorithm_version": summary.algorithm_version,
-                "source_fingerprint": summary.source_fingerprint,
-                "requested_sentence_count": summary.requested_sentence_count,
-                "returned_sentence_count": summary.returned_sentence_count,
-                "truncated": summary.truncated,
-                "sentences": [
-                    {
-                        "text": sentence.text,
-                        "heading_path": list(sentence.heading_path),
-                        "char_start": sentence.char_start,
-                        "char_end": sentence.char_end,
-                        "score": sentence.score,
-                    }
-                    for sentence in summary.sentences
-                ],
-            }
+            content_cleaning["extractive_summary"] = summary_payload_for_request
 
         extracted = ExtractedText(
             text=cleaned_text,
