@@ -11,7 +11,8 @@ import httpx
 from bintu.rag.hybrid import EMBEDDING_DIMENSIONS
 
 EDGE_MODEL_NAME = "gte-small"
-_BATCH_TEXTS = 3
+_BATCH_TEXTS = 1
+_CONCURRENCY = 3
 _ATTEMPTS = 2
 _RETRYABLE_STATUS = {502, 503, 504}
 _RETRY_DELAY_SECONDS = 0.5
@@ -99,11 +100,18 @@ class EdgeFunctionEmbedder:
         if not texts:
             return []
         client = await self._get_client()
-        vectors: list[list[float]] = []
-        for start in range(0, len(texts), _BATCH_TEXTS):
-            batch = list(texts[start : start + _BATCH_TEXTS])
-            vectors.extend(await self._embed_batch(client, batch))
-        return vectors
+        batches = [
+            list(texts[start : start + _BATCH_TEXTS])
+            for start in range(0, len(texts), _BATCH_TEXTS)
+        ]
+        gate = asyncio.Semaphore(_CONCURRENCY)
+
+        async def run(batch: list[str]) -> list[list[float]]:
+            async with gate:
+                return await self._embed_batch(client, batch)
+
+        results = await asyncio.gather(*(run(batch) for batch in batches))
+        return [vector for part in results for vector in part]
 
     async def _get_client(self) -> httpx.AsyncClient:
         loop = asyncio.get_running_loop()
