@@ -49,3 +49,22 @@ class AnswerEntailmentTests(unittest.IsolatedAsyncioTestCase):
         )
 
         self.assertFalse(result.insufficient_evidence)
+
+    async def test_multi_factor_satisfies_second_factor(self) -> None:
+        repository = FakeAnswerRepository(
+            [
+                make_chunk(
+                    "auth-c1",
+                    "Multi-factor authentication is required for owner accounts.",
+                    1.0,
+                    heading_path=("Security", "Authentication"),
+                )
+            ]
+        )
+        service = RagAnswerService(RagRetrievalService(repository))
+
+        result = await service.answer(
+            query="Do owner accounts need a second login factor?"
+        )
+
+        self.assertFalse(result.insufficient_evidence)

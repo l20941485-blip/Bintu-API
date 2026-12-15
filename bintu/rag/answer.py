@@ -98,6 +98,9 @@ _QUALIFIER_EQUIVALENTS = frozenset(
     {"second", "third", "secondary", "additional", "another", "separate",
      "other", "two", "2", "dual"}
 )
+_QUALIFIER_PHRASES = re.compile(
+    r"\b(?:multi|two)[-\s]?factor\b|\b(?:2fa|mfa)\b", re.IGNORECASE
+)
 
 _QUANTITY_QUERY_TERMS = frozenset(
     {"maximum", "max", "minimum", "min", "limit", "size", "many", "much", "quota"}
@@ -329,7 +332,9 @@ class RagAnswerService:
         for chunk, statement, _ in evidence:
             evidence_terms |= self._terms(statement)
             evidence_terms |= self._terms(" ".join(chunk.heading_path))
-        return bool(evidence_terms & accepted)
+        if evidence_terms & accepted:
+            return True
+        return any(_QUALIFIER_PHRASES.search(s) for _, s, _ in evidence)
 
     def _score_candidates(
         self,
