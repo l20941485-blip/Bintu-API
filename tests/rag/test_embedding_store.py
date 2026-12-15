@@ -1,8 +1,6 @@
 import asyncio
 from types import SimpleNamespace
 
-import pytest
-
 from bintu.rag import embedding_store
 from bintu.rag.embedding import FakeEmbedder
 from bintu.rag.hybrid import EMBEDDING_DIMENSIONS, cosine_similarity
