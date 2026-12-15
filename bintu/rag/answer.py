@@ -806,7 +806,7 @@ class RagAnswerService:
         return frozenset(
             term
             for term in self._terms(query)
-            if term not in _STOPWORDS
+            if term and term not in _STOPWORDS
         )
 
     def _query_clauses(self, query: str) -> tuple[frozenset[str], ...]:
