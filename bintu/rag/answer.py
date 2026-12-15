@@ -112,6 +112,14 @@ _QUALIFIER_PHRASES = re.compile(
 _QUANTITY_QUERY_TERMS = frozenset(
     {"maximum", "max", "minimum", "min", "limit", "size", "many", "much", "quota"}
 )
+_NAME_ORIGIN_TRIGGERS = frozenset(
+    {"come", "came", "origin", "originat", "derive", "deriv", "etymology"}
+)
+_NAME_CUE_WORDS = (
+    "name", "named", "names", "called", "call", "etymology", "etymologies",
+    "derive", "derives", "derived", "origin", "originate", "originated",
+    "dubbed", "titled", "namesake",
+)
 _NUMBER_WORDS = frozenset(
     {
         "two", "three", "four", "five", "six", "seven", "eight", "nine",
@@ -410,6 +418,9 @@ class RagAnswerService:
         clauses = self._query_clauses(query)
         if not clauses:
             return []
+        why_called = bool(
+            re.search(r"\bwhy\b.*\b(?:called|named)\b", query, re.IGNORECASE)
+        )
 
         statements_by_chunk = [
             self._candidate_statements(chunk.text) for chunk in chunks
@@ -461,6 +472,9 @@ class RagAnswerService:
                 )
                 and not self._is_low_information(candidate[4])
                 and self._satisfies_quantity(candidate[4], clause_terms)
+                and self._satisfies_naming(
+                    candidate[4], candidate[3].heading_path, clause_terms, why_called
+                )
                 and self._has_entity_terms(
                     candidate[4], candidate[3].heading_path, clause_entities
                 )
@@ -606,6 +620,29 @@ class RagAnswerService:
             if topic & neighbors:
                 return True
         return False
+
+    def _asks_name_origin(
+        self, clause_terms: frozenset[str], why_called: bool
+    ) -> bool:
+        return bool(
+            "etymology" in clause_terms
+            or ("name" in clause_terms and clause_terms & _NAME_ORIGIN_TRIGGERS)
+            or ("nam" in clause_terms and "after" in clause_terms)
+            or (why_called and clause_terms & {"call", "nam"})
+        )
+
+    def _satisfies_naming(
+        self,
+        statement: str,
+        heading_path: tuple[str, ...],
+        clause_terms: frozenset[str],
+        why_called: bool,
+    ) -> bool:
+        if not self._asks_name_origin(clause_terms, why_called):
+            return True
+        cues = self._terms(" ".join(_NAME_CUE_WORDS))
+        seen = self._terms(statement) | self._terms(" ".join(heading_path))
+        return bool(cues & seen)
 
     @staticmethod
     def _min_matches_required(query_terms: frozenset[str]) -> int:
