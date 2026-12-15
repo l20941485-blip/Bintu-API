@@ -20,6 +20,12 @@ API_KEY = "rag-route-test-key"
 AUTH = {"X-API-Key": API_KEY}
 
 
+@pytest.fixture(autouse=True)
+def _hybrid_retrieval_off(monkeypatch):
+    """Keep these contract tests independent of a developer's local .env."""
+    monkeypatch.setenv("RAG_HYBRID_RETRIEVAL_ENABLED", "0")
+
+
 def _access_context(user_id: str = "api-key-user") -> AccessContext:
     return AccessContext(
         user_id=user_id,
