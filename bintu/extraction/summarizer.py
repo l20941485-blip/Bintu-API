@@ -221,26 +221,75 @@ def _active_heading(lines: list[str], index: int) -> tuple[str, ...]:
     return tuple(path)
 
 
+def _line_contexts(lines: list[str]) -> tuple[list[bool], list[tuple[str, ...]]]:
+    """Compute fence state and active heading path for every line in one pass."""
+    inside_flags: list[bool] = []
+    paths: list[tuple[str, ...]] = []
+    path: list[str] = []
+    in_fence = False
+
+    for line in lines:
+        stripped = line.strip()
+        paths.append(tuple(path))
+
+        if _FENCE_RE.match(stripped):
+            in_fence = not in_fence
+            inside_flags.append(in_fence)
+            continue
+
+        inside_flags.append(in_fence)
+        if in_fence:
+            continue
+
+        match = _EXTRACTIVE_HEADING_RE.match(stripped)
+        if match is None:
+            continue
+
+        level = len(match.group(1))
+        title = match.group(2).strip()
+        if _looks_like_comment_heading(level, title):
+            continue
+
+        path = path[: level - 1]
+        path.append(title)
+
+    return inside_flags, paths
+
+
+# Markdown table separator rows such as `--- | ---` or `| :--- | ---: |`.
+_TABLE_SEPARATOR_RE = re.compile(
+    r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?$"
+)
+
+
 def _split_extractive_sentences(
     markdown: str,
 ) -> list[tuple[str, int, int, tuple[str, ...]]]:
     lines = markdown.split("\n")
+    inside_flags, paths = _line_contexts(lines)
     candidates: list[tuple[str, int, int, tuple[str, ...]]] = []
+    next_line_start = 0
 
     for line_index, line in enumerate(lines):
+        line_start = next_line_start
+        line_end = line_start + len(line)
+        next_line_start = line_end + 1
         stripped = line.strip()
 
         if not stripped or _EXTRACTIVE_HEADING_RE.match(stripped):
             continue
 
-        if _is_inside_fence(lines, line_index):
+        if inside_flags[line_index]:
             continue
 
-        heading_path = _active_heading(lines, line_index)
-        cursor = 0
+        if _TABLE_SEPARATOR_RE.match(stripped):
+            continue
+
+        heading_path = paths[line_index]
+        cursor = line_start
 
         for sentence in _split_line_sentences(stripped):
-            start = markdown.find(sentence, cursor)
+            start = markdown.find(sentence, cursor, line_end)
             if start == -1:
                 continue
 
