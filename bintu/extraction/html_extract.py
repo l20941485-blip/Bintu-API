@@ -780,6 +780,9 @@ def extract_text_result(
             )
 
             if cells:
+                br_replacement = boundary if len(cells) == 1 else " "
+                for br in row.find_all("br"):
+                    br.replace_with(NavigableString(br_replacement))
                 cell_text = [
                     re.sub(
                         r"\s+",
