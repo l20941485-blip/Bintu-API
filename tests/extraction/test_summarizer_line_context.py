@@ -27,3 +27,11 @@ def test_repeated_sentence_keeps_each_real_position():
     assert hits[0][1] != hits[1][1]
     assert hits[0][3] == ("Title", "Section A")
     assert hits[1][3] == ("Title", "Section B")
+
+
+def test_consecutive_identical_lines_keep_distinct_offsets():
+    doc = "# T\n\nSame line here.\nSame line here.\n"
+    hits = [c for c in _split_extractive_sentences(doc) if c[0] == "Same line here."]
+    assert len(hits) == 2
+    assert hits[0][1] != hits[1][1]
+    assert doc[hits[1][1] : hits[1][2]] == "Same line here."
