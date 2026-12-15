@@ -123,3 +123,30 @@ def test_passage_vectors_keep_input_order_under_concurrency():
     vectors = asyncio.run(_embedder(handler).embed_passages([f"text {i}" for i in range(12)]))
 
     assert [vector[0] for vector in vectors] == [float(i) for i in range(12)]
+
+
+def test_resource_limit_546_is_retried_for_passages(monkeypatch):
+    monkeypatch.setattr(embedding_edge, "_RETRY_DELAY_SECONDS", 0)
+    statuses = iter([546, 200])
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        if next(statuses) == 546:
+            return httpx.Response(546, json={"error": "resource limit"})
+        return httpx.Response(200, json={"embeddings": [[0.1] * EMBEDDING_DIMENSIONS]})
+
+    vectors = asyncio.run(_embedder(handler).embed_passages(["hello"]))
+    assert len(vectors) == 1
+    assert len(calls) == 2
+
+
+def test_persistent_546_raises_embedding_error(monkeypatch):
+    monkeypatch.setattr(embedding_edge, "_RETRY_DELAY_SECONDS", 0)
+
+    def handler(request):
+        return httpx.Response(546, json={"error": "resource limit"})
+
+    with pytest.raises(EmbeddingError) as info:
+        asyncio.run(_embedder(handler).embed_passages(["hello"]))
+    assert "546" in str(info.value)

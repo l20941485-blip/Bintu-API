@@ -1,8 +1,6 @@
 import asyncio
 from types import SimpleNamespace
 
-import pytest
-
 from bintu.rag import embedding_store
 from bintu.rag.embedding import FakeEmbedder
 from bintu.rag.hybrid import EMBEDDING_DIMENSIONS, cosine_similarity
@@ -75,14 +73,19 @@ def _one_chunk():
     ]
 
 
-def test_store_chunks_rejects_short_vector_list(monkeypatch):
+def test_store_chunks_skips_and_logs_short_vector_list(monkeypatch, caplog):
+    import logging
+
     async def fake_rpc(client, name, params, *args, **kwargs):
         raise AssertionError("must not store when vectors are missing")
 
     monkeypatch.setattr(embedding_store, "execute_supabase_rpc", fake_rpc)
+    caplog.set_level(logging.WARNING, logger=embedding_store.logger.name)
     store = embedding_store.SupabaseEmbeddingStore(object(), _ShortEmbedder())
-    with pytest.raises(ValueError, match="vectors for"):
-        asyncio.run(store.store_chunks(_one_chunk()))
+    assert asyncio.run(store.store_chunks(_one_chunk())) == 0
+    messages = [r.getMessage() for r in caplog.records]
+    assert any("embedding_window_failed document_id=d1 chunk_id=c1 window=0" in m for m in messages)
+    assert any("embeddings_incomplete documents=d1 windows=1 failed=1" in m for m in messages)
 
 
 def test_store_chunks_logs_stored_count(monkeypatch, caplog):

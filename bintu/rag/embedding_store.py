@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 from collections.abc import Sequence
@@ -14,6 +15,7 @@ from bintu.rag.hybrid import DEFAULT_WINDOW_CHARS, split_into_windows
 logger = logging.getLogger(__name__)
 
 _BATCH_ROWS = 100
+_EMBED_CONCURRENCY = 3
 
 
 class SupabaseEmbeddingStore:
@@ -47,24 +49,48 @@ class SupabaseEmbeddingStore:
         if not texts:
             return 0
 
-        vectors = await self._embedder.embed_passages(texts)
-        if len(vectors) != len(texts):
-            raise ValueError(
-                f"embedder returned {len(vectors)} vectors for {len(texts)} windows"
+        gate = asyncio.Semaphore(_EMBED_CONCURRENCY)
+
+        async def embed_one(text: str) -> list[float] | Exception:
+            async with gate:
+                try:
+                    vectors = await self._embedder.embed_passages([text])
+                except Exception as exc:
+                    return exc
+            if len(vectors) != 1:
+                return ValueError(f"embedder returned {len(vectors)} vectors for 1 window")
+            return vectors[0]
+
+        results = await asyncio.gather(*(embed_one(text) for text in texts))
+        rows = []
+        failed_documents: set[str] = set()
+        failed = 0
+        for (document_id, chunk_id, window_index, chunk_sha256), result in zip(
+            owners, results, strict=True
+        ):
+            if isinstance(result, Exception):
+                failed += 1
+                failed_documents.add(document_id)
+                logger.warning(
+                    "embedding_window_failed document_id=%s chunk_id=%s window=%d error=%s detail=%s",
+                    document_id, chunk_id, window_index, type(result).__name__, result,
+                )
+                continue
+            rows.append(
+                {
+                    "document_id": document_id,
+                    "chunk_id": chunk_id,
+                    "window_index": window_index,
+                    "embedding": result,
+                    "embedding_model": self._embedder.model_name,
+                    "chunk_sha256": chunk_sha256,
+                }
             )
-        rows = [
-            {
-                "document_id": document_id,
-                "chunk_id": chunk_id,
-                "window_index": window_index,
-                "embedding": vector,
-                "embedding_model": self._embedder.model_name,
-                "chunk_sha256": chunk_sha256,
-            }
-            for (document_id, chunk_id, window_index, chunk_sha256), vector in zip(
-                owners, vectors, strict=True
+        if failed:
+            logger.warning(
+                "embeddings_incomplete documents=%s windows=%d failed=%d",
+                ",".join(sorted(failed_documents)), len(texts), failed,
             )
-        ]
         stored = 0
         for start in range(0, len(rows), _BATCH_ROWS):
             response = await execute_supabase_rpc(
