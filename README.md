@@ -489,6 +489,7 @@ The JSON body accepts:
 | `REDIS_URL` | (empty) | Redis URL for multi-instance rate limiting. Empty or unreachable = per-process burst guard (fail-open), each instance enforcing its own window |
 | `RENDER_JS_ENABLED` | `false` | JavaScript rendering kill-switch. Keep `false` until the browser path is hardened and tested; see [Security Notes](SECURITY.md#javascript-rendering). Only exact `true` enables Chromium; anything else returns 400 `render_js_disabled` for `render_js=true` |
 | `BINTU_UPGRADE_URL` | `https://mcpize.com` | Canonical subscribe URL embedded in MCP 401 `-32001` `upgrade_url` so agents print a clickable link in-chat |
+| `RAG_HYBRID_RETRIEVAL_ENABLED` | (empty) | Enables hybrid (semantic + lexical) RAG retrieval. Accepts `1`, `true`, `yes`, or `on` (case-insensitive). Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; without them the embedder silently disables and retrieval stays lexical |
 
 ## Deploy To Render
 
