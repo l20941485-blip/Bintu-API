@@ -256,6 +256,12 @@ def _line_contexts(lines: list[str]) -> tuple[list[bool], list[tuple[str, ...]]]
     return inside_flags, paths
 
 
+# Markdown table separator rows such as `--- | ---` or `| :--- | ---: |`.
+_TABLE_SEPARATOR_RE = re.compile(
+    r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?$"
+)
+
+
 def _split_extractive_sentences(
     markdown: str,
 ) -> list[tuple[str, int, int, tuple[str, ...]]]:
@@ -274,6 +280,9 @@ def _split_extractive_sentences(
             continue
 
         if inside_flags[line_index]:
+            continue
+
+        if _TABLE_SEPARATOR_RE.match(stripped):
             continue
 
         heading_path = paths[line_index]
