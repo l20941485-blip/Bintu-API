@@ -884,11 +884,12 @@ def attach_chunk_provenance(
     for index, chunk in enumerate(chunks):
         chunk_text = str(chunk.get("text", ""))
         chunk_digest = hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()
+        occurrence = sum(1 for prev in enriched if prev["chunk_sha256"] == chunk_digest)
         chunk_id = chunk.get("chunk_id") or make_chunk_id(
             source_url=sanitize_url(source_url),
-            content_sha256=content_sha256 or "",
+            content_sha256=chunk_digest,
             chunk_strategy="sequential",
-            chunk_index=index,
+            occurrence=occurrence,
             max_tokens=max_tokens,
             overlap_tokens=overlap_tokens,
         )
