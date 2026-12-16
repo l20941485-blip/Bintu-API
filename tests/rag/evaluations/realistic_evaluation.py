@@ -55,6 +55,33 @@ def _rate(count: int, total: int) -> float:
     return round(count / total, 4) if total else 1.0
 
 
+def _by_answer_type(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    stats: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for row in rows:
+        if row["answer_type"] is None:
+            continue
+        t = stats[row["answer_type"]]
+        if row["retrieved_expected"] is None:
+            t["refusals"] += 1
+            t["correct_abstention"] += row["outcome"] == "correct_abstention"
+        else:
+            t["answerable"] += 1
+            t["complete"] += row["outcome"] == "complete"
+            t["wrong_answer"] += row["outcome"] == "wrong_answer"
+    return {
+        k: {
+            "answerable": v["answerable"],
+            "complete": v["complete"],
+            "wrong_answer": v["wrong_answer"],
+            "refusals": v["refusals"],
+            "correct_abstention": v["correct_abstention"],
+            "complete_rate": _rate(v["complete"], v["answerable"]),
+            "correct_abstention_rate": _rate(v["correct_abstention"], v["refusals"]),
+        }
+        for k, v in sorted(stats.items())
+    }
+
+
 async def evaluate(
     corpus_path: Path = CORPUS_PATH, questions_path: Path = QUESTIONS_PATH
 ) -> dict[str, Any]:
@@ -76,6 +103,7 @@ async def evaluate(
             {
                 "id": question["id"],
                 "query_class": question["query_class"],
+                "answer_type": question.get("answer_type"),
                 "question": question["question"],
                 "outcome": classify(question, answer),
                 "retrieved_expected": bool(expected & retrieved) if expected else None,
@@ -109,6 +137,7 @@ async def evaluate(
             ),
         },
         "by_query_class": {k: dict(v) for k, v in sorted(by_class.items())},
+        "by_answer_type": _by_answer_type(rows),
         "questions": rows,
     }
 
@@ -125,6 +154,7 @@ def main(argv: list[str] | None = None) -> int:
         args.output.write_text(text, encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
     print(json.dumps(report["by_query_class"], indent=2))
+    print(json.dumps(report["by_answer_type"], indent=2))
     for row in report["questions"]:
         if row["outcome"] not in {"complete", "correct_abstention"}:
             print(row["id"], row["outcome"], row["abstention_reason"], "|", row["question"])

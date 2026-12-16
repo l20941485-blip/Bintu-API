@@ -3,6 +3,7 @@
     {
       "id": "v01",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "How many calls can one project make each minute before getting throttled?",
       "expected_evidence_spans": [
         {
@@ -24,6 +25,7 @@
     {
       "id": "v02",
       "query_class": "exact_fact",
+      "answer_type": "entity",
       "question": "Which header tells a client when to try again after being throttled?",
       "expected_evidence_spans": [
         {
@@ -45,6 +47,7 @@
     {
       "id": "v03",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "How often do project API keys get replaced?",
       "expected_evidence_spans": [
         {
@@ -66,6 +69,7 @@
     {
       "id": "v04",
       "query_class": "exact_fact",
+      "answer_type": "numeric",
       "question": "How long are audit records retained?",
       "expected_evidence_spans": [
         {
@@ -87,6 +91,7 @@
     {
       "id": "v05",
       "query_class": "paraphrased_fact",
+      "answer_type": "yes_no",
       "question": "Can workspace owners download the audit trail as a spreadsheet?",
       "expected_evidence_spans": [
         {
@@ -108,6 +113,7 @@
     {
       "id": "v06",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "How much data could be lost in the worst case when restoring from backup?",
       "expected_evidence_spans": [
         {
@@ -129,6 +135,7 @@
     {
       "id": "v07",
       "query_class": "exact_fact",
+      "answer_type": "numeric",
       "question": "How often do backups run?",
       "expected_evidence_spans": [
         {
@@ -150,6 +157,7 @@
     {
       "id": "v08",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "For how long can a removed document still be brought back?",
       "expected_evidence_spans": [
         {
@@ -171,6 +179,7 @@
     {
       "id": "v09",
       "query_class": "exact_fact",
+      "answer_type": "multi_fact",
       "question": "Which roles exist in a workspace?",
       "expected_evidence_spans": [
         {
@@ -192,6 +201,7 @@
     {
       "id": "v10",
       "query_class": "paraphrased_fact",
+      "answer_type": "entity",
       "question": "Who is allowed to change billing?",
       "expected_evidence_spans": [
         {
@@ -213,6 +223,7 @@
     {
       "id": "v11",
       "query_class": "paraphrased_fact",
+      "answer_type": "entity",
       "question": "Where is workspace data stored by default?",
       "expected_evidence_spans": [
         {
@@ -234,6 +245,7 @@
     {
       "id": "v12",
       "query_class": "exact_fact",
+      "answer_type": "entity",
       "question": "What protocol must callback URLs use?",
       "expected_evidence_spans": [
         {
@@ -255,6 +267,7 @@
     {
       "id": "v13",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "How many documents can the mobile app keep for use without a connection?",
       "expected_evidence_spans": [
         {
@@ -276,6 +289,7 @@
     {
       "id": "v14",
       "query_class": "paraphrased_fact",
+      "answer_type": "entity",
       "question": "What encryption protects notes cached on the phone?",
       "expected_evidence_spans": [
         {
@@ -297,6 +311,7 @@
     {
       "id": "v15",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "How quickly do new documents become searchable after ingestion?",
       "expected_evidence_spans": [
         {
@@ -318,6 +333,7 @@
     {
       "id": "v16",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "How frequently is the status page refreshed during an outage?",
       "expected_evidence_spans": [
         {
@@ -339,6 +355,7 @@
     {
       "id": "v17",
       "query_class": "exact_fact",
+      "answer_type": "numeric",
       "question": "How many times are failed webhook deliveries retried?",
       "expected_evidence_spans": [
         {
@@ -360,6 +377,7 @@
     {
       "id": "v18",
       "query_class": "exact_fact",
+      "answer_type": "multi_fact",
       "question": "Which fields appear in a CSV export?",
       "expected_evidence_spans": [
         {
@@ -381,6 +399,7 @@
     {
       "id": "v19",
       "query_class": "exact_fact",
+      "answer_type": "multi_fact",
       "question": "What account details does a workspace profile display?",
       "expected_evidence_spans": [
         {
@@ -402,6 +421,7 @@
     {
       "id": "v20",
       "query_class": "paraphrased_fact",
+      "answer_type": "entity",
       "question": "What unit is subscription usage measured in?",
       "expected_evidence_spans": [
         {
@@ -423,6 +443,7 @@
     {
       "id": "v21",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "How many owners can a project have?",
       "expected_evidence_spans": [
         {
@@ -444,6 +465,7 @@
     {
       "id": "v22",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "During which hours are email alerts paused?",
       "expected_evidence_spans": [
         {
@@ -465,6 +487,7 @@
     {
       "id": "v23",
       "query_class": "exact_fact",
+      "answer_type": "entity",
       "question": "Which rule is used for conditional routing?",
       "expected_evidence_spans": [
         {
@@ -486,6 +509,7 @@
     {
       "id": "v24",
       "query_class": "paraphrased_fact",
+      "answer_type": "entity",
       "question": "Which rule specifies a recovery handler?",
       "expected_evidence_spans": [
         {
@@ -507,6 +531,7 @@
     {
       "id": "v25",
       "query_class": "paraphrased_fact",
+      "answer_type": "descriptive",
       "question": "Why are some namespaces reserved and held by the registry office?",
       "expected_evidence_spans": [
         {
@@ -528,6 +553,7 @@
     {
       "id": "v26",
       "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
       "question": "What is the largest upstream response Bintu will accept?",
       "expected_evidence_spans": [
         {
@@ -549,6 +575,7 @@
     {
       "id": "v27",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "How many API requests per minute does the free plan allow?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -562,6 +589,7 @@
     {
       "id": "v28",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "How long are webhook delivery logs retained?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -575,6 +603,7 @@
     {
       "id": "v29",
       "query_class": "negative_unsupported",
+      "answer_type": "multi_fact",
       "question": "Which other regions besides eu-west can be chosen for data residency?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -588,6 +617,7 @@
     {
       "id": "v30",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "What is the maximum number of collaborators on a project?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -601,6 +631,7 @@
     {
       "id": "v31",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "What is the maximum file size of a CSV export?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -614,6 +645,7 @@
     {
       "id": "v32",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "How many documents can the desktop app cache offline?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -627,6 +659,7 @@
     {
       "id": "v33",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "What uptime percentage does the service level agreement guarantee?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -640,6 +673,7 @@
     {
       "id": "v34",
       "query_class": "negative_unsupported",
+      "answer_type": "descriptive",
       "question": "What does the else clause on a for loop do?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -653,6 +687,7 @@
     {
       "id": "v35",
       "query_class": "negative_unsupported",
+      "answer_type": "descriptive",
       "question": "What is the with statement used for in Python?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -666,6 +701,7 @@
     {
       "id": "v36",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "What is the population of Banjul?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -679,6 +715,7 @@
     {
       "id": "v37",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "What is the surface area of Banjul?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -692,6 +729,7 @@
     {
       "id": "v38",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "How many webhook endpoints can a project register?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -705,6 +743,7 @@
     {
       "id": "v39",
       "query_class": "negative_unsupported",
+      "answer_type": "numeric",
       "question": "How much does it cost to register a reserved domain?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
@@ -718,6 +757,7 @@
     {
       "id": "v40",
       "query_class": "negative_unsupported",
+      "answer_type": "entity",
       "question": "Which currency are subscriptions billed in?",
       "expected_evidence_spans": [],
       "expected_source_urls": [],
