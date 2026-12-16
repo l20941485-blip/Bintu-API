@@ -67,6 +67,20 @@ def strip_noise_lines(text: str) -> str:
 _BOILERPLATE_CANDIDATE_RE = re.compile(r"^[^#>|*\-\d\s].{0,80}$")
 
 
+def _fence_protected_flags(lines: list[str]) -> list[bool]:
+    """Mark fence marker lines and lines inside fenced code blocks."""
+    flags: list[bool] = []
+    in_fence = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith(("\x60\x60\x60", "~~~")):
+            flags.append(True)
+            in_fence = not in_fence
+        else:
+            flags.append(in_fence)
+    return flags
+
+
 def suppress_boilerplate_lines(
     text: str,
     *,
@@ -76,13 +90,17 @@ def suppress_boilerplate_lines(
 
     This is intentionally conservative: it only removes non-heading,
     non-list, non-table, non-footnote lines of at most 80 characters that
-    occur at least ``min_occurrences`` times. Unique navigation entries,
-    reference lists, URLs, and meaningful prose are preserved.
+    occur at least min_occurrences times. Fence markers and the lines inside
+    fenced code blocks are never counted or removed. Unique navigation
+    entries, reference lists, URLs, and meaningful prose are preserved.
     """
     lines = text.split("\n")
+    protected = _fence_protected_flags(lines)
     counts: dict[str, int] = {}
 
-    for line in lines:
+    for line, is_protected in zip(lines, protected, strict=True):
+        if is_protected:
+            continue
         candidate = line.strip()
         if not candidate or len(candidate) > 80:
             continue
@@ -102,9 +120,8 @@ def suppress_boilerplate_lines(
     kept: list[str] = []
     removed = 0
 
-    for line in lines:
-        candidate = line.strip()
-        if candidate in repeated:
+    for line, is_protected in zip(lines, protected, strict=True):
+        if not is_protected and line.strip() in repeated:
             removed += 1
             continue
         kept.append(line)

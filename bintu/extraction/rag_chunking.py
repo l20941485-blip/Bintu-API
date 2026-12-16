@@ -142,12 +142,31 @@ def _is_snippet_comment_heading(
         return True
     return False
 
+_FENCE_RUN = re.compile(r"^(\x60{3,}|~{3,})(.*)$")
+
+
+def _fence_open(stripped: str) -> tuple[str, int] | None:
+    match = _FENCE_RUN.match(stripped)
+    if match is None:
+        return None
+    marker, info = match.groups()
+    if marker[0] == "\x60" and "\x60" in info:
+        return None
+    return marker[0], len(marker)
+
+
+def _is_fence_close(stripped: str, fence_char: str, fence_len: int) -> bool:
+    run = len(stripped) - len(stripped.lstrip(fence_char))
+    return run >= fence_len and not stripped[run:].strip()
+
+
 def _build_headings(text: str) -> list[_Heading]:
     headings: list[_Heading] = []
     stack: list[tuple[int, str]] = []
     offset = 0
     in_fence = False
-    fence_marker = ""
+    fence_char = ""
+    fence_len = 0
     raw_lines = text.splitlines(keepends=True)
 
     for idx, line in enumerate(raw_lines):
@@ -155,12 +174,12 @@ def _build_headings(text: str) -> list[_Heading]:
         line_end = offset + len(line)
         stripped = line.strip()
 
-        if not in_fence and _FENCE_OPEN.match(stripped):
+        opened = None if in_fence else _fence_open(stripped)
+        if opened is not None:
             in_fence = True
-            fence_marker = stripped[:3]
-        elif in_fence and stripped.startswith(fence_marker):
+            fence_char, fence_len = opened
+        elif in_fence and _is_fence_close(stripped, fence_char, fence_len):
             in_fence = False
-            fence_marker = ""
         elif not in_fence:
             match = _HEADING.match(line.rstrip("\r\n"))
             if match:
@@ -269,7 +288,8 @@ def _split_oversized_table(block: str, max_tokens: int) -> list[str]:
 
 
 _FENCE_BLOCK = re.compile(
-    r"^(?P<fence>`{3,}|~{3,})[^\n]*\n.*?(?:^(?P=fence)[ \t]*$|\Z)",
+    r"^(?P<fence>\x60{3,}(?=[^\x60\n]*\n)|~{3,})[^\n]*\n"
+    r".*?(?:^(?P=fence)[ \t]*$|\Z)",
     flags=re.MULTILINE | re.DOTALL,
 )
 

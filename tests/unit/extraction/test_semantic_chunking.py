@@ -514,3 +514,37 @@ def test_normalize_markdown_repairs_mojibake_in_prose_only() -> None:
     assert "# hashlib \u2014 Secure hashes" in cleaned
     assert "\u201csmart quotes\u201d" in cleaned
     assert f'sample = "{em_dash} untouched in code"' in cleaned
+
+
+def test_inline_backticks_at_line_start_do_not_open_fence() -> None:
+    from bintu.extraction.rag_chunking import build_headings
+
+    doc = (
+        "## A\n\n|x|y|\n|--|--|\n|`str`|`'W'`\n"
+        '``` """multi""" ```|\n\n'
+        "## B\n\n```\ncode\n```\n\n## C\n\nmore\n"
+    )
+
+    assert [h.text for h in build_headings(doc)] == ["A", "B", "C"]
+    assert split_semantic_chunks(doc, max_tokens=100)[-1].heading_path == ["C"]
+
+
+def test_tagged_line_inside_fence_does_not_close_it() -> None:
+    from bintu.extraction.rag_chunking import build_headings
+
+    doc = "## A\n\n```python\nx = 1\n```not-a-close\ny = 2\n```\n\n## B\n\ntext\n"
+
+    assert [h.text for h in build_headings(doc)] == ["A", "B"]
+
+
+def test_table_cell_backticks_do_not_wrap_prose_in_fence() -> None:
+    doc = (
+        "## A\n\n|x|y|\n|--|--|\n|`str`|`'W'`\n"
+        '``` """multi""" ```|\n\n'
+        "Plain prose after the table.\n\n"
+        "## B\n\nMore text here.\n"
+    )
+
+    chunks = split_semantic_chunks(doc, max_tokens=100)
+
+    assert not any(chunk.text.startswith("```") for chunk in chunks)
