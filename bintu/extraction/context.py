@@ -881,7 +881,7 @@ def attach_chunk_provenance(
     }
     enriched: list[dict[str, Any]] = []
 
-    for index, chunk in enumerate(chunks):
+    for chunk in chunks:
         chunk_text = str(chunk.get("text", ""))
         chunk_digest = hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()
         occurrence = sum(1 for prev in enriched if prev["chunk_sha256"] == chunk_digest)
