@@ -43,7 +43,10 @@ from bintu.extraction.quality import (
 )
 from bintu.extraction.rag_chunking import make_chunk_id, split_semantic_chunks
 from bintu.extraction.sections import select_sections
-from bintu.extraction.summarizer import summarize_text
+from bintu.extraction.summarizer import (
+    summarize_text,
+    summary_text_from_payload,
+)
 from bintu.observability import (
     get_or_create_trace_id,
     log_cache_lookup_completed,
@@ -601,7 +604,12 @@ async def extract_context(
                 chunks = []
             else:
                 source_text = section_selection.text if section_selection is not None else raw_text
-                final_text, was_truncated = summarize_text(source_text, max_tokens)
+                summary_source = summary_text_from_payload(
+                    (content_cleaning or {}).get("extractive_summary")
+                )
+                final_text, was_truncated = summarize_text(
+                    summary_source or source_text, max_tokens
+                )
                 chunks = [
                     {
                         "index": 0,

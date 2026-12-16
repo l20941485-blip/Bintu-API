@@ -36,6 +36,7 @@ from bintu.api.scrape_adapter import (
 )
 from bintu.errors.upstream import translate_upstream_error
 from bintu.extraction.sections import select_sections
+from bintu.extraction.summarizer import summary_text_from_payload
 from bintu.extraction.token_budget import truncate_to_token_budget
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
 from bintu.scraper.fetcher import _compute_approx_tokens
@@ -310,6 +311,19 @@ async def _scrape_text(
                 response.truncated = True
                 response.limiting_factor = "token_budget"
                 response.approx_tokens = max(0, -(-len(text) // 4))
+                response.tokens = response.approx_tokens
+                response.tokens_saved_estimate = max(
+                    0,
+                    result.html_tokens - response.approx_tokens,
+                )
+        if summary_mode != "none":
+            summary_text = summary_text_from_payload(
+                (result.content_cleaning or {}).get("extractive_summary")
+            )
+            if summary_text:
+                summary_text, _ = truncate_to_token_budget(summary_text, max_tokens)
+                response.text = summary_text
+                response.approx_tokens = _compute_approx_tokens(summary_text)
                 response.tokens = response.approx_tokens
                 response.tokens_saved_estimate = max(
                     0,
