@@ -209,7 +209,7 @@ def unique(url: str) -> str:
 def test_basic_scrape(mcp):
     r = mcp.scrape(EXAMPLE)
     assert not r.is_error, r.text
-    assert r.envelope["chunks"][0]["text"].startswith("# Example Domain")
+    assert r.envelope["text"].startswith("# Example Domain")
     assert r.envelope["tokens_saved_estimate"] > 0
 
 
