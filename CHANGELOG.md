@@ -12,6 +12,10 @@ All notable changes to the Bintu Data Extraction API will be documented here.
 
 ### Fixed
 
+- Internal hostnames are now rejected with `invalid_or_unsafe_url` before
+  any DNS lookup: `localhost`, `metadata`, `metadata.google.internal`,
+  `instance-data`, and names ending in `.internal`, `.local`, `.localhost`,
+  `.localdomain`, or `.home.arpa` (#296).
 - Persistent-cache hits no longer replay a stored extractive summary.
   Summaries are rebuilt from the cached Markdown for each request and
   scoped to the requested sections (#288).

@@ -136,14 +136,20 @@ Tool execution failures are returned in-band with `isError: true` and a stable e
 | Unsupported media type | `unsupported_media_type` | No |
 | Unsupported encoding | `unsupported_content_encoding` | No |
 | Too many redirects | `too_many_redirects` | No |
-| Timeout or connection failure | `upstream_timeout` / `upstream_connection_error` | No |
+| Timeout | `upstream_timeout` | No |
+| Connection failure or `robots.txt` timeout | `upstream_connection_error` | Yes when `retryable=true` (`retry_later`) |
 | JavaScript disabled | `render_js_disabled` | No (retry with `render_js=false`) |
 | JavaScript render failure | `upstream_render_error` | No |
 | Invalid tool arguments | `invalid_arguments` | No |
 
 #### Retry behavior
 
-Only `upstream_rate_limited` is retryable (`retryable=true`, `retry_with="retry_after_delay"`). Wait for the indicated delay before retrying. All other errors are non-retryable; do not retry them unchanged.
+Each error object states whether it is retryable. Read `retryable` and `retry_with` instead of hard-coding error codes.
+
+- `upstream_rate_limited` is retryable with `retry_with="retry_after_delay"`; wait for the indicated delay.
+- `upstream_connection_error` is retryable with `retry_with="retry_later"` when the target, or its `robots.txt`, could not be reached in time. Retry after a short backoff.
+
+Errors without `retryable=true`, such as `invalid_or_unsafe_url` and `blocked_by_robots`, are not retryable; do not retry them unchanged.
 
 #### Cache behavior
 
