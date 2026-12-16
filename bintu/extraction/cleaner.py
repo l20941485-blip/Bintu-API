@@ -11,6 +11,8 @@ import re
 import unicodedata
 from urllib.parse import urlsplit
 
+from bintu.extraction.fences import fence_protected_flags
+
 _CLOSE_UP = re.compile(r"\s+([,.;:!?)\]])(?![\w/])")
 
 
@@ -67,20 +69,6 @@ def strip_noise_lines(text: str) -> str:
 _BOILERPLATE_CANDIDATE_RE = re.compile(r"^[^#>|*\-\d\s].{0,80}$")
 
 
-def _fence_protected_flags(lines: list[str]) -> list[bool]:
-    """Mark fence marker lines and lines inside fenced code blocks."""
-    flags: list[bool] = []
-    in_fence = False
-    for line in lines:
-        stripped = line.strip()
-        if stripped.startswith(("\x60\x60\x60", "~~~")):
-            flags.append(True)
-            in_fence = not in_fence
-        else:
-            flags.append(in_fence)
-    return flags
-
-
 def suppress_boilerplate_lines(
     text: str,
     *,
@@ -95,7 +83,7 @@ def suppress_boilerplate_lines(
     entries, reference lists, URLs, and meaningful prose are preserved.
     """
     lines = text.split("\n")
-    protected = _fence_protected_flags(lines)
+    protected = fence_protected_flags(lines)
     counts: dict[str, int] = {}
 
     for line, is_protected in zip(lines, protected, strict=True):

@@ -11,6 +11,8 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 
+from bintu.extraction.fences import fence_open, has_fence_close, is_fence_close
+
 try:
     from bintu.common.fetch import compute_approx_tokens as count_tokens
 except ImportError:
@@ -142,33 +144,6 @@ def _is_snippet_comment_heading(
         return True
     return False
 
-_FENCE_RUN = re.compile(r"^(\x60{3,}|~{3,})(.*)$")
-
-
-def _fence_open(stripped: str) -> tuple[str, int] | None:
-    match = _FENCE_RUN.match(stripped)
-    if match is None:
-        return None
-    marker, info = match.groups()
-    if marker[0] == "\x60" and "\x60" in info:
-        return None
-    return marker[0], len(marker)
-
-
-def _is_fence_close(stripped: str, fence_char: str, fence_len: int) -> bool:
-    run = len(stripped) - len(stripped.lstrip(fence_char))
-    return run >= fence_len and not stripped[run:].strip()
-
-
-def _has_fence_close(
-    lines: list[str], start: int, fence_char: str, fence_len: int
-) -> bool:
-    return any(
-        _is_fence_close(lines[index].strip(), fence_char, fence_len)
-        for index in range(start, len(lines))
-    )
-
-
 def _build_headings(text: str) -> list[_Heading]:
     headings: list[_Heading] = []
     stack: list[tuple[int, str]] = []
@@ -183,13 +158,13 @@ def _build_headings(text: str) -> list[_Heading]:
         line_end = offset + len(line)
         stripped = line.strip()
 
-        opened = None if in_fence else _fence_open(stripped)
-        if opened is not None and not _has_fence_close(raw_lines, idx + 1, *opened):
+        opened = None if in_fence else fence_open(stripped)
+        if opened is not None and not has_fence_close(raw_lines, idx + 1, *opened):
             opened = None
         if opened is not None:
             in_fence = True
             fence_char, fence_len = opened
-        elif in_fence and _is_fence_close(stripped, fence_char, fence_len):
+        elif in_fence and is_fence_close(stripped, fence_char, fence_len):
             in_fence = False
         elif not in_fence:
             match = _HEADING.match(line.rstrip("\r\n"))
