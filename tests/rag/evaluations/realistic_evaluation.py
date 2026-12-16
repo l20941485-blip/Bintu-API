@@ -55,9 +55,11 @@ def _rate(count: int, total: int) -> float:
     return round(count / total, 4) if total else 1.0
 
 
-async def evaluate() -> dict[str, Any]:
-    corpus = _read_json(CORPUS_PATH)
-    questions = _read_json(QUESTIONS_PATH)["questions"]
+async def evaluate(
+    corpus_path: Path = CORPUS_PATH, questions_path: Path = QUESTIONS_PATH
+) -> dict[str, Any]:
+    corpus = _read_json(corpus_path)
+    questions = _read_json(questions_path)["questions"]
     service = RagAnswerService(RagRetrievalService(CorpusRepository(corpus)))
     rows: list[dict[str, Any]] = []
     for question in questions:
@@ -114,8 +116,10 @@ async def evaluate() -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--corpus", type=Path, default=CORPUS_PATH)
+    parser.add_argument("--questions", type=Path, default=QUESTIONS_PATH)
     args = parser.parse_args(argv)
-    report = asyncio.run(evaluate())
+    report = asyncio.run(evaluate(args.corpus, args.questions))
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.write_text(text, encoding="utf-8")
