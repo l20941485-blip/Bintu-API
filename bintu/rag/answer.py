@@ -987,10 +987,7 @@ class RagAnswerService:
         if not verification.verified_quote:
             return None
 
-        if verification.citation_origin == "bounded_excerpt":
-            final_char_start = char_start
-            final_char_end = char_end
-        elif verification.exact_source_span:
+        if verification.citation_origin == "bounded_excerpt" or verification.exact_source_span:
             final_char_start = char_start
             final_char_end = char_end
         elif verification.status == "source_unavailable":
