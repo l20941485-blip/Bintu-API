@@ -352,6 +352,24 @@ def _validate_punycode_host(host: str) -> None:
             raise TargetURLRejected("The URL contains malformed Punycode") from error
 
 
+_BLOCKED_HOSTNAMES = frozenset(
+    {"localhost", "metadata", "metadata.google.internal", "instance-data"}
+)
+_BLOCKED_HOSTNAME_SUFFIXES = (
+    ".internal",
+    ".local",
+    ".localhost",
+    ".localdomain",
+    ".home.arpa",
+)
+
+
+def _is_blocked_hostname(host: str) -> bool:
+    """True for well-known internal hostnames that must never reach DNS."""
+    candidate = host.strip().rstrip(".").lower()
+    return candidate in _BLOCKED_HOSTNAMES or candidate.endswith(_BLOCKED_HOSTNAME_SUFFIXES)
+
+
 def _parse_target(
     url: str,
     settings: Settings | None = None,
@@ -381,6 +399,9 @@ def _parse_target(
             raise TargetURLRejected(
                 "Ambiguous numeric host forms are not allowed; use a canonical domain name or canonical IP literal"
             )
+
+        if _is_blocked_hostname(host):
+            raise TargetURLRejected("The target hostname is not allowed")
 
         if parsed.port is None:
             port = 443 if parsed.scheme == "https" else 80
