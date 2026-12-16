@@ -11,6 +11,8 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 
+from bintu.extraction.fences import fence_open, has_fence_close, is_fence_close
+
 try:
     from bintu.common.fetch import compute_approx_tokens as count_tokens
 except ImportError:
@@ -26,7 +28,6 @@ CHUNKER_VERSION = "semantic-v3"
 _LEGACY_CHUNKER_VERSION = "semantic-v2"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
-_FENCE_OPEN = re.compile(r"^(?:```|~~~)")
 _URL = re.compile(r"https?://[^\s)]+")
 _TABLE_SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
 
@@ -147,7 +148,8 @@ def _build_headings(text: str) -> list[_Heading]:
     stack: list[tuple[int, str]] = []
     offset = 0
     in_fence = False
-    fence_marker = ""
+    fence_char = ""
+    fence_len = 0
     raw_lines = text.splitlines(keepends=True)
 
     for idx, line in enumerate(raw_lines):
@@ -155,12 +157,14 @@ def _build_headings(text: str) -> list[_Heading]:
         line_end = offset + len(line)
         stripped = line.strip()
 
-        if not in_fence and _FENCE_OPEN.match(stripped):
+        opened = None if in_fence else fence_open(stripped)
+        if opened is not None and not has_fence_close(raw_lines, idx + 1, *opened):
+            opened = None
+        if opened is not None:
             in_fence = True
-            fence_marker = stripped[:3]
-        elif in_fence and stripped.startswith(fence_marker):
+            fence_char, fence_len = opened
+        elif in_fence and is_fence_close(stripped, fence_char, fence_len):
             in_fence = False
-            fence_marker = ""
         elif not in_fence:
             match = _HEADING.match(line.rstrip("\r\n"))
             if match:
@@ -269,7 +273,8 @@ def _split_oversized_table(block: str, max_tokens: int) -> list[str]:
 
 
 _FENCE_BLOCK = re.compile(
-    r"^(?P<fence>`{3,}|~{3,})[^\n]*\n.*?(?:^(?P=fence)[ \t]*$|\Z)",
+    r"^(?P<fence>\x60{3,}(?=[^\x60\n]*\n)|~{3,})[^\n]*\n"
+    r".*?^(?P=fence)[ \t]*$",
     flags=re.MULTILINE | re.DOTALL,
 )
 

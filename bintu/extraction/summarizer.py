@@ -12,25 +12,36 @@ from bintu.extraction.chunker import (
     count_tokens,
     sentence_pieces,
 )
+from bintu.extraction.fences import (
+    fence_blocks,
+    fence_open,
+    fence_protected_flags,
+)
 
 
 def _units(text: str) -> list[str]:
-    """Lines, except that a fenced block is one atomic unit."""
+    """Lines, except that a properly closed fenced block is one atomic unit.
+
+    An opener without a closer is plain text, so no closing fence is invented.
+    """
+    lines = text.split("\n")
+    closers = dict(fence_blocks(lines))
     units: list[str] = []
-    buffer: list[str] | None = None
-    for line in text.split("\n"):
-        if buffer is not None:
-            buffer.append(line)
-            if line.startswith("```"):
-                units.append("\n".join(buffer))
-                buffer = None
-        elif line.startswith("```"):
-            buffer = [line]
+    index = 0
+    while index < len(lines):
+        close = closers.get(index)
+        if close is None:
+            units.append(lines[index])
+            index += 1
         else:
-            units.append(line)
-    if buffer:
-        units.append("\n".join(buffer) + "\n```")
+            units.append("\n".join(lines[index : close + 1]))
+            index = close + 1
     return [unit for unit in units if unit.strip()]
+
+
+def _is_fenced_unit(unit: str) -> bool:
+    first, separator, _ = unit.partition("\n")
+    return bool(separator) and fence_open(first.strip()) is not None
 
 
 def _hard_cut(text: str, max_tokens: int) -> str:
@@ -58,7 +69,7 @@ def summarize_text(text: str, max_tokens: int) -> tuple[str, bool]:
         if count_tokens("\n".join(selected + [unit])) <= max_tokens:
             selected.append(unit)
             continue
-        if not unit.startswith("```") and not _HEADING_LINE.match(unit):
+        if not _is_fenced_unit(unit) and not _HEADING_LINE.match(unit):
             partial: list[str] = []
             for sentence in sentence_pieces(unit):
                 candidate = "\n".join(selected + [" ".join(partial + [sentence])])
@@ -110,7 +121,7 @@ class ExtractiveSummary:
     diagnostics: SelectionDiagnostics
 
 
-EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v3-grounded-mmr-link-filter"
+EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v4-grounded-mmr-link-filter"
 
 
 def _source_fingerprint(markdown: str) -> str:
@@ -118,7 +129,6 @@ def _source_fingerprint(markdown: str) -> str:
 
 
 _EXTRACTIVE_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
-_FENCE_RE = re.compile(r"^```")
 _LATIN_SENTENCE_BOUNDARY_RE = re.compile(
     r"(?<=[.!?…])"
     r"(?=[\"')\]]*\s+(?=[^\s])|$)"
@@ -170,11 +180,6 @@ def _split_line_sentences(stripped: str) -> list[str]:
     return [item for item in merged if item.strip()]
 
 
-def _is_inside_fence(lines: list[str], index: int) -> bool:
-    fence_count = sum(1 for line in lines[: index + 1] if _FENCE_RE.match(line.strip()))
-    return fence_count % 2 == 1
-
-
 def _looks_like_comment_heading(level: int, title: str) -> bool:
     cleaned = title.strip()
     if not cleaned:
@@ -195,18 +200,14 @@ def _looks_like_comment_heading(level: int, title: str) -> bool:
 
 
 def _active_heading(lines: list[str], index: int) -> tuple[str, ...]:
+    protected = fence_protected_flags(lines)
     path: list[str] = []
-    in_fence = False
 
-    for line in lines[:index]:
-        stripped = line.strip()
-        if _FENCE_RE.match(stripped):
-            in_fence = not in_fence
-            continue
-        if in_fence:
+    for position in range(min(index, len(lines))):
+        if protected[position]:
             continue
 
-        match = _EXTRACTIVE_HEADING_RE.match(stripped)
+        match = _EXTRACTIVE_HEADING_RE.match(lines[position].strip())
         if match is None:
             continue
 
@@ -223,25 +224,16 @@ def _active_heading(lines: list[str], index: int) -> tuple[str, ...]:
 
 def _line_contexts(lines: list[str]) -> tuple[list[bool], list[tuple[str, ...]]]:
     """Compute fence state and active heading path for every line in one pass."""
-    inside_flags: list[bool] = []
+    protected = fence_protected_flags(lines)
     paths: list[tuple[str, ...]] = []
     path: list[str] = []
-    in_fence = False
 
-    for line in lines:
-        stripped = line.strip()
+    for line, inside in zip(lines, protected, strict=True):
         paths.append(tuple(path))
-
-        if _FENCE_RE.match(stripped):
-            in_fence = not in_fence
-            inside_flags.append(in_fence)
+        if inside:
             continue
 
-        inside_flags.append(in_fence)
-        if in_fence:
-            continue
-
-        match = _EXTRACTIVE_HEADING_RE.match(stripped)
+        match = _EXTRACTIVE_HEADING_RE.match(line.strip())
         if match is None:
             continue
 
@@ -253,7 +245,7 @@ def _line_contexts(lines: list[str]) -> tuple[list[bool], list[tuple[str, ...]]]
         path = path[: level - 1]
         path.append(title)
 
-    return inside_flags, paths
+    return protected, paths
 
 
 # Markdown table separator rows such as `--- | ---` or `| :--- | ---: |`.

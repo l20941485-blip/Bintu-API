@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from bintu.extraction.fences import fence_protected_flags
+
 __all__ = ["dedupe_blocks", "dedupe_lines", "dedupe_paragraphs", "normalize_url"]
 
 _TRACKING_PARAMS = {
@@ -61,13 +63,11 @@ def dedupe_blocks(text: str) -> tuple[str, int]:
     normalized URL set or, for blocks without URLs, the same normalized body.
     """
     lines = text.split("\n")
+    protected = fence_protected_flags(lines)
     blocks: list[list[str]] = [[]]
-    in_fence = False
 
-    for line in lines:
-        if line.startswith("```"):
-            in_fence = not in_fence
-        if not in_fence and _HEADING_RE.match(line):
+    for line, is_protected in zip(lines, protected, strict=True):
+        if not is_protected and _HEADING_RE.match(line):
             blocks.append([line])
         else:
             blocks[-1].append(line)
@@ -107,27 +107,24 @@ def _normalize_paragraph(paragraph: str) -> str:
 
 def dedupe_paragraphs(text: str, *, min_chars: int = 40) -> tuple[str, int]:
     """Remove repeated non-heading paragraphs outside fenced code blocks."""
-    paragraphs = text.split("\n\n")
+    protected = fence_protected_flags(text.split("\n"))
     seen: set[str] = set()
     kept: list[str] = []
     removed = 0
-    in_fence = False
+    offset = 0
 
-    for para in paragraphs:
-        fence_toggles = para.count("```")
-        if in_fence:
-            kept.append(para)
-            if fence_toggles % 2 == 1:
-                in_fence = False
-            continue
-
-        if fence_toggles % 2 == 1:
-            in_fence = True
-            kept.append(para)
-            continue
+    for para in text.split("\n\n"):
+        line_count = para.count("\n") + 1
+        in_fence = any(protected[offset : offset + line_count])
+        offset += line_count + 1
 
         stripped = para.strip()
-        if not stripped or _HEADING_RE.match(stripped) or len(stripped) < min_chars:
+        if (
+            in_fence
+            or not stripped
+            or _HEADING_RE.match(stripped)
+            or len(stripped) < min_chars
+        ):
             kept.append(para)
             continue
 
@@ -141,7 +138,6 @@ def dedupe_paragraphs(text: str, *, min_chars: int = 40) -> tuple[str, int]:
 
     return "\n\n".join(kept), removed
 
-
 _TABLE_SEP_RE = re.compile(r"^[|: -]+$")
 
 
@@ -151,16 +147,11 @@ def dedupe_lines(text: str, *, min_chars: int = 24) -> tuple[str, int]:
     seen: set[str] = set()
     kept: list[str] = []
     removed = 0
-    in_fence = False
+    protected = fence_protected_flags(lines)
 
-    for line in lines:
+    for line, is_protected in zip(lines, protected, strict=True):
         stripped_line = line.strip()
-        if stripped_line.startswith("```"):
-            in_fence = not in_fence
-            kept.append(line)
-            continue
-
-        if in_fence:
+        if is_protected:
             kept.append(line)
             continue
 

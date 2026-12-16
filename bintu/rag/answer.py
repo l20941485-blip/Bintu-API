@@ -17,6 +17,7 @@ VerificationStatus = Literal[
     "source_unavailable",
     "unverified",
 ]
+from bintu.extraction.fences import fence_blocks
 from bintu.rag.observability import (
     RagAnswerObservability,
     RagAnswerObserver,
@@ -753,19 +754,22 @@ class RagAnswerService:
     def _candidate_statements(self, text: str) -> list[str]:
         blocks: list[str] = []
         buffer: list[str] = []
-        in_fence = False
 
         def flush() -> None:
             if buffer:
                 blocks.append("\n".join(buffer))
                 buffer.clear()
 
-        for raw_line in text.splitlines():
+        lines = text.splitlines()
+        spans = fence_blocks(lines)
+        marker_lines = {i for start, end in spans for i in (start, end)}
+        fenced_lines = {i for start, end in spans for i in range(start + 1, end)}
+        for index, raw_line in enumerate(lines):
             stripped = raw_line.strip()
-            if stripped.startswith("```"):
-                in_fence = not in_fence
+            if index in marker_lines:
                 flush()
                 continue
+            in_fence = index in fenced_lines
             if (
                 (in_fence and not self._is_fenced_prose(stripped))
                 or not stripped

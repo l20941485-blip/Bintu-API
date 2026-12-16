@@ -11,6 +11,11 @@ import re
 import unicodedata
 from urllib.parse import urlsplit
 
+from bintu.extraction.fences import (
+    fence_blocks,
+    fence_protected_flags,
+)
+
 _CLOSE_UP = re.compile(r"\s+([,.;:!?)\]])(?![\w/])")
 
 
@@ -22,26 +27,12 @@ def close_up_punctuation(line: str) -> str:
 def drop_empty_fences(text: str) -> str:
     """Remove fenced blocks that contain no body."""
     lines = text.split("\n")
-    kept: list[str] = []
-    in_fence = False
-    index = 0
+    dropped: set[int] = set()
+    for start, end in fence_blocks(lines):
+        if end == start + 1:
+            dropped.update((start, end))
+    return "\n".join(line for index, line in enumerate(lines) if index not in dropped)
 
-    while index < len(lines):
-        line = lines[index]
-
-        if not in_fence and line.startswith("```"):
-            next_line = lines[index + 1] if index + 1 < len(lines) else None
-            if next_line is not None and next_line.startswith("```") and next_line.strip() == "```":
-                index += 2
-                continue
-            in_fence = True
-        elif in_fence and line.startswith("```"):
-            in_fence = False
-
-        kept.append(line)
-        index += 1
-
-    return "\n".join(kept)
 
 NOISE_LINE_PATTERNS = [
     re.compile(r"^list \d+ of \d+$", re.IGNORECASE),
@@ -76,13 +67,17 @@ def suppress_boilerplate_lines(
 
     This is intentionally conservative: it only removes non-heading,
     non-list, non-table, non-footnote lines of at most 80 characters that
-    occur at least ``min_occurrences`` times. Unique navigation entries,
-    reference lists, URLs, and meaningful prose are preserved.
+    occur at least min_occurrences times. Fence markers and the lines inside
+    fenced code blocks are never counted or removed. Unique navigation
+    entries, reference lists, URLs, and meaningful prose are preserved.
     """
     lines = text.split("\n")
+    protected = fence_protected_flags(lines)
     counts: dict[str, int] = {}
 
-    for line in lines:
+    for line, is_protected in zip(lines, protected, strict=True):
+        if is_protected:
+            continue
         candidate = line.strip()
         if not candidate or len(candidate) > 80:
             continue
@@ -102,9 +97,8 @@ def suppress_boilerplate_lines(
     kept: list[str] = []
     removed = 0
 
-    for line in lines:
-        candidate = line.strip()
-        if candidate in repeated:
+    for line, is_protected in zip(lines, protected, strict=True):
+        if not is_protected and line.strip() in repeated:
             removed += 1
             continue
         kept.append(line)
@@ -140,7 +134,17 @@ def _repair_mojibake(text: str) -> str:
 
 def normalize_markdown(text: str) -> str:
     """Place glued Markdown headings on their own line without altering code."""
-    parts = re.split(r"(```.*?(?:```|\Z))", text, flags=re.DOTALL)
+    lines = text.split("\n")
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line) + 1)
+    parts: list[str] = []
+    cursor = 0
+    for first, last in fence_blocks(lines):
+        begin, end = starts[first], starts[last] + len(lines[last])
+        parts.extend([text[cursor:begin], text[begin:end]])
+        cursor = end
+    parts.append(text[cursor:])
 
     for index in range(0, len(parts), 2):
         part = _INLINE_HEADING_RE.sub("\n", parts[index])
