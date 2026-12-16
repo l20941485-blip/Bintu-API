@@ -22,7 +22,8 @@ except ImportError:
         return math.ceil(len(text) / 4)
 
 
-CHUNKER_VERSION = "semantic-v2"
+CHUNKER_VERSION = "semantic-v3"
+_LEGACY_CHUNKER_VERSION = "semantic-v2"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 _FENCE_OPEN = re.compile(r"^(?:```|~~~)")
@@ -65,21 +66,45 @@ def make_chunk_id(
     source_url: str,
     content_sha256: str,
     chunk_strategy: str,
-    chunk_index: int,
+    heading_path: tuple[str, ...] = (),
+    occurrence: int = 0,
+    chunk_index: int | None = None,
     max_tokens: int | None = None,
     overlap_tokens: int | None = None,
 ) -> str:
-    material = "\n".join(
-        [
-            CHUNKER_VERSION,
-            source_url,
-            content_sha256,
-            chunk_strategy,
-            "unset" if max_tokens is None else str(max_tokens),
-            "unset" if overlap_tokens is None else str(overlap_tokens),
-            str(chunk_index),
-        ]
-    )
+    """Build a chunk ID.
+
+    Without ``chunk_index`` the ID is position-independent: unchanged chunks keep
+    their ID when other sections are added or moved. Passing ``chunk_index`` selects
+    the legacy revision-scoped form used by storage fallbacks, unchanged from v2.
+    """
+    unset_max = "unset" if max_tokens is None else str(max_tokens)
+    unset_overlap = "unset" if overlap_tokens is None else str(overlap_tokens)
+    if chunk_index is not None:
+        material = "\n".join(
+            [
+                _LEGACY_CHUNKER_VERSION,
+                source_url,
+                content_sha256,
+                chunk_strategy,
+                unset_max,
+                unset_overlap,
+                str(chunk_index),
+            ]
+        )
+    else:
+        material = "\n".join(
+            [
+                CHUNKER_VERSION,
+                source_url,
+                content_sha256,
+                chunk_strategy,
+                "\x1f".join(heading_path),
+                str(occurrence),
+                unset_max,
+                unset_overlap,
+            ]
+        )
     digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
     return f"sha256:{digest}"
 
@@ -536,6 +561,11 @@ def split_semantic_chunks(
 
             char_end = char_start + len(piece)
 
+            occurrence = sum(
+                1 for prev in chunks
+                if prev.content_sha256 == chunk_text_hash and list(prev.heading_path) == list(heading_path)
+            )
+
             chunks.append(
                 SemanticChunk(
                     index=chunk_index,
@@ -547,7 +577,8 @@ def split_semantic_chunks(
                         source_url=source_url or "",
                         content_sha256=chunk_text_hash,  # Use chunk hash, not doc hash
                         chunk_strategy="semantic",
-                        chunk_index=chunk_index,
+                        heading_path=tuple(heading_path),
+                        occurrence=occurrence,
                         max_tokens=max_tokens,
                         overlap_tokens=overlap_tokens,
                     ),
