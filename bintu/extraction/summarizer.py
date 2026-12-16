@@ -129,7 +129,6 @@ def _source_fingerprint(markdown: str) -> str:
 
 
 _EXTRACTIVE_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
-_FENCE_RE = re.compile(r"^```")
 _LATIN_SENTENCE_BOUNDARY_RE = re.compile(
     r"(?<=[.!?…])"
     r"(?=[\"')\]]*\s+(?=[^\s])|$)"

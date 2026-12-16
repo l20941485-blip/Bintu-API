@@ -23,6 +23,7 @@ from bintu.extraction.cleaner import (
     should_drop_title,
     strip_permalinks,
 )
+from bintu.extraction.fences import fence_blocks, fence_open, open_fence_at_end
 
 from .encoding import resolve_html_encoding
 
@@ -320,10 +321,21 @@ def restore_pre_placeholders(text: str) -> str:
     return text.replace(PRE_NL, "\n").replace(PRE_SP, " ").replace(PRE_TAB, "\t")
 
 
-def close_open_fence(text: str) -> str:
-    """Close a Markdown code fence left open by truncation."""
-    open_fences = sum(1 for line in text.split("\n") if line.startswith("```")) % 2
-    return f"{text}\n```" if open_fences else text
+def close_open_fence(text: str, source: str | None = None) -> str:
+    """Close a Markdown code fence left open by truncation.
+
+    When source is given, only fences the source itself closes are closed; an
+    opener that is plain text in the source stays plain text.
+    """
+    unclosed = open_fence_at_end(text.split("\n"))
+    if unclosed is None:
+        return text
+    index, fence_char, fence_len = unclosed
+    if source is not None:
+        source_openers = {start for start, _ in fence_blocks(source.split("\n"))}
+        if index not in source_openers:
+            return text
+    return f"{text}\n{fence_char * fence_len}"
 
 
 def _truncate_extracted_text(
@@ -336,7 +348,11 @@ def _truncate_extracted_text(
             truncated=False,
         )
 
-    limit = max_characters - 4 if "```" in text else max_characters
+    longest_fence = max(
+        (opened[1] for line in text.split("\n") if (opened := fence_open(line.strip()))),
+        default=0,
+    )
+    limit = max(0, max_characters - (longest_fence + 1 if longest_fence else 0))
     truncated_text = text[:limit]
 
     last_boundary = max(
@@ -348,7 +364,7 @@ def _truncate_extracted_text(
         # Include the delimiter for cleaner output (World-Class fix)
         truncated_text = truncated_text[: last_boundary + 1]
 
-    truncated_text = drop_empty_fences(close_open_fence(truncated_text))
+    truncated_text = drop_empty_fences(close_open_fence(truncated_text, text))
 
     return ExtractedText(
         text=truncated_text,

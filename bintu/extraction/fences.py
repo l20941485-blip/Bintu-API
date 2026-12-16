@@ -67,3 +67,18 @@ def fence_protected_flags(lines: list[str]) -> list[bool]:
         for covered in range(start, end + 1):
             flags[covered] = True
     return flags
+
+
+def open_fence_at_end(lines: list[str]) -> tuple[int, str, int] | None:
+    """Return (opener index, fence char, length) of a fence that is never closed."""
+    index = 0
+    while index < len(lines):
+        opened = fence_open(lines[index].strip())
+        if opened is None:
+            index += 1
+            continue
+        close = find_fence_close(lines, index + 1, *opened)
+        if close is None:
+            return (index, *opened)
+        index = close + 1
+    return None

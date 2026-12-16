@@ -28,7 +28,6 @@ CHUNKER_VERSION = "semantic-v3"
 _LEGACY_CHUNKER_VERSION = "semantic-v2"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
-_FENCE_OPEN = re.compile(r"^(?:```|~~~)")
 _URL = re.compile(r"https?://[^\s)]+")
 _TABLE_SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
 

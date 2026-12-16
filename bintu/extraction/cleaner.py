@@ -11,7 +11,10 @@ import re
 import unicodedata
 from urllib.parse import urlsplit
 
-from bintu.extraction.fences import fence_blocks, fence_protected_flags
+from bintu.extraction.fences import (
+    fence_blocks,
+    fence_protected_flags,
+)
 
 _CLOSE_UP = re.compile(r"\s+([,.;:!?)\]])(?![\w/])")
 
@@ -131,7 +134,17 @@ def _repair_mojibake(text: str) -> str:
 
 def normalize_markdown(text: str) -> str:
     """Place glued Markdown headings on their own line without altering code."""
-    parts = re.split(r"(```.*?(?:```|\Z))", text, flags=re.DOTALL)
+    lines = text.split("\n")
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line) + 1)
+    parts: list[str] = []
+    cursor = 0
+    for first, last in fence_blocks(lines):
+        begin, end = starts[first], starts[last] + len(lines[last])
+        parts.extend([text[cursor:begin], text[begin:end]])
+        cursor = end
+    parts.append(text[cursor:])
 
     for index in range(0, len(parts), 2):
         part = _INLINE_HEADING_RE.sub("\n", parts[index])
