@@ -558,7 +558,10 @@ async def extract_context(
                     content_sha256=hashlib.sha256(policy_text.encode("utf-8")).hexdigest(),
                     extracted_at=resolved_extracted_at,
                 )
-                chunks = [asdict(chunk) for chunk in semantic_chunks]
+                chunks = annotate_chunk_locations(
+                    [asdict(chunk) for chunk in semantic_chunks],
+                    source_text=policy_text,
+                )
                 chunk_strings = [chunk.text for chunk in semantic_chunks]
             else:
                 chunk_strings = split_into_chunks(policy_text, max_tokens)
