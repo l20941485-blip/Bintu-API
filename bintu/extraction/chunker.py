@@ -50,13 +50,14 @@ _ABBREVIATIONS = {
 _MARKDOWN_LINK = re.compile(r"(?<!\!)\[([^\]\n]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 
 
-def _apply_link_policy(text: str, links: str, base_url: str | None) -> str:
-    """Apply link policy to Markdown prose outside fenced code."""
-    if links == "inline":
-        return text
-
-    footnote_lines: list[str] = []
-    footnote_numbers: dict[str, int] = {}
+def _rewrite_links(
+    text: str,
+    links: str,
+    base_url: str | None,
+    footnote_numbers: dict[str, int],
+    footnote_lines: list[str],
+) -> str:
+    """Rewrite Markdown links in prose; the caller owns the footnote state."""
 
     def replace(match: re.Match[str]) -> str:
         label = match.group(1).strip()
@@ -77,11 +78,25 @@ def _apply_link_policy(text: str, links: str, base_url: str | None) -> str:
 
         return f"{label} [{footnote_numbers[url]}]"
 
-    transformed = _MARKDOWN_LINK.sub(replace, text)
+    return _MARKDOWN_LINK.sub(replace, text)
 
-    if links == "footnotes" and footnote_lines:
-        transformed = transformed.rstrip() + "\n\n## Links\n\n" + "\n".join(footnote_lines)
 
+def _append_footnotes(text: str, footnote_lines: list[str]) -> str:
+    if not footnote_lines:
+        return text
+    return text.rstrip() + "\n\n## Links\n\n" + "\n".join(footnote_lines)
+
+
+def _apply_link_policy(text: str, links: str, base_url: str | None) -> str:
+    """Apply link policy to Markdown prose outside fenced code."""
+    if links == "inline":
+        return text
+
+    footnote_numbers: dict[str, int] = {}
+    footnote_lines: list[str] = []
+    transformed = _rewrite_links(text, links, base_url, footnote_numbers, footnote_lines)
+    if links == "footnotes":
+        transformed = _append_footnotes(transformed, footnote_lines)
     return transformed
 
 
@@ -125,20 +140,29 @@ def apply_link_policy(
     links: str,
     base_url: str | None = None,
 ) -> str:
-    """Apply link policy outside fenced code blocks only."""
+    """Apply link policy outside fenced code blocks only.
+
+    Footnotes are numbered across the whole document and emitted once at the end.
+    """
     if links == "inline":
         return text
 
+    footnote_numbers: dict[str, int] = {}
+    footnote_lines: list[str] = []
     rebuilt: list[str] = []
     last_end = 0
 
     for start, end in _fence_spans(text):
-        rebuilt.append(_apply_link_policy(text[last_end:start], links, base_url))
+        prose = text[last_end:start]
+        rebuilt.append(_rewrite_links(prose, links, base_url, footnote_numbers, footnote_lines))
         rebuilt.append(text[start:end])
         last_end = end
 
-    rebuilt.append(_apply_link_policy(text[last_end:], links, base_url))
-    return "".join(rebuilt)
+    rebuilt.append(_rewrite_links(text[last_end:], links, base_url, footnote_numbers, footnote_lines))
+    result = "".join(rebuilt)
+    if links == "footnotes":
+        result = _append_footnotes(result, footnote_lines)
+    return result
 
 
 # --------------------------------------------------------------------------
