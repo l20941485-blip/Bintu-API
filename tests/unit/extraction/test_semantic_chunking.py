@@ -548,3 +548,22 @@ def test_table_cell_backticks_do_not_wrap_prose_in_fence() -> None:
     chunks = split_semantic_chunks(doc, max_tokens=100)
 
     assert not any(chunk.text.startswith("```") for chunk in chunks)
+
+
+def test_unclosed_fence_does_not_swallow_later_headings() -> None:
+    from bintu.extraction.rag_chunking import build_headings
+
+    fence = "\x60" * 3
+    doc = f"## A\n\n{fence}python\nx = 1\n\n## B\n\nBody text here.\n"
+
+    assert [h.text for h in build_headings(doc)] == ["A", "B"]
+
+
+def test_unclosed_fence_keeps_later_sections_separate() -> None:
+    fence = "\x60" * 3
+    doc = f"## A\n\nIntro text.\n\n{fence}python\nx = 1\n\n## B\n\nBody text here.\n"
+
+    chunks = split_semantic_chunks(doc, max_tokens=100)
+
+    assert chunks[-1].heading_path == ["B"]
+    assert "Body text here." in chunks[-1].text

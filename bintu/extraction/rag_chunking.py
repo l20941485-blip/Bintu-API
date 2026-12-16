@@ -160,6 +160,15 @@ def _is_fence_close(stripped: str, fence_char: str, fence_len: int) -> bool:
     return run >= fence_len and not stripped[run:].strip()
 
 
+def _has_fence_close(
+    lines: list[str], start: int, fence_char: str, fence_len: int
+) -> bool:
+    return any(
+        _is_fence_close(lines[index].strip(), fence_char, fence_len)
+        for index in range(start, len(lines))
+    )
+
+
 def _build_headings(text: str) -> list[_Heading]:
     headings: list[_Heading] = []
     stack: list[tuple[int, str]] = []
@@ -175,6 +184,8 @@ def _build_headings(text: str) -> list[_Heading]:
         stripped = line.strip()
 
         opened = None if in_fence else _fence_open(stripped)
+        if opened is not None and not _has_fence_close(raw_lines, idx + 1, *opened):
+            opened = None
         if opened is not None:
             in_fence = True
             fence_char, fence_len = opened
@@ -289,7 +300,7 @@ def _split_oversized_table(block: str, max_tokens: int) -> list[str]:
 
 _FENCE_BLOCK = re.compile(
     r"^(?P<fence>\x60{3,}(?=[^\x60\n]*\n)|~{3,})[^\n]*\n"
-    r".*?(?:^(?P=fence)[ \t]*$|\Z)",
+    r".*?^(?P=fence)[ \t]*$",
     flags=re.MULTILINE | re.DOTALL,
 )
 
