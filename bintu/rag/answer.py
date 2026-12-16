@@ -97,6 +97,12 @@ _GENERIC_QUERY_WORDS = frozenset(
 
 _MIN_CONTENT_COVERAGE = 0.5
 
+# Question-form words with no topical meaning; excluded from the coverage
+# denominator so they cannot cause an otherwise supported answer to abstain.
+_QUESTION_SCAFFOLD_WORDS = frozenset(
+    {"again", "being", "frequently", "try"}
+)
+
 _DEICTIC_RE = re.compile(
     r"\b(?:it|its|this|that|these|those|they|them)\b", re.IGNORECASE
 )
@@ -666,7 +672,11 @@ class RagAnswerService:
     def _content_terms(self, query_terms: frozenset[str]) -> frozenset[str]:
         generic = frozenset(
             self._normalize_term(w)
-            for w in (*_GENERIC_QUERY_WORDS, *_AUXILIARY_QUERY_WORDS)
+            for w in (
+                *_GENERIC_QUERY_WORDS,
+                *_AUXILIARY_QUERY_WORDS,
+                *_QUESTION_SCAFFOLD_WORDS,
+            )
         )
         return frozenset(query_terms - generic)
 

@@ -11,9 +11,9 @@
   },
   "v2": {
     "answerable_questions": 26,
-    "complete_rate": 0.5769,
+    "complete_rate": 0.6538,
     "correct_abstention_rate": 0.7857,
-    "missed_rate": 0.3846,
+    "missed_rate": 0.3077,
     "partial_rate": 0.0,
     "refusal_questions": 14,
     "retrieved_expected_rate": 0.8462,
