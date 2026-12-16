@@ -392,9 +392,14 @@ def test_semantic_chunks_overlap_preserves_valid_char_offsets() -> None:
     chunks = split_semantic_chunks(doc, max_tokens=30, overlap_tokens=10)
 
     assert len(chunks) > 1
+    located = [chunk for chunk in chunks if chunk.char_start is not None]
+    assert located
     for chunk in chunks:
-        assert chunk.char_start >= 0
-        assert chunk.char_end == chunk.char_start + len(chunk.text)
+        if chunk.char_start is None:
+            assert chunk.char_end is None
+            continue
+        assert doc[chunk.char_start : chunk.char_end] == chunk.text
+    assert len(located) < len(chunks)
 
 
 
@@ -448,13 +453,19 @@ def test_long_section_char_start_advances_monotonically() -> None:
     ]
     doc = "## References\n\n" + "\n".join(entries)
 
-    chunks = split_semantic_chunks(doc, max_tokens=35, overlap_tokens=5)
+    for overlap_tokens in (0, 5):
+        chunks = split_semantic_chunks(doc, max_tokens=35, overlap_tokens=overlap_tokens)
 
-    assert len(chunks) >= 3
-    for prev, curr in itertools.pairwise(chunks):
-        assert curr.char_start >= prev.char_start
-        assert curr.char_end == curr.char_start + len(curr.text)
-    assert chunks[-1].char_start > chunks[0].char_start
+        assert len(chunks) >= 3
+        located = [chunk for chunk in chunks if chunk.char_start is not None]
+        assert located
+        for chunk in located:
+            assert doc[chunk.char_start : chunk.char_end] == chunk.text
+        for prev, curr in itertools.pairwise(located):
+            assert curr.char_start >= prev.char_end
+        if overlap_tokens == 0:
+            assert len(located) == len(chunks)
+            assert located[-1].char_start > located[0].char_start
 
 
 def test_snippet_comments_do_not_reset_heading_hierarchy() -> None:
