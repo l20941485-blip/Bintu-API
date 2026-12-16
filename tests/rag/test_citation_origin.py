@@ -102,3 +102,55 @@ def test_bounded_excerpt_uses_bounded_chunk_prefix():
     assert citation.char_start == 0
     assert citation.char_end == 240
     assert citation.quote == text[:240]
+
+
+class _SourceFor:
+    def __init__(self, source):
+        self._source = source
+
+    async def get_revision_source_text(self, *, access_context, revision_id):
+        return self._source
+
+
+_MULTI = (
+    "Invoices are issued monthly. "
+    "Use an API key to authenticate every request. "
+    "Rate limits reset at midnight."
+)
+_SENTENCE = "Use an API key to authenticate every request."
+
+
+def _focused_citation(source):
+    service = RagAnswerService(
+        RagRetrievalService(None),
+        revision_source_repository=_SourceFor(source),
+    )
+    return asyncio.run(
+        service._to_citation(
+            _chunk(
+                _MULTI,
+                char_start=0,
+                char_end=len(_MULTI),
+                quote=_MULTI,
+                citation_origin="exact_source_span",
+            ),
+            access_context=_context(),
+            statements=(_SENTENCE,),
+        )
+    )
+
+
+def test_exact_source_span_focuses_on_selected_statement():
+    citation = _focused_citation(_MULTI)
+
+    assert citation.citation_origin == "exact_source_span"
+    assert citation.quote == _SENTENCE
+    assert _MULTI[citation.char_start:citation.char_end] == _SENTENCE
+
+
+def test_focused_exact_span_downgrades_when_source_differs():
+    citation = _focused_citation("Completely different source text.")
+
+    assert citation.citation_origin == "chunk_evidence"
+    assert citation.char_start is None
+    assert citation.char_end is None
