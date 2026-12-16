@@ -167,6 +167,16 @@ class McpClient:
         )
 
     def scrape(self, url: str, **arguments) -> ToolResult:
+        """Call ingest, retrying only errors the service marks retry_later."""
+        result = self._scrape_once(url, **arguments)
+        for attempt in range(3):
+            if not (result.is_error and "retry_later" in result.text):
+                break
+            time.sleep(2 * (attempt + 1))
+            result = self._scrape_once(url, **arguments)
+        return result
+
+    def _scrape_once(self, url: str, **arguments) -> ToolResult:
         message = self._rpc(
             "tools/call",
             {
