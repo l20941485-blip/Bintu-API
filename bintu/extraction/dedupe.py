@@ -107,27 +107,24 @@ def _normalize_paragraph(paragraph: str) -> str:
 
 def dedupe_paragraphs(text: str, *, min_chars: int = 40) -> tuple[str, int]:
     """Remove repeated non-heading paragraphs outside fenced code blocks."""
-    paragraphs = text.split("\n\n")
+    protected = fence_protected_flags(text.split("\n"))
     seen: set[str] = set()
     kept: list[str] = []
     removed = 0
-    in_fence = False
+    offset = 0
 
-    for para in paragraphs:
-        fence_toggles = para.count("```")
-        if in_fence:
-            kept.append(para)
-            if fence_toggles % 2 == 1:
-                in_fence = False
-            continue
-
-        if fence_toggles % 2 == 1:
-            in_fence = True
-            kept.append(para)
-            continue
+    for para in text.split("\n\n"):
+        line_count = para.count("\n") + 1
+        in_fence = any(protected[offset : offset + line_count])
+        offset += line_count + 1
 
         stripped = para.strip()
-        if not stripped or _HEADING_RE.match(stripped) or len(stripped) < min_chars:
+        if (
+            in_fence
+            or not stripped
+            or _HEADING_RE.match(stripped)
+            or len(stripped) < min_chars
+        ):
             kept.append(para)
             continue
 
@@ -140,7 +137,6 @@ def dedupe_paragraphs(text: str, *, min_chars: int = 40) -> tuple[str, int]:
         kept.append(para)
 
     return "\n\n".join(kept), removed
-
 
 _TABLE_SEP_RE = re.compile(r"^[|: -]+$")
 
