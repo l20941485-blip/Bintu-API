@@ -11,7 +11,7 @@ import re
 import unicodedata
 from urllib.parse import urlsplit
 
-from bintu.extraction.fences import fence_protected_flags
+from bintu.extraction.fences import fence_blocks, fence_protected_flags
 
 _CLOSE_UP = re.compile(r"\s+([,.;:!?)\]])(?![\w/])")
 
@@ -24,26 +24,12 @@ def close_up_punctuation(line: str) -> str:
 def drop_empty_fences(text: str) -> str:
     """Remove fenced blocks that contain no body."""
     lines = text.split("\n")
-    kept: list[str] = []
-    in_fence = False
-    index = 0
+    dropped: set[int] = set()
+    for start, end in fence_blocks(lines):
+        if end == start + 1:
+            dropped.update((start, end))
+    return "\n".join(line for index, line in enumerate(lines) if index not in dropped)
 
-    while index < len(lines):
-        line = lines[index]
-
-        if not in_fence and line.startswith("```"):
-            next_line = lines[index + 1] if index + 1 < len(lines) else None
-            if next_line is not None and next_line.startswith("```") and next_line.strip() == "```":
-                index += 2
-                continue
-            in_fence = True
-        elif in_fence and line.startswith("```"):
-            in_fence = False
-
-        kept.append(line)
-        index += 1
-
-    return "\n".join(kept)
 
 NOISE_LINE_PATTERNS = [
     re.compile(r"^list \d+ of \d+$", re.IGNORECASE),
