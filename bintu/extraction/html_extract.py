@@ -304,7 +304,12 @@ def protect_pre_blocks(root, boundary: str) -> int:
             pre.decompose()
             continue
         shielded = code.replace("\u00a0", " ").replace("\n", PRE_NL).replace(" ", PRE_SP).replace("\t", PRE_TAB)
-        fence = f"```{_fence_language(pre)}{PRE_NL}{shielded}{PRE_NL}```"
+        longest = max(
+            (len(m.group(1)) for m in re.finditer(r"^[ \t]*(\x60+)", code, re.M)),
+            default=0,
+        )
+        marker = "\x60" * max(3, longest + 1)
+        fence = f"{marker}{_fence_language(pre)}{PRE_NL}{shielded}{PRE_NL}{marker}"
         pre.replace_with(NavigableString(f"{boundary}{fence}{boundary}"))
         replaced += 1
     return replaced
