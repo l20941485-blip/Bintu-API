@@ -966,6 +966,19 @@ class RagAnswerService:
         if chunk.citation_origin == "chunk_evidence" and statements:
             quote = self._focus_quote(chunk.text, statements) or quote
 
+        if (
+            chunk.citation_origin == "exact_source_span"
+            and statements
+            and isinstance(chunk.char_start, int)
+            and chunk.quote == chunk.text
+        ):
+            focused = self._focus_quote(chunk.text, statements)
+            offset = chunk.text.find(focused) if focused else -1
+            if offset >= 0:
+                quote = focused
+                char_start = chunk.char_start + offset
+                char_end = char_start + len(focused)
+
         verification = verify_citation(
             citation_origin=effective_origin,
             chunk_text=chunk.text,
@@ -978,12 +991,9 @@ class RagAnswerService:
         if not verification.verified_quote:
             return None
 
-        if verification.citation_origin == "bounded_excerpt":
+        if verification.citation_origin == "bounded_excerpt" or verification.exact_source_span:
             final_char_start = char_start
             final_char_end = char_end
-        elif verification.exact_source_span:
-            final_char_start = chunk.char_start
-            final_char_end = chunk.char_end
         elif verification.status == "source_unavailable":
             final_char_start = None
             final_char_end = None
