@@ -658,3 +658,10 @@ def build_extractive_summary(
             redundancy_threshold=0.85,
         ),
     )
+
+
+def summary_text_from_payload(payload: dict | None) -> str:
+    """Join an extractive-summary payload's sentences, matching ExtractiveSummary.text."""
+    if not payload:
+        return ""
+    return "\n\n".join(sentence["text"] for sentence in payload.get("sentences", ()))
