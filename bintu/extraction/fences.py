@@ -38,21 +38,32 @@ def has_fence_close(
     return find_fence_close(lines, start, fence_char, fence_len) is not None
 
 
-def fence_protected_flags(lines: list[str]) -> list[bool]:
-    """Mark lines that belong to a properly closed fenced block.
+def fence_blocks(lines: list[str]) -> list[tuple[int, int]]:
+    """Return (opener index, closer index) for every properly closed fence.
 
-    An opener with no closer is plain text, matching the chunker.
+    An opener with no closer is plain text and yields no block.
     """
-    flags = [False] * len(lines)
+    blocks: list[tuple[int, int]] = []
     index = 0
     while index < len(lines):
         opened = fence_open(lines[index].strip())
         if opened is not None:
             close = find_fence_close(lines, index + 1, *opened)
             if close is not None:
-                for covered in range(index, close + 1):
-                    flags[covered] = True
+                blocks.append((index, close))
                 index = close + 1
                 continue
         index += 1
+    return blocks
+
+
+def fence_protected_flags(lines: list[str]) -> list[bool]:
+    """Mark lines that belong to a properly closed fenced block.
+
+    An opener with no closer is plain text, matching the chunker.
+    """
+    flags = [False] * len(lines)
+    for start, end in fence_blocks(lines):
+        for covered in range(start, end + 1):
+            flags[covered] = True
     return flags
