@@ -11,6 +11,8 @@ import math
 import re
 from urllib.parse import urljoin
 
+from bintu.extraction.fences import fence_blocks, fence_open
+
 try:  # same estimator as the rest of the service
     from bintu.common.fetch import compute_approx_tokens as count_tokens
 except ImportError:  # standalone use and tests
@@ -22,7 +24,6 @@ except ImportError:  # standalone use and tests
 
 
 _HEADING_LINE = re.compile(r"^#{1,6}\s+\S")
-_FENCE_SPLIT = re.compile(r"(```.*?(?:```|\Z))", re.DOTALL)
 _BOUNDARY = re.compile(r"""[.!?]+["')\]]*\s+""")
 _ABBREVIATIONS = {
     "mr",
@@ -47,7 +48,6 @@ _ABBREVIATIONS = {
 
 
 _MARKDOWN_LINK = re.compile(r"(?<!\!)\[([^\]\n]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-_FENCED_BLOCK = re.compile(r"```.*?```", re.DOTALL)
 
 
 def _apply_link_policy(text: str, links: str, base_url: str | None) -> str:
@@ -85,6 +85,41 @@ def _apply_link_policy(text: str, links: str, base_url: str | None) -> str:
     return transformed
 
 
+def _fence_spans(text: str) -> list[tuple[int, int]]:
+    """Character spans of closed fenced blocks, from the shared fence parser."""
+    lines = text.split("\n")
+    starts: list[int] = []
+    position = 0
+    for line in lines:
+        starts.append(position)
+        position += len(line) + 1
+    return [(starts[first], starts[last] + len(lines[last])) for first, last in fence_blocks(lines)]
+
+
+def _fence_split(text: str) -> list[str]:
+    """Alternate prose and fenced segments; odd indexes are fenced blocks."""
+    parts: list[str] = []
+    last_end = 0
+    for start, end in _fence_spans(text):
+        parts.append(text[last_end:start])
+        parts.append(text[start:end])
+        last_end = end
+    parts.append(text[last_end:])
+    return parts
+
+
+def _starts_with_fence(chunk: str) -> bool:
+    blocks = fence_blocks(chunk.split("\n"))
+    return bool(blocks) and blocks[0][0] == 0
+
+
+def _fence_marker(opener: str) -> str:
+    opened = fence_open(opener.strip())
+    if opened is None:
+        return "\x60" * 3
+    return opened[0] * opened[1]
+
+
 def apply_link_policy(
     text: str,
     links: str,
@@ -97,11 +132,10 @@ def apply_link_policy(
     rebuilt: list[str] = []
     last_end = 0
 
-    for match in _FENCED_BLOCK.finditer(text):
-        prose = text[last_end : match.start()]
-        rebuilt.append(_apply_link_policy(prose, links, base_url))
-        rebuilt.append(match.group(0))
-        last_end = match.end()
+    for start, end in _fence_spans(text):
+        rebuilt.append(_apply_link_policy(text[last_end:start], links, base_url))
+        rebuilt.append(text[start:end])
+        last_end = end
 
     rebuilt.append(_apply_link_policy(text[last_end:], links, base_url))
     return "".join(rebuilt)
@@ -239,12 +273,12 @@ def _split_fence(segment: str, max_tokens: int) -> list[str]:
     fence = segment.strip()
     if count_tokens(fence) <= max_tokens:
         return [fence]
-    fence_lines = fence.splitlines()
+    fence_lines = fence.split("\n")
     opener = fence_lines[0]
-    body_lines = fence_lines[1:-1] if len(fence_lines) > 1 and fence_lines[-1].startswith("```") else fence_lines[1:]
-    body = "\n".join(body_lines)
-    body_budget = max(1, max_tokens - count_tokens(f"{opener}\n```\n"))
-    return [f"{opener}\n{part}\n```" for part in split_code_body(body, body_budget)]
+    closer = _fence_marker(opener)
+    body = "\n".join(fence_lines[1:-1])
+    body_budget = max(1, max_tokens - count_tokens(f"{opener}\n{closer}\n"))
+    return [f"{opener}\n{part}\n{closer}" for part in split_code_body(body, body_budget)]
 
 
 def _split_oversized_table_like_block(block: str, max_tokens: int) -> list[str] | None:
@@ -357,7 +391,7 @@ def _keep_lead_ins(chunks: list[str], max_tokens: int) -> list[str]:
             if len(lines) < 2:
                 continue
             last = lines[-1]
-            introduces_fence = last.rstrip().endswith(":") and chunks[index + 1].startswith("```")
+            introduces_fence = last.rstrip().endswith(":") and _starts_with_fence(chunks[index + 1])
             if _HEADING_LINE.match(last) or introduces_fence:
                 moved = f"{last}\n{chunks[index + 1]}"
                 if count_tokens(moved) <= max_tokens:
@@ -407,7 +441,7 @@ def split_into_chunks(text: str, max_tokens: int, *, keep_lead_ins: bool = True)
         return [text]
 
     pieces: list[str] = []
-    for index, segment in enumerate(_FENCE_SPLIT.split(text)):
+    for index, segment in enumerate(_fence_split(text)):
         if index % 2 == 1:
             pieces.extend(_split_fence(segment, max_tokens))
             continue
