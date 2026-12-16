@@ -44,6 +44,9 @@ SHARED_SEMANTIC_CHUNK_FIELDS = (
     "page_title",
     "content_fingerprint",
     "chunk_sha256",
+    "char_start",
+    "char_end",
+    "reassembled",
 )
 
 
