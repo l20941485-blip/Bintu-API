@@ -121,7 +121,7 @@ class ExtractiveSummary:
     diagnostics: SelectionDiagnostics
 
 
-EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v3-grounded-mmr-link-filter"
+EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v4-grounded-mmr-link-filter"
 
 
 def _source_fingerprint(markdown: str) -> str:
