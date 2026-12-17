@@ -67,11 +67,11 @@ RUN python -m playwright install chromium
 COPY . .
 COPY --from=web-builder /app/web/dist ./web/dist
 
-# Document the default HTTP port; runtime PORT controls the listener.
 # Run as an unprivileged user; the app only reads from /app at runtime.
 RUN useradd --system --uid 10001 --create-home bintu
 USER bintu
 
+# Document the default HTTP port; runtime PORT controls the listener.
 EXPOSE 10000
 
 # Start the API with Uvicorn in production mode.
