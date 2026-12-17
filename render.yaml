@@ -25,6 +25,8 @@ services:
         value: "true"
       - key: BINTU_STRICT_STARTUP
         value: "true"
+      - key: FORWARDED_ALLOW_IPS
+        value: "100.64.0.0/10"
       - key: REDIS_URL
         sync: false
       - key: SUPABASE_URL
