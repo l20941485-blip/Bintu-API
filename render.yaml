@@ -23,6 +23,8 @@ services:
       # auth_misconfiguration instead of the service silently running open.
       - key: REQUIRE_AUTH
         value: "true"
+      - key: BINTU_STRICT_STARTUP
+        value: "true"
       - key: REDIS_URL
         sync: false
       - key: SUPABASE_URL

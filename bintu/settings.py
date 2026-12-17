@@ -236,6 +236,15 @@ class Settings:
         extras = tuple(origin.strip() for origin in self.cors_allowed_origins.split(",") if origin.strip())
         return extras
 
+    def startup_problems(self) -> list[str]:
+        """Configuration errors that must stop a production boot."""
+        problems: list[str] = []
+        if self.require_auth and not self.api_key:
+            problems.append("REQUIRE_AUTH is on but BINTU_API_KEY is not set")
+        if "*" in self.cors_allowed_origins:
+            problems.append("CORS_ALLOWED_ORIGINS must not contain '*' (credentials are enabled)")
+        return problems
+
     def allowed_port_set(self) -> frozenset[int]:
         """TCP ports the fetcher may connect to: 80/443 plus ALLOWED_PORTS."""
         ports = {80, 443}
@@ -269,7 +278,7 @@ class Settings:
             oauth_resource_url=os.getenv("OAUTH_RESOURCE_URL", "").strip().rstrip("/"),
             oauth_authorization_servers=os.getenv("OAUTH_AUTHORIZATION_SERVERS", "").strip(),
             render_js_enabled=_bool_env("RENDER_JS_ENABLED", default=False),
-            require_auth=_bool_env("REQUIRE_AUTH", default=False),
+            require_auth=os.getenv("REQUIRE_AUTH", "true").strip().lower() != "false",
             https_to_http_redirect_allowed_domains=_https_to_http_redirect_allowed_domains_env(),
             bot_info_url=os.getenv("BOT_INFO_URL", "").strip(),
             contact_email=os.getenv("CONTACT_EMAIL", "").strip(),

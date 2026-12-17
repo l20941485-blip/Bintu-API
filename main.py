@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -43,8 +44,12 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, strict_startup: bool = False) -> FastAPI:
     app_settings = settings or Settings.from_env()
+    if strict_startup:
+        problems = app_settings.startup_problems()
+        if problems:
+            raise RuntimeError("Invalid configuration: " + "; ".join(problems))
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -208,4 +213,4 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return application
 
 
-app = create_app()
+app = create_app(strict_startup=os.getenv("BINTU_STRICT_STARTUP", "").strip().lower() == "true")
