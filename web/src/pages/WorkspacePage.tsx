@@ -1,4 +1,5 @@
 import { citationColor } from './workspace/citationColor';
+import { ABSTAIN_FALLBACK, TONES, answerState, badgeLabel } from './workspace/messageState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../lib/queryClient';
 import { supabase } from '../lib/supabase';
@@ -803,7 +804,7 @@ export function WorkspacePage() {
               content:
                 result.answer ||
                 result.abstentionReason ||
-                'Insufficient evidence in this source to answer reliably.',
+                ABSTAIN_FALLBACK,
               citations: result.citations,
               confidence: result.confidence,
               verificationSummary: result.verificationSummary,
@@ -1656,24 +1657,17 @@ export function WorkspacePage() {
                         );
                       }
 
-                      const abstained = Boolean(msg.abstained || msg.isError);
+                      const state = answerState(msg);
+                      const tone = TONES[state];
                       const citations = msg.citations || [];
                       return (
                         <article
                           key={msg.id}
-                          className={`card-enter print-avoid-break bg-white dark:bg-[#161920] border ${
-                            abstained
-                              ? 'border-amber-300 dark:border-amber-700'
-                              : 'border-[#E2E8F0] dark:border-[#272C36]'
-                          } rounded-3xl p-4 sm:p-5 shadow-card space-y-3`}
+                          className={`card-enter print-avoid-break bg-white dark:bg-[#161920] border ${tone.border} rounded-3xl p-4 sm:p-5 shadow-card space-y-3`}
                         >
                           <div className="flex items-start gap-3">
                             <div
-                              className={`w-8 h-8 rounded-2xl ${
-                                abstained
-                                  ? 'bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800'
-                                  : 'bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240]'
-                              } flex items-center justify-center shrink-0 mt-0.5`}
+                              className={`w-8 h-8 rounded-2xl ${tone.avatar} flex items-center justify-center shrink-0 mt-0.5`}
                             >
                               <BrandMark className="w-4 h-4" />
                             </div>
@@ -1682,13 +1676,9 @@ export function WorkspacePage() {
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-sm font-semibold">Bintu RAG</span>
                                 <span
-                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                    abstained
-                                      ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300'
-                                      : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                  }`}
+                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${tone.badge}`}
                                 >
-                                  {msg.confidence || (abstained ? 'Abstained' : 'Grounded')}
+                                  {badgeLabel(state, msg.confidence)}
                                 </span>
                               </div>
 
@@ -1698,7 +1688,17 @@ export function WorkspacePage() {
                                 )}
                               </div>
 
-                              {citations.length > 0 && (
+                              {state === 'abstained' && (
+                      <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-950 dark:text-amber-200 space-y-1">
+                        <div className="font-semibold">No answer given</div>
+                        <div>Bintu found too little verified evidence in the selected source, so it did not answer. No citations are shown.</div>
+                        {msg.abstentionReason && msg.abstentionReason !== msg.answer && (
+                          <div>Reason: {msg.abstentionReason}</div>
+                        )}
+                      </div>
+                    )}
+
+                    {citations.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E2E8F0] dark:border-[#272C36]">
                                   {citations.map((c) => (
                                     <button

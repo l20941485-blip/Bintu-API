@@ -19,6 +19,7 @@ export interface ChatMessage {
   text?: string;
   answer?: string;
   abstained?: boolean;
+  abstentionReason?: string | null;
   isError?: boolean;
   confidence?: string;
   citations?: CitationItem[];
@@ -76,6 +77,7 @@ export function toThreadMessage(
       id: message.id,
       role: 'assistant',
       abstained: true,
+      abstentionReason: message.abstentionReason ?? null,
       answer: message.content,
       confidence: `Abstained${message.abstentionReason ? ` · ${message.abstentionReason}` : ''}`,
       citations: [],
