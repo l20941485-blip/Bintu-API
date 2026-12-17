@@ -1,5 +1,6 @@
 import { citationColor } from './workspace/citationColor';
 import { ABSTAIN_FALLBACK, TONES, answerState, badgeLabel } from './workspace/messageState';
+import { emptyThreadCopy, pendingLabel } from './workspace/emptyState';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../lib/queryClient';
 import { supabase } from '../lib/supabase';
@@ -643,6 +644,11 @@ export function WorkspacePage() {
     [sources, selectedSourceId]
   );
 
+  const emptyCopy = useMemo(
+    () => emptyThreadCopy(activeSource, sources.length),
+    [activeSource, sources.length]
+  );
+
   const totalChunks = useMemo(
     () => sources.reduce((acc, s) => acc + (s.chunkCount ?? 0), 0),
     [sources]
@@ -841,6 +847,22 @@ export function WorkspacePage() {
     },
     [activeThread, activeSource, selectProvenance, sendingPrompt, sources]
   );
+
+  useEffect(() => {
+    if (sendingPrompt && threadFeedRef.current) {
+      threadFeedRef.current.scrollTop = threadFeedRef.current.scrollHeight;
+    }
+  }, [sendingPrompt]);
+
+  const submitPrompt = () => {
+    if (sendingPrompt || !activeThread || !prompt.trim()) return;
+    const currentPrompt = prompt;
+    setPrompt('');
+    if (promptInputRef.current) promptInputRef.current.style.height = 'auto';
+    void handleAskPrompt(currentPrompt)
+      .catch((err) => pushToast(err instanceof Error ? err.message : 'The request failed.', 'error'))
+      .finally(() => setSendingPrompt(false));
+  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1640,9 +1662,9 @@ export function WorkspacePage() {
                 <div id="messagesContainer" className="space-y-5">
                   {!activeThread || activeThread.messages.length === 0 ? (
                     <div className="text-center py-10 px-4 rounded-3xl border border-dashed border-[#CBD5E1] dark:border-[#2C3240] bg-white/60 dark:bg-[#161920]/60">
-                      <p className="text-xs font-medium">Start a grounded conversation</p>
+                      <p className="text-xs font-medium">{emptyCopy.title}</p>
                       <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
-                        Ingest files, URLs, or raw text above and ask a question below.
+                        {emptyCopy.body}
                       </p>
                     </div>
                   ) : (
@@ -1729,6 +1751,16 @@ export function WorkspacePage() {
                     })
                   )}
                 </div>
+                {sendingPrompt && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="card-enter flex items-center gap-3 rounded-3xl border border-[#E2E8F0] dark:border-[#272C36] bg-white dark:bg-[#161920] px-4 py-3 text-sm text-[#64748B] dark:text-[#94A3B8]"
+                  >
+                    <span className="inline-block w-2 h-2 rounded-full bg-[#1A73E8] animate-pulse" />
+                    <span>{pendingLabel(activeSource?.name ?? null)}</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1741,11 +1773,7 @@ export function WorkspacePage() {
                 id="composerForm"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const currentPrompt = prompt;
-                  if (!currentPrompt.trim()) return;
-                  setPrompt('');
-                  if (promptInputRef.current) promptInputRef.current.style.height = 'auto';
-                  void handleAskPrompt(currentPrompt);
+                  submitPrompt();
                 }}
                 className="max-w-2xl mx-auto"
               >
@@ -1766,11 +1794,7 @@ export function WorkspacePage() {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        const currentPrompt = prompt;
-                        if (!currentPrompt.trim()) return;
-                        setPrompt('');
-                        if (promptInputRef.current) promptInputRef.current.style.height = 'auto';
-                        void handleAskPrompt(currentPrompt);
+                        submitPrompt();
                       }
                     }}
                     placeholder="Ask Bintu"
