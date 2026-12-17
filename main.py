@@ -138,10 +138,19 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
     application.add_middleware(UsageMeteringMiddleware)
     application.add_middleware(RequestObservabilityMiddleware)
 
+    security_headers = {
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    }
+
     @application.middleware("http")
     async def add_security_headers(request: Request, call_next):
         response = await call_next(request)
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        for name, value in security_headers.items():
+            response.headers.setdefault(name, value)
         return response
 
     application.include_router(discovery_router)
