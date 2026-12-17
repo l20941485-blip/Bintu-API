@@ -1,6 +1,7 @@
 import { citationColor } from './workspace/citationColor';
 import { ABSTAIN_FALLBACK, TONES, answerState, badgeLabel } from './workspace/messageState';
 import { emptyThreadCopy, pendingLabel } from './workspace/emptyState';
+import { formatAnswerText, formatConversationText } from './workspace/exportText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../lib/queryClient';
 import { supabase } from '../lib/supabase';
@@ -1007,6 +1008,27 @@ export function WorkspacePage() {
     }
   };
 
+  const copyText = async (text: string, label: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        if (!ok) throw new Error('copy failed');
+      }
+      pushToast(`${label} copied.`, 'success');
+    } catch {
+      pushToast('Copy failed. The browser blocked clipboard access.', 'error');
+    }
+  };
+
   const handleCopyOrigin = () => {
     const origin = window.location.origin || '';
     const ta = document.createElement('textarea');
@@ -1643,6 +1665,23 @@ export function WorkspacePage() {
                 </svg>
                 <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Print Conversation</span>
               </button>
+
+              <button
+                id="railCopyBtn"
+                type="button"
+                disabled={!activeThread || activeThread.messages.length === 0}
+                onClick={() =>
+                  activeThread && void copyText(formatConversationText(activeThread.title, activeThread.messages), 'Conversation')
+                }
+                title="Copy conversation with citations as Markdown"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] disabled:opacity-50 transition-colors"
+              >
+                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Copy Conversation</span>
+              </button>
             </div>
           </aside>
 
@@ -1744,6 +1783,17 @@ export function WorkspacePage() {
                                   ))}
                                 </div>
                               )}
+                                                        {state !== 'error' && (
+                              <div className="no-print pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => void copyText(formatAnswerText(msg), 'Answer')}
+                                  className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] hover:text-[#1A73E8] transition-colors"
+                                >
+                                  Copy answer
+                                </button>
+                              </div>
+                            )}
                             </div>
                           </div>
                         </article>
