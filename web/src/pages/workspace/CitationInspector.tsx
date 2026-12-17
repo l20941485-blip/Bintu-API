@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { CitationItem } from './answerAdapter';
 import { splitHighlight } from './highlight';
+import { trimContext } from './context';
 import { citationColor } from './citationColor';
 import { describeSource } from '../../lib/citationMeta';
 import { ExportCitations } from './ExportCitations';
@@ -24,14 +26,29 @@ const ORIGIN_LABEL: Record<CitationItem['origin'], string> = {
 };
 
 function HighlightedExcerpt({ excerpt, answer }: { excerpt: string; answer?: string }) {
+  const [expanded, setExpanded] = useState(false);
   if (!excerpt) return <>No quote returned for this citation.</>;
   const parts = splitHighlight(excerpt, answer);
   if (!parts) return <>{excerpt}</>;
+  const trimmed = trimContext(parts);
+  const view = expanded ? parts : trimmed;
   return (
     <>
-      {parts.before}
+      <span className={expanded ? '' : 'text-[#64748B] dark:text-[#94A3B8]'}>{view.before}</span>
       <mark className="rounded px-0.5 bg-[#1A73E8]/20 text-inherit">{parts.match}</mark>
-      {parts.after}
+      <span className={expanded ? '' : 'text-[#64748B] dark:text-[#94A3B8]'}>{view.after}</span>
+      {trimmed.clipped && (
+        <span className="block mt-2">
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="text-xs font-medium text-[#1A73E8] hover:underline"
+          >
+            {expanded ? 'Hide surrounding text' : 'Show surrounding text'}
+          </button>
+        </span>
+      )}
     </>
   );
 }
@@ -93,7 +110,7 @@ export function CitationInspector({ evidence, selected, onSelect, answer }: Prop
 
         <div className="whitespace-pre-line break-words text-sm leading-relaxed text-[#1E293B] dark:text-[#E2E8F0] bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-xl p-3">
           {selected
-            ? <HighlightedExcerpt excerpt={selected.excerpt} answer={answer} />
+            ? <HighlightedExcerpt key={`${selected.ref}-${selected.chunkId}`} excerpt={selected.excerpt} answer={answer} />
             : 'Click any citation badge ([S1]) in an answer to inspect its evidence.'}
         </div>
       </div>
