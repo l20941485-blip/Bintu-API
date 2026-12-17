@@ -49,7 +49,13 @@ export function toThreadMessage(
     return { id: message.id, role: 'user', text: message.content };
   }
   if (message.isError) {
-    return { id: message.id, role: 'assistant', isError: true, answer: message.content, confidence: 'Request failed' };
+    return {
+      id: message.id,
+      role: 'assistant',
+      isError: true,
+      answer: message.content,
+      confidence: message.errorKind === 'no_source' ? 'Needs a source' : 'Request failed',
+    };
   }
   const citations: CitationItem[] = (message.citations ?? []).map((c) => {
     const meta = c.documentId ? sources[c.documentId] : undefined;

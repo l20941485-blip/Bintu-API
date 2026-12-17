@@ -783,7 +783,7 @@ export function WorkspacePage() {
       let assistant: ChatMessage;
       if (!sourceId) {
         assistant = toThreadMessage(
-          { ...base, content: 'Select a source before asking a question.', isError: true },
+          { ...base, content: 'Choose a source to ask about, then send your question again.', isError: true, errorKind: 'no_source' },
           meta
         );
       } else {
@@ -1798,6 +1798,9 @@ export function WorkspacePage() {
                 }}
                 className="max-w-2xl mx-auto"
               >
+                <p className="px-2 pb-1.5 text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
+                  {activeSource ? `Asking: ${activeSource.name}` : 'No source selected. Pick one in the Sources panel.'}
+                </p>
                 <div className="flex items-center gap-2.5 bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2 shadow-md transition-colors">
                   <textarea
                     ref={promptInputRef}
