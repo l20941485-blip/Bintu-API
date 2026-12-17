@@ -1190,47 +1190,22 @@ export function WorkspacePage() {
                 className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] hover:border-[#1A73E8]/50 transition-colors"
               >
                 <span id="statusDot" className={`w-2 h-2 rounded-full ${statusDotClass}`} />
-                <span id="statusLabel">{statusText}</span>
-                <span id="statusLatency" className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <span id="statusLabel" className="hidden md:inline">{statusText}</span>
+                <span id="statusLatency" className="hidden md:inline font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
                   {diagnostics.rttMs !== null ? `${diagnostics.rttMs}ms` : '—'}
                 </span>
               </button>
 
-              {token && (
+              {!token && (
                 <button
-                  id="openSettingsLink"
+                  id="openAuthBtn"
                   type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+                  onClick={() => setActiveDrawer('auth')}
+                  className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white shadow-sm transition-colors"
                 >
-                  Settings
+                  Sign in
                 </button>
               )}
-
-              <button
-                id="openAuthBtn"
-                type="button"
-                onClick={() => setActiveDrawer('auth')}
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
-              >
-                <svg className="w-3.5 h-3.5 text-[#1A73E8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-                <span id="authHeaderLabel">{token ? userEmail || 'Signed In' : 'Sign In'}</span>
-              </button>
-
-              <button
-                id="openDiagBtn"
-                type="button"
-                onClick={() => setActiveDrawer('diag')}
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
-              >
-                <svg className="w-3.5 h-3.5 text-[#9B72CB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                </svg>
-                <span className="hidden sm:inline">Diagnostics</span>
-              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
