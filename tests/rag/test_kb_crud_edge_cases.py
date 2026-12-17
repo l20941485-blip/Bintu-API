@@ -130,6 +130,7 @@ def test_list_documents_fallback_total_and_delete_dict_payload() -> None:
                                 "created_at": "2026-11-27T00:00:00Z",
                                 "updated_at": "2026-11-27T00:00:00Z",
                                 "revision_count": 1,
+                                "chunk_count": 7,
                             }
                         ]
                     )
@@ -138,6 +139,7 @@ def test_list_documents_fallback_total_and_delete_dict_payload() -> None:
 
     docs, total = asyncio.run(SupabaseDocumentRepository(_ListClient()).list_documents(owner_identity="u-1"))
     assert len(docs) == 1
+    assert docs[0].chunk_count == 7
     assert total == 1
 
     class _FalseDictDeleteClient:
