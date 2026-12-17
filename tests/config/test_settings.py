@@ -65,15 +65,18 @@ class SettingsFromEnvTests(unittest.TestCase):
         self.assertFalse(self._from_env({"RENDER_JS_ENABLED": "yes"}).render_js_enabled)
         self.assertFalse(self._from_env({"RENDER_JS_ENABLED": "false"}).render_js_enabled)
 
-    def test_require_auth_is_disabled_by_default(self) -> None:
-        self.assertFalse(self._from_env({}).require_auth)
+    def test_require_auth_is_enabled_by_default(self) -> None:
+        self.assertTrue(self._from_env({}).require_auth)
 
-    def test_require_auth_requires_explicit_true(self) -> None:
-        self.assertTrue(self._from_env({"REQUIRE_AUTH": "true"}).require_auth)
-        self.assertTrue(self._from_env({"REQUIRE_AUTH": " True "}).require_auth)
-        self.assertFalse(self._from_env({"REQUIRE_AUTH": "1"}).require_auth)
-        self.assertFalse(self._from_env({"REQUIRE_AUTH": "yes"}).require_auth)
+    def test_require_auth_is_disabled_only_by_explicit_false(self) -> None:
         self.assertFalse(self._from_env({"REQUIRE_AUTH": "false"}).require_auth)
+        self.assertFalse(self._from_env({"REQUIRE_AUTH": " False "}).require_auth)
+        self.assertFalse(self._from_env({"REQUIRE_AUTH": "FALSE"}).require_auth)
+
+    def test_require_auth_fails_closed_on_other_values(self) -> None:
+        for value in ("true", " True ", "1", "yes", "0", "off", "", "flase"):
+            with self.subTest(value=value):
+                self.assertTrue(self._from_env({"REQUIRE_AUTH": value}).require_auth)
 
     def test_service_version_is_1_4_0(self) -> None:
         """Release 1.4.0: add redirect_to_private_network error contract."""
