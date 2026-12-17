@@ -3,6 +3,9 @@ import { Navigate, createBrowserRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { AppShell } from './components/layout/AppShell';
 import { WorkspacePage } from './pages/WorkspacePage';
+import { HelpLayout } from './pages/help/HelpLayout';
+import { HelpCenterPage } from './pages/help/HelpCenterPage';
+import { GettingStartedPage } from './pages/help/GettingStartedPage';
 import { getStoredBearerToken, persistAuthSession } from './api/client';
 import { supabase } from './lib/supabase';
 import { resolveAuthGate } from './lib/authGate';
@@ -116,6 +119,14 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <WorkspacePage />,
+  },
+  {
+    path: '/help',
+    element: <HelpLayout />,
+    children: [
+      { index: true, element: <HelpCenterPage /> },
+      { path: 'getting-started', element: <GettingStartedPage /> },
+    ],
   },
   {
     path: '/workspace',

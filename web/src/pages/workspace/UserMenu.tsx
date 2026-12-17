@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { HELP_LINKS } from './helpLinks';
 import { userInitial } from './userInitial';
 
@@ -111,26 +112,44 @@ export function UserMenu({
               aria-label="Help"
               className="ml-3 mb-1 border-l border-[#E2E8F0] pl-1 dark:border-[#2C3240]"
             >
-              {HELP_LINKS.map((link) =>
-                link.href ? (
-                  <a
-                    key={link.id}
-                    role="menuitem"
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={itemClass}
-                    onClick={() => setOpen(false)}
-                  >
-                    {link.label}
-                  </a>
-                ) : (
+              {HELP_LINKS.map((link) => {
+                if (link.to) {
+                  return (
+                    <Link
+                      key={link.id}
+                      role="menuitem"
+                      to={link.to}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={itemClass}
+                      onClick={() => setOpen(false)}
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                }
+                if (link.href) {
+                  return (
+                    <a
+                      key={link.id}
+                      role="menuitem"
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={itemClass}
+                      onClick={() => setOpen(false)}
+                    >
+                      {link.label}
+                    </a>
+                  );
+                }
+                return (
                   <span key={link.id} role="menuitem" aria-disabled="true" className={disabledItemClass}>
                     <span className="flex-1">{link.label}</span>
                     <span className="text-[10px] uppercase tracking-wide">Soon</span>
                   </span>
-                )
-              )}
+                );
+              })}
             </div>
           )}
           <button type="button" role="menuitem" className={itemClass} onClick={pick(onToggleTheme)}>
