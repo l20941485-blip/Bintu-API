@@ -1000,6 +1000,18 @@ class RagAnswerService:
         else:
             final_char_start = None
             final_char_end = None
+            if (
+                verification.status == "verified_chunk_evidence"
+                and isinstance(chunk.char_start, int)
+                and isinstance(chunk.char_end, int)
+                and chunk.char_end - chunk.char_start == len(chunk.text)
+            ):
+                offset = chunk.text.find(verification.verified_quote)
+                if offset >= 0:
+                    final_char_start = chunk.char_start + offset
+                    final_char_end = final_char_start + len(
+                        verification.verified_quote
+                    )
 
         final_citation_origin = verification.citation_origin
 
