@@ -1,3 +1,4 @@
+import { citationColor } from './workspace/citationColor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../lib/queryClient';
 import { supabase } from '../lib/supabase';
@@ -365,7 +366,7 @@ function renderFormattedAnswer(
             data-source-id={cite.sourceId}
             data-chunk-id={cite.chunkId}
             onClick={() => onSelectCitation(cite.sourceId, cite.chunkId)}
-            className="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-xs font-semibold bg-[#1A73E8]/12 text-[#1A73E8] dark:bg-[#1A73E8]/25 dark:text-[#8AB8FF] hover:bg-[#1A73E8] hover:text-white transition-colors cursor-pointer"
+            className={`cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-xs font-semibold ${citationColor(cite.ref).bg} ${citationColor(cite.ref).text} hover:ring-1 hover:ring-current transition-shadow cursor-pointer`}
           >
             [{cite.ref}]
           </button>
@@ -1758,7 +1759,7 @@ export function WorkspacePage() {
                                       onClick={() => selectProvenance(c.sourceId, c.chunkId)}
                                       className="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
                                     >
-                                      <span className="font-mono font-semibold text-[#1A73E8]">
+                                      <span className={`font-mono font-semibold ${citationColor(c.ref).text}`}>
                                         [{c.ref}]
                                       </span>
                                       <span className="font-medium truncate max-w-[180px]">
