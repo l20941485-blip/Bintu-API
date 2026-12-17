@@ -21,7 +21,8 @@ FROM python:3.12-slim-bookworm
 # Keep Python output unbuffered and avoid interactive apt prompts in production builds.
 ENV PYTHONUNBUFFERED=1 \
     DEBIAN_FRONTEND=noninteractive \
-    PORT=10000
+    PORT=10000 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /app
 
@@ -67,6 +68,10 @@ COPY . .
 COPY --from=web-builder /app/web/dist ./web/dist
 
 # Document the default HTTP port; runtime PORT controls the listener.
+# Run as an unprivileged user; the app only reads from /app at runtime.
+RUN useradd --system --uid 10001 --create-home bintu
+USER bintu
+
 EXPOSE 10000
 
 # Start the API with Uvicorn in production mode.
