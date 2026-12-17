@@ -15,6 +15,7 @@ import {
 import { toThreadMessage, type ChatMessage, type CitationItem } from './workspace/answerAdapter';
 import { CitationInspector } from './workspace/CitationInspector';
 import { SettingsPanel } from './workspace/SettingsPanel';
+import { UserMenu } from './workspace/UserMenu';
 import { toSourceView, sourceMetaById } from './workspace/sourceView';
 
 type IngestTab = 'files' | 'urls' | 'raw';
@@ -1654,48 +1655,16 @@ export function WorkspacePage() {
             </div>
 
             <div className="p-2.5 border-t border-[#E2E8F0] dark:border-[#272C36] space-y-1">
-              <button
-                id="railAuthBtn"
-                type="button"
-                onClick={() => setActiveDrawer('auth')}
-                title="Authentication & Bearer Session"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
-              >
-                <svg className="w-4 h-4 text-[#1A73E8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span id="railAuthLabel" className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>
-                  {token ? userEmail || 'Authenticated' : 'Auth & Session'}
-                </span>
-              </button>
-
-              {token && (
-                <button
-                  id="railSettingsBtn"
-                  type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  title="Settings"
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
-                >
-                  <svg className="w-4 h-4 text-[#64748B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
-                  <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Settings</span>
-                </button>
-              )}
-              <button
-                id="railDiagBtn"
-                type="button"
-                onClick={() => setActiveDrawer('diag')}
-                title="CORS & Latency Diagnostics"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
-              >
-                <svg className="w-4 h-4 text-[#9B72CB] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <line x1="8" y1="21" x2="16" y2="21" />
-                  <line x1="12" y1="17" x2="12" y2="21" />
-                </svg>
-                <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>CORS &amp; Latency</span>
-              </button>
+              <UserMenu
+                signedIn={Boolean(token)}
+                email={userEmail}
+                collapsed={leftCollapsed}
+                onSignIn={() => setActiveDrawer('auth')}
+                onSettings={() => setSettingsOpen(true)}
+                onDiagnostics={() => setActiveDrawer('diag')}
+                onToggleTheme={toggleTheme}
+                onSignOut={() => void handleSignOut()}
+              />
 
               <button
                 id="railPrintBtn"
