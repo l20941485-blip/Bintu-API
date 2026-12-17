@@ -517,6 +517,7 @@ class RagAnswerService:
 
             matching.sort(
                 key=lambda c: (
+                    -self._row_label_bonus(c[4], content_terms),
                     -self._weighted_score(c, clause_terms, weights),
                     c[1],
                     c[2],
@@ -704,12 +705,24 @@ class RagAnswerService:
 
     @staticmethod
     def _is_heading_line(line: str) -> bool:
+        if "|" in line and re.search(r"[A-Za-z0-9]", line):
+            return False
         body = re.sub(r"^\d+(?:\.\d+)*[.)]?\s+", "", line)
         numbered = body != line
         words = body.split()
         if not words or len(words) > 6 or body[-1] in ".!?:;":
             return False
         return numbered or all(w[0].isupper() for w in words if w[0].isalpha())
+
+    _ROW_RE = re.compile(r"^[\u2022*\-\s]*([^|]{1,60}?)\s*\|\s*\S")
+
+    def _row_label_bonus(
+        self, statement: str, content_terms: frozenset[str]
+    ) -> int:
+        match = self._ROW_RE.match(statement)
+        if not match:
+            return 0
+        return int(bool(self._terms(match.group(1)) & content_terms))
 
     _CODE_LINE_RE = re.compile(
         r"^(?:>>>|\.\.\.(?:\s|$)|Traceback\b|File \"|"
@@ -1000,6 +1013,18 @@ class RagAnswerService:
         else:
             final_char_start = None
             final_char_end = None
+            if (
+                verification.status == "verified_chunk_evidence"
+                and isinstance(chunk.char_start, int)
+                and isinstance(chunk.char_end, int)
+                and chunk.char_end - chunk.char_start == len(chunk.text)
+            ):
+                offset = chunk.text.find(verification.verified_quote)
+                if offset >= 0:
+                    final_char_start = chunk.char_start + offset
+                    final_char_end = final_char_start + len(
+                        verification.verified_quote
+                    )
 
         final_citation_origin = verification.citation_origin
 
