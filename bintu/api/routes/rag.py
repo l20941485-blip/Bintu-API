@@ -571,6 +571,7 @@ async def list_mobile_rag_documents(
                 created_at=document.created_at,
                 updated_at=document.updated_at,
                 revision_count=document.revision_count,
+                chunk_count=document.chunk_count,
             )
             for document in documents
         ],
