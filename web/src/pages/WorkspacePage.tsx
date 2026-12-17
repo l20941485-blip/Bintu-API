@@ -449,6 +449,7 @@ export function WorkspacePage() {
   const [rawText, setRawText] = useState('');
   const [prompt, setPrompt] = useState('');
   const [sendingPrompt, setSendingPrompt] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);
   const [dropActive, setDropActive] = useState(false);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -1300,9 +1301,56 @@ export function WorkspacePage() {
               </button>
             </div>
 
+                        <div className="p-2.5 border-b border-[#E2E8F0] dark:border-[#272C36]">
+              <button
+                id="ingestHubToggleBtn"
+                type="button"
+                aria-expanded={hubOpen && !leftCollapsed}
+                aria-controls="ingestionHubPanel"
+                onClick={() => {
+                  if (leftCollapsed) {
+                    setLeftCollapsed(false);
+                    setHubOpen(true);
+                  } else {
+                    setHubOpen((open) => !open);
+                  }
+                }}
+                title="Upload files, URLs or raw text"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1E293B] dark:text-[#E2E8F0] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+              >
+                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span className={`flex-1 text-left truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Upload &amp; Ingest Hub</span>
+                {activeJobsCount > 0 && (
+                  <span
+                    className={`font-mono text-xs px-1.5 py-0.5 rounded-full bg-[#1A73E8]/12 text-[#1A73E8] ${
+                      leftCollapsed ? 'lg:hidden' : ''
+                    }`}
+                  >
+                    {activeJobsCount}
+                  </span>
+                )}
+                <svg
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform ${hubOpen ? 'rotate-180' : ''} ${
+                    leftCollapsed ? 'lg:hidden' : ''
+                  }`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+
             {/* Full Multi-Format File + URL + Batch URL + Raw Text Ingestion Hub */}
               <section
               id="ingestionHubPanel"
+              hidden={!hubOpen}
               aria-label="Multi-Format File, URL, and Raw Text Ingestion"
               className={`no-print border-b border-[#E2E8F0] dark:border-[#272C36] bg-white/80 dark:bg-[#12151C] px-3 py-3 max-h-[52vh] overflow-y-auto shrink-0 ${
                 leftCollapsed ? 'lg:hidden' : ''
@@ -1403,7 +1451,7 @@ export function WorkspacePage() {
                       }}
                       className="hidden"
                     />
-                    <div className="flex items-center justify-center py-1">
+                    <div className="flex flex-col items-center justify-center gap-1.5 py-1.5 text-center">
                       <div className="w-8 h-8 rounded-xl bg-[#1A73E8]/10 text-[#1A73E8] flex items-center justify-center">
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1411,6 +1459,12 @@ export function WorkspacePage() {
                           <line x1="12" y1="3" x2="12" y2="15" />
                         </svg>
                       </div>
+                      <p className="text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                        Drop files here or click to browse
+                      </p>
+                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                        PDF, Word, CSV, Excel, text and Markdown
+                      </p>
                     </div>
                 </div>
                 </div>
@@ -1574,30 +1628,6 @@ export function WorkspacePage() {
               </div>
             </section>
 
-            <div className="p-2.5 space-y-1 border-b border-[#E2E8F0] dark:border-[#272C36]">
-              <button
-                id="railIngestFilesBtn"
-                type="button"
-                onClick={() => {
-                  setLeftCollapsed(false);
-                  setMobileNavOpen(false);
-                  setActiveIngestTab('files');
-                  filePickerRef.current?.click();
-                }}
-                title="Upload PDF, Word, or Spreadsheet files"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1E293B] dark:text-[#E2E8F0] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
-              >
-                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Upload &amp; Ingest Hub</span>
-              </button>
-
-
-            </div>
-
             <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-1.5">
               <div
                 className={`px-2 py-1 text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] ${
@@ -1640,16 +1670,6 @@ export function WorkspacePage() {
             </div>
 
             <div className="p-2.5 border-t border-[#E2E8F0] dark:border-[#272C36] space-y-1">
-              <UserMenu
-                signedIn={Boolean(token)}
-                email={userEmail}
-                collapsed={leftCollapsed}
-                onSignIn={() => setActiveDrawer('auth')}
-                onSettings={() => setSettingsOpen(true)}
-                onDiagnostics={() => setActiveDrawer('diag')}
-                onToggleTheme={toggleTheme}
-                onSignOut={() => void handleSignOut()}
-              />
 
               <button
                 id="railPrintBtn"
@@ -1682,6 +1702,19 @@ export function WorkspacePage() {
                 </svg>
                 <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Copy Conversation</span>
               </button>
+
+              <div className="pt-1 mt-1 border-t border-[#E2E8F0] dark:border-[#272C36]">
+              <UserMenu
+                signedIn={Boolean(token)}
+                email={userEmail}
+                collapsed={leftCollapsed}
+                onSignIn={() => setActiveDrawer('auth')}
+                onSettings={() => setSettingsOpen(true)}
+                onDiagnostics={() => setActiveDrawer('diag')}
+                onToggleTheme={toggleTheme}
+                onSignOut={() => void handleSignOut()}
+              />
+              </div>
             </div>
           </aside>
 
