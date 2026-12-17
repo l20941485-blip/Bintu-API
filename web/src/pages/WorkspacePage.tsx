@@ -2058,7 +2058,7 @@ export function WorkspacePage() {
         </div>
       </div>
 
-      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
+      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} onToggleTheme={toggleTheme} />}
 
       {/* Drawer Backdrop */}
       {activeDrawer && (
