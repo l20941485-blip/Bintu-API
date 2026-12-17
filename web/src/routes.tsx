@@ -13,9 +13,6 @@ const SourceDetailPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
-const LoginPage = lazy(() =>
-  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
-);
 
 function hasStoredBearerToken(): boolean {
   return Boolean(getStoredBearerToken());
@@ -96,7 +93,7 @@ function RequireAuth({
   }
 
   if (gate === 'redirect') {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
@@ -113,19 +110,11 @@ function ProtectedAppShell() {
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: (
-      <Suspense fallback={<RouteFallback />}>
-        <LoginPage />
-      </Suspense>
-    ),
+    element: <Navigate to="/" replace />,
   },
   {
     path: '/',
-    element: (
-      <RequireAuth requireSignIn>
-        <WorkspacePage />
-      </RequireAuth>
-    ),
+    element: <WorkspacePage />,
   },
   {
     path: '/workspace',

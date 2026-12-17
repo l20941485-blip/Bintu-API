@@ -47,7 +47,7 @@ export function SettingsPage() {
     setSessionEmail(null);
     setApiKeyInput('');
     setHasStoredKey(false);
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   }
 
   return (

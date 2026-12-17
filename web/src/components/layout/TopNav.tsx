@@ -9,7 +9,7 @@ export function TopNav() {
 
   async function handleSignOut() {
     await signOutEverywhere();
-    navigate('/login', { replace: true });
+    navigate('/', { replace: true });
   }
 
   return (

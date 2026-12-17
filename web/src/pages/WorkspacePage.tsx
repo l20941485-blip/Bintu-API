@@ -418,6 +418,10 @@ export function WorkspacePage() {
   const [manualBearer, setManualBearer] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
+  useEffect(() => {
+    setActiveDrawer((current) => (token ? (current === 'auth' ? null : current) : 'auth'));
+  }, [token]);
+
   const queryClient = useQueryClient();
   const sourcesQuery = useSources();
   const sources = useMemo(() => (sourcesQuery.data ?? []).map(toSourceView), [sourcesQuery.data]);
@@ -862,7 +866,8 @@ export function WorkspacePage() {
         detail?: string;
         message?: string;
         access_token?: string;
-        session?: { access_token?: string };
+        refresh_token?: string;
+        session?: { access_token?: string; refresh_token?: string };
         user?: { email?: string };
       };
       if (!res.ok) {
@@ -871,12 +876,23 @@ export function WorkspacePage() {
         );
       }
       const accessToken = data.access_token || data.session?.access_token || '';
+      const refreshToken = data.refresh_token || data.session?.refresh_token || '';
       const resolvedEmail = data.user?.email || email;
       setUserEmail(resolvedEmail);
       localStorage.setItem(STORAGE_KEYS.userEmail, resolvedEmail);
 
       if (accessToken) {
         queryClient.clear();
+        if (refreshToken) {
+          try {
+            await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            });
+          } catch {
+            // token-only session still works until it expires
+          }
+        }
         setToken(accessToken);
         localStorage.setItem(STORAGE_KEYS.token, accessToken);
         pushToast(
