@@ -1147,41 +1147,6 @@ export function WorkspacePage() {
             </div>
 
             <div className="flex-1 flex flex-wrap items-center justify-center gap-2">
-              <div className="no-print flex items-center bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] rounded-xl px-2.5 py-1.5 gap-1.5">
-                <label
-                  htmlFor="apiBaseInput"
-                  className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] hidden xl:inline"
-                >
-                  API
-                </label>
-                <input
-                  id="apiBaseInput"
-                  type="text"
-                  value={apiBase}
-                  onChange={(e) => setApiBase(e.target.value)}
-                  onBlur={() => {
-                    const clean = apiBase.trim().replace(/\/+$/, '') || resolveDefaultApiBase();
-                    setApiBase(clean);
-                    try {
-                      localStorage.setItem(STORAGE_KEYS.apiBase, clean);
-                    } catch {
-                      // Ignore
-                    }
-                  }}
-                  aria-label="Backend API Base URL"
-                  className="bg-transparent text-xs font-mono text-[#0F172A] dark:text-[#E2E8F0] w-36 sm:w-44 focus:outline-none"
-                />
-                <button
-                  id="pingApiBtn"
-                  type="button"
-                  onClick={() => void runDiagnosticsProbe(apiBase)}
-                  title="Test connection to backend API"
-                  className="text-xs font-medium px-2 py-0.5 rounded-lg bg-white dark:bg-[#161920] hover:bg-[#E2E8F0] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
-                >
-                  Check
-                </button>
-              </div>
-
               <button
                 id="statusPillBtn"
                 type="button"
@@ -2184,6 +2149,35 @@ export function WorkspacePage() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="apiBaseInput"
+              className="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]"
+            >
+              Backend API base URL
+            </label>
+            <input
+              id="apiBaseInput"
+              type="text"
+              value={apiBase}
+              onChange={(e) => setApiBase(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+              }}
+              onBlur={() => {
+                const clean = apiBase.trim().replace(/\/+$/, '') || resolveDefaultApiBase();
+                setApiBase(clean);
+                try {
+                  localStorage.setItem(STORAGE_KEYS.apiBase, clean);
+                } catch {
+                  // Ignore
+                }
+              }}
+              spellCheck={false}
+              className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#2C3240] bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs font-mono text-[#0F172A] dark:text-[#E2E8F0] focus:outline-none focus:border-[#1A73E8]"
+            />
+          </div>
+
           <div className="flex items-center gap-2">
             <button
               id="runDiagnosticsBtn"
