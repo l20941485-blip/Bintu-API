@@ -5,6 +5,7 @@ import { trimContext } from './context';
 import { citationColor } from './citationColor';
 import { describeSource } from '../../lib/citationMeta';
 import { ExportCitations } from './ExportCitations';
+import { NeighbourSection } from './NeighbourChunks';
 
 interface Props {
   evidence: CitationItem[];
@@ -113,6 +114,9 @@ export function CitationInspector({ evidence, selected, onSelect, answer }: Prop
             ? <HighlightedExcerpt key={`${selected.ref}-${selected.chunkId}`} excerpt={selected.excerpt} answer={answer} />
             : 'Click any citation badge ([S1]) in an answer to inspect its evidence.'}
         </div>
+          {selected && (
+            <NeighbourSection key={`${selected.ref}-${selected.chunkId}`} sourceId={selected.sourceId} chunkId={selected.chunkId} />
+          )}
       </div>
 
       <div className="space-y-2">
