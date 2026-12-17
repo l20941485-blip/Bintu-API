@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { citationColor } from './workspace/citationColor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../lib/queryClient';
@@ -15,6 +14,7 @@ import {
 } from '../api/sources';
 import { toThreadMessage, type ChatMessage, type CitationItem } from './workspace/answerAdapter';
 import { CitationInspector } from './workspace/CitationInspector';
+import { SettingsPanel } from './workspace/SettingsPanel';
 import { toSourceView, sourceMetaById } from './workspace/sourceView';
 
 type IngestTab = 'files' | 'urls' | 'raw';
@@ -397,6 +397,7 @@ export function WorkspacePage() {
   const [activeIngestTab, setActiveIngestTab] = useState<IngestTab>('files');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [activeDrawer, setActiveDrawer] = useState<DrawerKind>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [apiBase, setApiBase] = useState<string>(() => resolveInitialApiBase());
   const [token, setToken] = useState<string>(() => {
@@ -1195,13 +1196,14 @@ export function WorkspacePage() {
               </button>
 
               {token && (
-                <Link
+                <button
                   id="openSettingsLink"
-                  to="/settings"
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
                   className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
                 >
                   Settings
-                </Link>
+                </button>
               )}
 
               <button
@@ -1668,6 +1670,18 @@ export function WorkspacePage() {
                 </span>
               </button>
 
+              {token && (
+                <button
+                  id="railSettingsBtn"
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  title="Settings"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+                >
+                  <svg className="w-4 h-4 text-[#64748B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+                  <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Settings</span>
+                </button>
+              )}
               <button
                 id="railDiagBtn"
                 type="button"
@@ -2027,6 +2041,8 @@ export function WorkspacePage() {
           )}
         </div>
       </div>
+
+      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
 
       {/* Drawer Backdrop */}
       {activeDrawer && (

@@ -10,9 +10,6 @@ import { resolveAuthGate } from './lib/authGate';
 const SourceDetailPage = lazy(() =>
   import('./pages/SourceDetailPage').then((m) => ({ default: m.SourceDetailPage }))
 );
-const SettingsPage = lazy(() =>
-  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
-);
 
 function hasStoredBearerToken(): boolean {
   return Boolean(getStoredBearerToken());
@@ -113,6 +110,10 @@ export const router = createBrowserRouter([
     element: <Navigate to="/" replace />,
   },
   {
+    path: '/settings',
+    element: <Navigate to="/" replace />,
+  },
+  {
     path: '/',
     element: <WorkspacePage />,
   },
@@ -128,14 +129,6 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<RouteFallback />}>
             <SourceDetailPage />
-          </Suspense>
-        ),
-      },
-      {
-        path: '/settings',
-        element: (
-          <Suspense fallback={<RouteFallback />}>
-            <SettingsPage />
           </Suspense>
         ),
       },
