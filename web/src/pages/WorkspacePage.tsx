@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { citationColor } from './workspace/citationColor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../lib/queryClient';
@@ -1192,6 +1193,16 @@ export function WorkspacePage() {
                   {diagnostics.rttMs !== null ? `${diagnostics.rttMs}ms` : '—'}
                 </span>
               </button>
+
+              {token && (
+                <Link
+                  id="openSettingsLink"
+                  to="/settings"
+                  className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+                >
+                  Settings
+                </Link>
+              )}
 
               <button
                 id="openAuthBtn"
