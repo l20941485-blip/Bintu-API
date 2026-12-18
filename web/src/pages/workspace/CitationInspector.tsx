@@ -1,9 +1,11 @@
 import type { CitationItem } from './answerAdapter';
+import { splitHighlight } from './highlight';
 
 interface Props {
   evidence: CitationItem[];
   selected: CitationItem | null;
   onSelect: (citation: CitationItem) => void;
+  answer?: string;
 }
 
 const STATUS_LABEL: Record<CitationItem['verification'], string> = {
@@ -18,7 +20,20 @@ const ORIGIN_LABEL: Record<CitationItem['origin'], string> = {
   bounded_excerpt: 'Bounded excerpt',
 };
 
-export function CitationInspector({ evidence, selected, onSelect }: Props) {
+function HighlightedExcerpt({ excerpt, answer }: { excerpt: string; answer?: string }) {
+  if (!excerpt) return <>No quote returned for this citation.</>;
+  const parts = splitHighlight(excerpt, answer);
+  if (!parts) return <>{excerpt}</>;
+  return (
+    <>
+      {parts.before}
+      <mark className="rounded px-0.5 bg-[#1A73E8]/20 text-inherit">{parts.match}</mark>
+      {parts.after}
+    </>
+  );
+}
+
+export function CitationInspector({ evidence, selected, onSelect, answer }: Props) {
   return (
     <>
       <div
@@ -53,9 +68,9 @@ export function CitationInspector({ evidence, selected, onSelect }: Props) {
           </div>
         </div>
 
-        <div className="text-sm leading-relaxed text-[#1E293B] dark:text-[#E2E8F0] bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-xl p-3">
+        <div className="whitespace-pre-line break-words text-sm leading-relaxed text-[#1E293B] dark:text-[#E2E8F0] bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-xl p-3">
           {selected
-            ? selected.excerpt || 'No quote returned for this citation.'
+            ? <HighlightedExcerpt excerpt={selected.excerpt} answer={answer} />
             : 'Click any citation badge ([S1]) in an answer to inspect its evidence.'}
         </div>
       </div>

@@ -1741,7 +1741,7 @@ export function WorkspacePage() {
                                 </span>
                               </div>
 
-                              <div className="text-[15px] font-medium leading-relaxed text-[#1E293B] dark:text-[#E2E8F0]">
+                              <div className="whitespace-pre-line text-[15px] font-medium leading-relaxed text-[#1E293B] dark:text-[#E2E8F0]">
                                 {renderFormattedAnswer(msg.answer || '', citations, (srcId, chkId) =>
                                   selectProvenance(srcId, chkId)
                                 )}
@@ -1910,6 +1910,16 @@ export function WorkspacePage() {
                 evidence={evidence}
                 selected={selectedCitation}
                 onSelect={(c) => selectProvenance(c.sourceId, c.chunkId)}
+                answer={[...(activeThread?.messages ?? [])]
+                  .reverse()
+                  .find(
+                    (m) =>
+                      m.role === 'assistant' &&
+                      selectedCitation !== null &&
+                      m.citations?.some(
+                        (c) => c.chunkId === selectedCitation.chunkId && c.ref === selectedCitation.ref
+                      )
+                  )?.answer}
               />
 
                 <div className="space-y-2">
