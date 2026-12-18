@@ -1,3 +1,4 @@
+import { applyTheme } from '../lib/theme';
 import { citationColor } from './workspace/citationColor';
 import { ABSTAIN_FALLBACK, TONES, answerState, badgeLabel } from './workspace/messageState';
 import { emptyThreadCopy, pendingLabel } from './workspace/emptyState';
@@ -506,7 +507,7 @@ export function WorkspacePage() {
 
   const toggleTheme = () => {
     const nextDark = !document.documentElement.classList.contains('dark');
-    document.documentElement.classList.toggle('dark', nextDark);
+    applyTheme(nextDark ? 'dark' : 'light');
     try {
       localStorage.setItem(STORAGE_KEYS.theme, nextDark ? 'dark' : 'light');
     } catch {
