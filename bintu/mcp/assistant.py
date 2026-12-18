@@ -7,15 +7,14 @@ operations are scoped to the authenticated Supabase user.
 
 from __future__ import annotations
 
-
-import uuid
-import logging
-from postgrest.exceptions import APIError
 import json
+import logging
 import re
+import uuid
 from typing import Any, Literal
 
 from fastapi import HTTPException, Request
+from postgrest.exceptions import APIError
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bintu.access.models import AccessContext
