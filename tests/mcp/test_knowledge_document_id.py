@@ -1,5 +1,7 @@
 import unittest
+
 from fastapi.testclient import TestClient
+
 from bintu.settings import Settings
 from main import create_app
 
