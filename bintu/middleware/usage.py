@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 
 from fastapi import Request
@@ -11,6 +13,24 @@ from bintu.metering.models import UsageEvent
 from bintu.metering.service import record_usage_event
 
 logger = logging.getLogger("bintu.metering")
+
+PERSIST_ATTEMPTS = 2
+RETRY_DELAY_SECONDS = 0.2
+
+
+def _dead_letter(event: UsageEvent) -> str:
+    return json.dumps(
+        {
+            "idempotency_key": event.idempotency_key,
+            "identity": event.identity,
+            "organization_id": event.organization_id,
+            "source": event.source,
+            "feature": event.feature,
+            "quantity": event.quantity,
+            "occurred_at": event.occurred_at.isoformat(),
+        },
+        sort_keys=True,
+    )
 
 
 class UsageMeteringMiddleware(BaseHTTPMiddleware):
@@ -22,18 +42,28 @@ class UsageMeteringMiddleware(BaseHTTPMiddleware):
 
         supabase = getattr(request.app.state, "supabase_client", None)
         if supabase is None:
-            logger.warning(
-                "usage_event_not_persisted reason=database_unavailable feature=%s",
-                event.feature,
+            logger.error(
+                "usage_event_dead_letter reason=database_unavailable event=%s",
+                _dead_letter(event),
             )
             return response
 
-        try:
-            await record_usage_event(supabase, event)
-        except Exception as error:
-            logger.exception(
-                "usage_event_persistence_failed feature=%s error_type=%s",
-                event.feature,
-                type(error).__name__,
-            )
+        for attempt in range(1, PERSIST_ATTEMPTS + 1):
+            try:
+                await record_usage_event(supabase, event)
+                return response
+            except Exception as error:
+                logger.warning(
+                    "usage_event_persistence_failed attempt=%s feature=%s error_type=%s",
+                    attempt,
+                    event.feature,
+                    type(error).__name__,
+                )
+                if attempt < PERSIST_ATTEMPTS:
+                    await asyncio.sleep(RETRY_DELAY_SECONDS)
+
+        logger.error(
+            "usage_event_dead_letter reason=persistence_failed event=%s",
+            _dead_letter(event),
+        )
         return response
