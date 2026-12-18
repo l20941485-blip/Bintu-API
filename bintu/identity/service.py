@@ -23,6 +23,8 @@ class APIKeyRepository(Protocol):
 
     async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool: ...
 
+    async def list_api_keys(self, *, user_id: str) -> list[dict[str, object]]: ...
+
 
 
 @dataclass(frozen=True)
@@ -80,6 +82,9 @@ class IdentityService:
             **binding,
         )
         return IssuedAPIKey(api_key_id=api_key_id, secret=secret)
+
+    async def list_api_keys(self, *, user_id: str) -> list[dict[str, object]]:
+        return await self._repository.list_api_keys(user_id=user_id)
 
     async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool:
         return await self._repository.revoke_api_key(

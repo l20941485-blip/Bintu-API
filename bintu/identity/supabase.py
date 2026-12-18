@@ -52,6 +52,15 @@ class SupabaseAPIKeyRepository:
         )
         return bool(response.data)
 
+    async def list_api_keys(self, *, user_id: str) -> list[dict[str, object]]:
+        response = await _exec(
+            self._client.table("api_keys")
+            .select("id,name,scopes,created_at,last_used_at,revoked_at")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+        )
+        return [row for row in (response.data or []) if isinstance(row, dict)]
+
     async def find_api_key(self, *, key_hash: str) -> dict[str, object] | None:
         response = await _exec(
             self._client.table("api_keys")
