@@ -34,6 +34,7 @@ from bintu.extraction.output import TOKEN_METHOD, sanitize_url
 from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.metering.billing import classify_usage
 from bintu.metering.extraction import queue_extraction_usage
+from bintu.metering.request_log import set_request_target
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
 from bintu.scraper.fetcher import FetchedHTML, _compute_approx_tokens
 from bintu.security.auth import api_key_scheme
@@ -355,6 +356,7 @@ async def _scrape_chunks(
 ) -> tuple[FetchedHTML | None, CachedMarkdown, str, bool]:
     settings = request.app.state.settings
     request_id = getattr(getattr(request, "state", None), "request_id", None) or uuid.uuid4().hex
+    set_request_target(request, url)
 
     try:
         await asyncio.to_thread(

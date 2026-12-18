@@ -42,8 +42,9 @@ def set_request_target(request: Request, url: str) -> None:
         host = urlsplit(url).hostname
     except ValueError:
         return
-    if host:
-        request.state.bintu_target_host = host[:MAX_TARGET_HOST_LENGTH]
+    state = getattr(request, "state", None)
+    if host and state is not None:
+        state.bintu_target_host = host[:MAX_TARGET_HOST_LENGTH]
 
 
 def build_request_log(

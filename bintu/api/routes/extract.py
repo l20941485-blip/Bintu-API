@@ -40,6 +40,7 @@ from bintu.extraction.sections import select_sections
 from bintu.extraction.summarizer import summary_text_from_payload
 from bintu.extraction.token_budget import truncate_to_token_budget
 from bintu.metering.extraction import queue_extraction_usage
+from bintu.metering.request_log import set_request_target
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
 from bintu.scraper.fetcher import _compute_approx_tokens
 from bintu.security.auth import (
@@ -253,6 +254,7 @@ async def _scrape_text(
 ) -> ScrapeTextResponse:
     settings = request.app.state.settings
     request_id = getattr(getattr(request, "state", None), "request_id", None) or uuid.uuid4().hex
+    set_request_target(request, url)
 
     try:
         await asyncio.to_thread(

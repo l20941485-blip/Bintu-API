@@ -1,5 +1,6 @@
 from types import SimpleNamespace
 
+import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
@@ -117,3 +118,49 @@ def test_set_request_target_keeps_only_hostname():
     bad = SimpleNamespace(state=SimpleNamespace())
     set_request_target(bad, "http://[invalid")
     assert not hasattr(bad.state, "bintu_target_host")
+
+
+def _call_with_stub_request(func, url):
+    import asyncio
+    import contextlib
+    import inspect
+
+    def boom(identity):
+        raise RuntimeError("stop after target is recorded")
+
+    request = SimpleNamespace(
+        app=SimpleNamespace(
+            state=SimpleNamespace(
+                settings=SimpleNamespace(),
+                rate_limiter=SimpleNamespace(check=boom),
+            )
+        ),
+        state=SimpleNamespace(),
+    )
+    kwargs = {
+        name: None
+        for name, param in inspect.signature(func).parameters.items()
+        if param.default is inspect.Parameter.empty
+    }
+    kwargs.update(request=request, url=url)
+    with contextlib.suppress(Exception):
+        asyncio.run(func(**kwargs))
+    return request
+
+
+@pytest.mark.parametrize("module_name", ["extract", "chunk"])
+def test_scrape_helpers_record_only_the_target_host(module_name):
+    import importlib
+
+    module = importlib.import_module(f"bintu.api.routes.{module_name}")
+    func = module._scrape_text if module_name == "extract" else module._scrape_chunks
+    request = _call_with_stub_request(func, "https://Docs.Example.com/private/path?token=abc")
+    assert request.state.bintu_target_host == "docs.example.com"
+
+
+def test_set_request_target_tolerates_requests_without_state():
+    from types import SimpleNamespace
+
+    from bintu.metering.request_log import set_request_target
+
+    set_request_target(SimpleNamespace(), "https://example.com/path")
