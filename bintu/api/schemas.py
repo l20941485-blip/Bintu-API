@@ -308,6 +308,7 @@ class MobileRagDocument(BaseModel):
     created_at: str
     updated_at: str
     revision_count: int
+    chunk_count: int | None = None
 
 
 class MobileRagDocumentsResponse(BaseModel):

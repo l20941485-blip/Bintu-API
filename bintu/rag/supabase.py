@@ -224,6 +224,7 @@ class DocumentSummary:
     created_at: str
     updated_at: str
     revision_count: int
+    chunk_count: int | None = None
 
 
 class SupabaseDocumentRepository:
@@ -278,6 +279,9 @@ class SupabaseDocumentRepository:
                 created_at=row["created_at"],
                 updated_at=row["updated_at"],
                 revision_count=int(row["revision_count"]),
+                chunk_count=(
+                    int(row["chunk_count"]) if row.get("chunk_count") is not None else None
+                ),
             )
             for row in rows
         ]
