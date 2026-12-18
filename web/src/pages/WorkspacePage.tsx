@@ -1722,13 +1722,13 @@ export function WorkspacePage() {
           {/* 2. Center Conversational RAG Pane */}
           <main
             id="centerPane"
-            className="flex-1 min-w-0 flex flex-col bg-[#F8FAFD] dark:bg-[#0F1115] lg:overflow-hidden"
+            className="relative flex-1 min-w-0 flex flex-col bg-[#F8FAFD] dark:bg-[#0F1115] lg:overflow-hidden"
           >
                         {/* Scrollable Conversation Feed */}
             <div
               ref={threadFeedRef}
               id="threadFeed"
-              className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6 space-y-6"
+              className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-6 pb-56 space-y-6"
             >
               <div className="max-w-4xl mx-auto space-y-6">
                 {/* Dynamic Conversation Turns */}
@@ -1851,7 +1851,7 @@ export function WorkspacePage() {
             {/* Floating Composer Card */}
             <div
               id="composerBar"
-              className="no-print shrink-0 px-4 sm:px-6 pt-2 pb-5"
+              className="no-print pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 sm:px-6 pt-10 pb-5 [--fade:#F8FAFD] dark:[--fade:#0F1115] bg-[linear-gradient(to_top,var(--fade)_55%,transparent)]"
             >
               <form
                 id="composerForm"
@@ -1859,12 +1859,12 @@ export function WorkspacePage() {
                   e.preventDefault();
                   submitPrompt();
                 }}
-                className="max-w-2xl mx-auto"
+                className="pointer-events-auto max-w-2xl mx-auto"
               >
                 <p className="px-2 pb-1.5 text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
                   {activeSource ? `Asking: ${activeSource.name}` : 'No source selected. Pick one in the Sources panel.'}
                 </p>
-                <div className="flex items-center gap-2.5 bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2 shadow-md transition-colors">
+                <div className="flex items-center gap-2.5 bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2 shadow-float transition-colors">
                   <textarea
                     ref={promptInputRef}
                     id="promptInput"
