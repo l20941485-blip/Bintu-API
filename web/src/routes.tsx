@@ -3,18 +3,16 @@ import { Navigate, createBrowserRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import { AppShell } from './components/layout/AppShell';
 import { WorkspacePage } from './pages/WorkspacePage';
+import { HelpLayout } from './pages/help/HelpLayout';
+import { HelpCenterPage } from './pages/help/HelpCenterPage';
+import { GettingStartedPage } from './pages/help/GettingStartedPage';
+import { DataPage } from './pages/data/DataPage';
 import { getStoredBearerToken, persistAuthSession } from './api/client';
 import { supabase } from './lib/supabase';
 import { resolveAuthGate } from './lib/authGate';
 
 const SourceDetailPage = lazy(() =>
   import('./pages/SourceDetailPage').then((m) => ({ default: m.SourceDetailPage }))
-);
-const SettingsPage = lazy(() =>
-  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
-);
-const LoginPage = lazy(() =>
-  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
 
 function hasStoredBearerToken(): boolean {
@@ -96,7 +94,7 @@ function RequireAuth({
   }
 
   if (gate === 'redirect') {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
@@ -113,17 +111,29 @@ function ProtectedAppShell() {
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: (
-      <Suspense fallback={<RouteFallback />}>
-        <LoginPage />
-      </Suspense>
-    ),
+    element: <Navigate to="/" replace />,
+  },
+  {
+    path: '/settings',
+    element: <Navigate to="/" replace />,
   },
   {
     path: '/',
+    element: <WorkspacePage />,
+  },
+  {
+    path: '/help',
+    element: <HelpLayout />,
+    children: [
+      { index: true, element: <HelpCenterPage /> },
+      { path: 'getting-started', element: <GettingStartedPage /> },
+    ],
+  },
+  {
+    path: '/data',
     element: (
       <RequireAuth requireSignIn>
-        <WorkspacePage />
+        <DataPage />
       </RequireAuth>
     ),
   },
@@ -139,14 +149,6 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={<RouteFallback />}>
             <SourceDetailPage />
-          </Suspense>
-        ),
-      },
-      {
-        path: '/settings',
-        element: (
-          <Suspense fallback={<RouteFallback />}>
-            <SettingsPage />
           </Suspense>
         ),
       },

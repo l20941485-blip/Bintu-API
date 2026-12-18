@@ -19,6 +19,7 @@ export interface ChatMessage {
   insufficientEvidence?: boolean;
   abstentionReason?: string | null;
   isError?: boolean;
+  errorKind?: 'no_source';
   timestamp: string;
 }
 

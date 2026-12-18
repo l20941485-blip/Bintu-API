@@ -22,6 +22,7 @@ export function SourceDetailPage() {
   const refreshMutation = useRefreshSource();
   const deleteMutation = useDeleteSource();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   if (isLoading) {
     return (
@@ -40,9 +41,9 @@ export function SourceDetailPage() {
         />
         <Link
           to="/"
-          className="inline-block mt-4 text-sm text-primary-600 hover:underline"
+          className="inline-block mt-4 text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline"
         >
-          ← Back to research
+          ← Back to workspace
         </Link>
       </div>
     );
@@ -91,22 +92,22 @@ export function SourceDetailPage() {
     <div className="max-w-3xl mx-auto px-4 py-8">
       <Link
         to="/"
-        className="inline-block mb-6 text-sm text-primary-600 hover:underline"
+        className="inline-block mb-6 text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline"
       >
-        ← Back to research
+        ← Back to workspace
       </Link>
 
       <div className="space-y-6">
         <div>
           <div className="flex items-start justify-between gap-4 mb-2">
-            <h1 className="text-2xl font-bold text-slate-800">{source.title}</h1>
+            <h1 className="text-2xl font-bold text-slate-800 dark:text-[#E2E8F0]">{source.title}</h1>
             <SourceStatusBadge status={source.status} />
           </div>
           <a
             href={source.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-primary-600 hover:underline break-all"
+            className="text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline break-all"
           >
             {source.url}
           </a>
@@ -116,12 +117,12 @@ export function SourceDetailPage() {
           <ErrorAlert message={actionError} onRetry={() => setActionError(null)} />
         )}
 
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border border-slate-200 rounded-lg bg-slate-50">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border border-slate-200 rounded-lg bg-slate-50 dark:border-[#2C3240] dark:bg-[#161920]">
           {metadataItems.map((item) => (
             <div key={item.label} className="min-w-0">
-              <dt className="text-xs font-medium text-slate-500">{item.label}</dt>
+              <dt className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">{item.label}</dt>
               <dd
-                className={`text-sm text-slate-700 mt-0.5 break-all ${
+                className={`text-sm text-slate-700 dark:text-[#E2E8F0] mt-0.5 break-all ${
                   item.mono ? 'font-mono' : ''
                 }`}
               >
@@ -146,19 +147,31 @@ export function SourceDetailPage() {
           >
             {refreshMutation.isPending ? 'Refreshing…' : 'Refresh'}
           </Button>
-          <Button
-            variant="ghost"
-            className="text-red-600 hover:bg-red-50"
-            disabled={isBusy}
-            onClick={handleDelete}
-          >
-            {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
-          </Button>
+          {confirmingDelete ? (
+            <span className="flex items-center gap-2 text-sm text-slate-600 dark:text-[#94A3B8]">
+              Delete this source?
+              <Button variant="danger" size="sm" disabled={isBusy} onClick={handleDelete}>
+                {deleteMutation.isPending ? 'Deleting…' : 'Yes, delete'}
+              </Button>
+              <Button variant="ghost" size="sm" disabled={isBusy} onClick={() => setConfirmingDelete(false)}>
+                Cancel
+              </Button>
+            </span>
+          ) : (
+            <Button
+              variant="ghost"
+              className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+              disabled={isBusy}
+              onClick={() => setConfirmingDelete(true)}
+            >
+              Delete
+            </Button>
+          )}
         </div>
 
         {chunks && chunks.length > 0 && (
           <div>
-            <h2 className="text-sm font-semibold text-slate-700 mb-3">
+            <h2 className="text-sm font-semibold text-slate-700 dark:text-[#E2E8F0] mb-3">
               Chunk Preview ({chunks.length} chunks)
             </h2>
             <div className="space-y-3">
@@ -166,19 +179,19 @@ export function SourceDetailPage() {
                 return (
                   <div
                     key={chunk.index}
-                    className="p-4 border border-slate-200 rounded-lg bg-white"
+                    className="p-4 border border-slate-200 rounded-lg bg-white dark:border-[#2C3240] dark:bg-[#161920]"
                   >
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-sm font-semibold text-slate-700">
+                      <span className="text-sm font-semibold text-slate-700 dark:text-[#E2E8F0]">
                         Chunk {chunk.index}
                       </span>
                     </div>
                     {chunk.headingPath && (
-                      <p className="text-xs text-slate-500 mb-1.5 font-medium">
+                      <p className="text-xs text-slate-500 dark:text-[#94A3B8] mb-1.5 font-medium">
                         {chunk.headingPath}
                       </p>
                     )}
-                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
+                    <p className="text-sm text-slate-700 dark:text-[#CBD5E1] leading-relaxed whitespace-pre-wrap break-words">
                       {chunk.excerpt}
                     </p>
                   </div>

@@ -1,5 +1,6 @@
 import type { CitationItem } from './answerAdapter';
 import { splitHighlight } from './highlight';
+import { citationColor } from './citationColor';
 
 interface Props {
   evidence: CitationItem[];
@@ -96,7 +97,7 @@ export function CitationInspector({ evidence, selected, onSelect, answer }: Prop
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="font-mono text-sm font-semibold text-[#1A73E8]">
+                <span className={`font-mono text-sm font-semibold ${citationColor(c.ref).text}`}>
                   {c.ref} · {c.locator}
                 </span>
                 <span className="font-mono text-sm text-[#64748B] dark:text-[#94A3B8]">

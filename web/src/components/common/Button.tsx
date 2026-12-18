@@ -12,9 +12,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary: 'bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500',
-      secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus:ring-primary-500',
+      secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 dark:bg-[#1E232D] dark:text-[#E2E8F0] dark:border-[#2C3240] dark:hover:bg-[#272C36] focus:ring-primary-500',
       danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
-      ghost: 'text-slate-600 hover:bg-slate-100 focus:ring-primary-500',
+      ghost: 'text-slate-600 hover:bg-slate-100 dark:text-[#CBD5E1] dark:hover:bg-[#1E232D] focus:ring-primary-500',
     };
 
     const sizes = {
