@@ -1,3 +1,10 @@
+export interface SourceMetadata {
+  authors?: string[];
+  year?: number;
+  doi?: string;
+  container?: string;
+}
+
 export interface Citation {
   number: number;
   sourceTitle: string;
@@ -14,4 +21,5 @@ export interface Citation {
   charEnd?: number | null;
   citationOrigin?: string;
   verificationStatus?: string;
+  sourceMetadata?: SourceMetadata;
 }

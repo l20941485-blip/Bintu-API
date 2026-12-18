@@ -128,7 +128,7 @@ class RagAnswerCitation(BaseModel):
         default=None,
         description=(
             "Bibliographic metadata of the cited source when known: "
-            "authors, year, doi, container."
+            "authors, year, doi, container, title."
         ),
     )
     heading_path: list[str] = Field(default_factory=list)

@@ -51,7 +51,10 @@
           });
         } else {
           // 非 iframe 环境，使用默认 light 主题
-          applyThemeToDOM("light");
+          let saved = null;
+          try { saved = localStorage.getItem("bintu_rag_theme"); } catch (e) {}
+          const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          applyThemeToDOM(saved === "dark" || (saved !== "light" && prefersDark) ? "dark" : "light");
         }
       })();
     </script>

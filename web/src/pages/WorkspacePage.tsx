@@ -1,3 +1,8 @@
+import { applyTheme } from '../lib/theme';
+import { citationColor } from './workspace/citationColor';
+import { ABSTAIN_FALLBACK, TONES, answerState, badgeLabel } from './workspace/messageState';
+import { emptyThreadCopy, pendingLabel } from './workspace/emptyState';
+import { formatAnswerText, formatConversationText } from './workspace/exportText';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { queryClient } from '../lib/queryClient';
 import { supabase } from '../lib/supabase';
@@ -13,6 +18,8 @@ import {
 } from '../api/sources';
 import { toThreadMessage, type ChatMessage, type CitationItem } from './workspace/answerAdapter';
 import { CitationInspector } from './workspace/CitationInspector';
+import { SettingsPanel } from './workspace/SettingsPanel';
+import { UserMenu } from './workspace/UserMenu';
 import { toSourceView, sourceMetaById } from './workspace/sourceView';
 
 type IngestTab = 'files' | 'urls' | 'raw';
@@ -365,7 +372,7 @@ function renderFormattedAnswer(
             data-source-id={cite.sourceId}
             data-chunk-id={cite.chunkId}
             onClick={() => onSelectCitation(cite.sourceId, cite.chunkId)}
-            className="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-xs font-semibold bg-[#1A73E8]/12 text-[#1A73E8] dark:bg-[#1A73E8]/25 dark:text-[#8AB8FF] hover:bg-[#1A73E8] hover:text-white transition-colors cursor-pointer"
+            className={`cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-xs font-semibold ${citationColor(cite.ref).bg} ${citationColor(cite.ref).text} hover:ring-1 hover:ring-current transition-shadow cursor-pointer`}
           >
             [{cite.ref}]
           </button>
@@ -395,6 +402,7 @@ export function WorkspacePage() {
   const [activeIngestTab, setActiveIngestTab] = useState<IngestTab>('files');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [activeDrawer, setActiveDrawer] = useState<DrawerKind>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [apiBase, setApiBase] = useState<string>(() => resolveInitialApiBase());
   const [token, setToken] = useState<string>(() => {
@@ -417,6 +425,10 @@ export function WorkspacePage() {
   const [manualBearer, setManualBearer] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
+  useEffect(() => {
+    setActiveDrawer((current) => (token ? (current === 'auth' ? null : current) : 'auth'));
+  }, [token]);
+
   const queryClient = useQueryClient();
   const sourcesQuery = useSources();
   const sources = useMemo(() => (sourcesQuery.data ?? []).map(toSourceView), [sourcesQuery.data]);
@@ -438,6 +450,7 @@ export function WorkspacePage() {
   const [rawText, setRawText] = useState('');
   const [prompt, setPrompt] = useState('');
   const [sendingPrompt, setSendingPrompt] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);
   const [dropActive, setDropActive] = useState(false);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -494,7 +507,7 @@ export function WorkspacePage() {
 
   const toggleTheme = () => {
     const nextDark = !document.documentElement.classList.contains('dark');
-    document.documentElement.classList.toggle('dark', nextDark);
+    applyTheme(nextDark ? 'dark' : 'light');
     try {
       localStorage.setItem(STORAGE_KEYS.theme, nextDark ? 'dark' : 'light');
     } catch {
@@ -632,6 +645,11 @@ export function WorkspacePage() {
       sources.find((s) => s.id === selectedSourceId) ??
       (sources.length === 1 ? sources[0] : null),
     [sources, selectedSourceId]
+  );
+
+  const emptyCopy = useMemo(
+    () => emptyThreadCopy(activeSource, sources.length),
+    [activeSource, sources.length]
   );
 
   const totalChunks = useMemo(
@@ -783,7 +801,7 @@ export function WorkspacePage() {
       let assistant: ChatMessage;
       if (!sourceId) {
         assistant = toThreadMessage(
-          { ...base, content: 'Select a source before asking a question.', isError: true },
+          { ...base, content: 'Choose a source to ask about, then send your question again.', isError: true, errorKind: 'no_source' },
           meta
         );
       } else {
@@ -795,7 +813,7 @@ export function WorkspacePage() {
               content:
                 result.answer ||
                 result.abstentionReason ||
-                'Insufficient evidence in this source to answer reliably.',
+                ABSTAIN_FALLBACK,
               citations: result.citations,
               confidence: result.confidence,
               verificationSummary: result.verificationSummary,
@@ -833,6 +851,22 @@ export function WorkspacePage() {
     [activeThread, activeSource, selectProvenance, sendingPrompt, sources]
   );
 
+  useEffect(() => {
+    if (sendingPrompt && threadFeedRef.current) {
+      threadFeedRef.current.scrollTop = threadFeedRef.current.scrollHeight;
+    }
+  }, [sendingPrompt]);
+
+  const submitPrompt = () => {
+    if (sendingPrompt || !activeThread || !prompt.trim()) return;
+    const currentPrompt = prompt;
+    setPrompt('');
+    if (promptInputRef.current) promptInputRef.current.style.height = 'auto';
+    void handleAskPrompt(currentPrompt)
+      .catch((err) => pushToast(err instanceof Error ? err.message : 'The request failed.', 'error'))
+      .finally(() => setSendingPrompt(false));
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const email = authEmail.trim();
@@ -861,7 +895,8 @@ export function WorkspacePage() {
         detail?: string;
         message?: string;
         access_token?: string;
-        session?: { access_token?: string };
+        refresh_token?: string;
+        session?: { access_token?: string; refresh_token?: string };
         user?: { email?: string };
       };
       if (!res.ok) {
@@ -870,12 +905,23 @@ export function WorkspacePage() {
         );
       }
       const accessToken = data.access_token || data.session?.access_token || '';
+      const refreshToken = data.refresh_token || data.session?.refresh_token || '';
       const resolvedEmail = data.user?.email || email;
       setUserEmail(resolvedEmail);
       localStorage.setItem(STORAGE_KEYS.userEmail, resolvedEmail);
 
       if (accessToken) {
         queryClient.clear();
+        if (refreshToken) {
+          try {
+            await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            });
+          } catch {
+            // token-only session still works until it expires
+          }
+        }
         setToken(accessToken);
         localStorage.setItem(STORAGE_KEYS.token, accessToken);
         pushToast(
@@ -961,6 +1007,27 @@ export function WorkspacePage() {
       const eObj = err as Error;
       const msg = eObj?.name === 'AbortError' ? 'Session verify timed out' : eObj?.message || 'network';
       pushToast(`Session verify failed: ${msg}`, 'error');
+    }
+  };
+
+  const copyText = async (text: string, label: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        if (!ok) throw new Error('copy failed');
+      }
+      pushToast(`${label} copied.`, 'success');
+    } catch {
+      pushToast('Copy failed. The browser blocked clipboard access.', 'error');
     }
   };
 
@@ -1127,41 +1194,6 @@ export function WorkspacePage() {
             </div>
 
             <div className="flex-1 flex flex-wrap items-center justify-center gap-2">
-              <div className="no-print flex items-center bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] rounded-xl px-2.5 py-1.5 gap-1.5">
-                <label
-                  htmlFor="apiBaseInput"
-                  className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] hidden xl:inline"
-                >
-                  API
-                </label>
-                <input
-                  id="apiBaseInput"
-                  type="text"
-                  value={apiBase}
-                  onChange={(e) => setApiBase(e.target.value)}
-                  onBlur={() => {
-                    const clean = apiBase.trim().replace(/\/+$/, '') || resolveDefaultApiBase();
-                    setApiBase(clean);
-                    try {
-                      localStorage.setItem(STORAGE_KEYS.apiBase, clean);
-                    } catch {
-                      // Ignore
-                    }
-                  }}
-                  aria-label="Backend API Base URL"
-                  className="bg-transparent text-xs font-mono text-[#0F172A] dark:text-[#E2E8F0] w-36 sm:w-44 focus:outline-none"
-                />
-                <button
-                  id="pingApiBtn"
-                  type="button"
-                  onClick={() => void runDiagnosticsProbe(apiBase)}
-                  title="Test connection to backend API"
-                  className="text-xs font-medium px-2 py-0.5 rounded-lg bg-white dark:bg-[#161920] hover:bg-[#E2E8F0] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
-                >
-                  Check
-                </button>
-              </div>
-
               <button
                 id="statusPillBtn"
                 type="button"
@@ -1170,36 +1202,22 @@ export function WorkspacePage() {
                 className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] hover:border-[#1A73E8]/50 transition-colors"
               >
                 <span id="statusDot" className={`w-2 h-2 rounded-full ${statusDotClass}`} />
-                <span id="statusLabel">{statusText}</span>
-                <span id="statusLatency" className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <span id="statusLabel" className="hidden md:inline">{statusText}</span>
+                <span id="statusLatency" className="hidden md:inline font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
                   {diagnostics.rttMs !== null ? `${diagnostics.rttMs}ms` : '—'}
                 </span>
               </button>
 
-              <button
-                id="openAuthBtn"
-                type="button"
-                onClick={() => setActiveDrawer('auth')}
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
-              >
-                <svg className="w-3.5 h-3.5 text-[#1A73E8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-                <span id="authHeaderLabel">{token ? userEmail || 'Signed In' : 'Sign In'}</span>
-              </button>
-
-              <button
-                id="openDiagBtn"
-                type="button"
-                onClick={() => setActiveDrawer('diag')}
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
-              >
-                <svg className="w-3.5 h-3.5 text-[#9B72CB]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                </svg>
-                <span className="hidden sm:inline">Diagnostics</span>
-              </button>
+              {!token && (
+                <button
+                  id="openAuthBtn"
+                  type="button"
+                  onClick={() => setActiveDrawer('auth')}
+                  className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white shadow-sm transition-colors"
+                >
+                  Sign in
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1284,9 +1302,56 @@ export function WorkspacePage() {
               </button>
             </div>
 
+                        <div className="p-2.5 border-b border-[#E2E8F0] dark:border-[#272C36]">
+              <button
+                id="ingestHubToggleBtn"
+                type="button"
+                aria-expanded={hubOpen && !leftCollapsed}
+                aria-controls="ingestionHubPanel"
+                onClick={() => {
+                  if (leftCollapsed) {
+                    setLeftCollapsed(false);
+                    setHubOpen(true);
+                  } else {
+                    setHubOpen((open) => !open);
+                  }
+                }}
+                title="Upload files, URLs or raw text"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1E293B] dark:text-[#E2E8F0] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+              >
+                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span className={`flex-1 text-left truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Upload &amp; Ingest Hub</span>
+                {activeJobsCount > 0 && (
+                  <span
+                    className={`font-mono text-xs px-1.5 py-0.5 rounded-full bg-[#1A73E8]/12 text-[#1A73E8] ${
+                      leftCollapsed ? 'lg:hidden' : ''
+                    }`}
+                  >
+                    {activeJobsCount}
+                  </span>
+                )}
+                <svg
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform ${hubOpen ? 'rotate-180' : ''} ${
+                    leftCollapsed ? 'lg:hidden' : ''
+                  }`}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+
             {/* Full Multi-Format File + URL + Batch URL + Raw Text Ingestion Hub */}
               <section
               id="ingestionHubPanel"
+              hidden={!hubOpen}
               aria-label="Multi-Format File, URL, and Raw Text Ingestion"
               className={`no-print border-b border-[#E2E8F0] dark:border-[#272C36] bg-white/80 dark:bg-[#12151C] px-3 py-3 max-h-[52vh] overflow-y-auto shrink-0 ${
                 leftCollapsed ? 'lg:hidden' : ''
@@ -1387,7 +1452,7 @@ export function WorkspacePage() {
                       }}
                       className="hidden"
                     />
-                    <div className="flex items-center justify-center py-1">
+                    <div className="flex flex-col items-center justify-center gap-1.5 py-1.5 text-center">
                       <div className="w-8 h-8 rounded-xl bg-[#1A73E8]/10 text-[#1A73E8] flex items-center justify-center">
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1395,6 +1460,12 @@ export function WorkspacePage() {
                           <line x1="12" y1="3" x2="12" y2="15" />
                         </svg>
                       </div>
+                      <p className="text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                        Drop files here or click to browse
+                      </p>
+                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                        PDF, Word, CSV, Excel, text and Markdown
+                      </p>
                     </div>
                 </div>
                 </div>
@@ -1558,30 +1629,6 @@ export function WorkspacePage() {
               </div>
             </section>
 
-            <div className="p-2.5 space-y-1 border-b border-[#E2E8F0] dark:border-[#272C36]">
-              <button
-                id="railIngestFilesBtn"
-                type="button"
-                onClick={() => {
-                  setLeftCollapsed(false);
-                  setMobileNavOpen(false);
-                  setActiveIngestTab('files');
-                  filePickerRef.current?.click();
-                }}
-                title="Upload PDF, Word, or Spreadsheet files"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1E293B] dark:text-[#E2E8F0] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
-              >
-                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Upload &amp; Ingest Hub</span>
-              </button>
-
-
-            </div>
-
             <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-1.5">
               <div
                 className={`px-2 py-1 text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] ${
@@ -1624,36 +1671,6 @@ export function WorkspacePage() {
             </div>
 
             <div className="p-2.5 border-t border-[#E2E8F0] dark:border-[#272C36] space-y-1">
-              <button
-                id="railAuthBtn"
-                type="button"
-                onClick={() => setActiveDrawer('auth')}
-                title="Authentication & Bearer Session"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
-              >
-                <svg className="w-4 h-4 text-[#1A73E8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span id="railAuthLabel" className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>
-                  {token ? userEmail || 'Authenticated' : 'Auth & Session'}
-                </span>
-              </button>
-
-              <button
-                id="railDiagBtn"
-                type="button"
-                onClick={() => setActiveDrawer('diag')}
-                title="CORS & Latency Diagnostics"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
-              >
-                <svg className="w-4 h-4 text-[#9B72CB] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <line x1="8" y1="21" x2="16" y2="21" />
-                  <line x1="12" y1="17" x2="12" y2="21" />
-                </svg>
-                <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>CORS &amp; Latency</span>
-              </button>
 
               <button
                 id="railPrintBtn"
@@ -1669,28 +1686,58 @@ export function WorkspacePage() {
                 </svg>
                 <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Print Conversation</span>
               </button>
+
+              <button
+                id="railCopyBtn"
+                type="button"
+                disabled={!activeThread || activeThread.messages.length === 0}
+                onClick={() =>
+                  activeThread && void copyText(formatConversationText(activeThread.title, activeThread.messages), 'Conversation')
+                }
+                title="Copy conversation with citations as Markdown"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] disabled:opacity-50 transition-colors"
+              >
+                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Copy Conversation</span>
+              </button>
+
+              <div className="pt-1 mt-1 border-t border-[#E2E8F0] dark:border-[#272C36]">
+              <UserMenu
+                signedIn={Boolean(token)}
+                email={userEmail}
+                collapsed={leftCollapsed}
+                onSignIn={() => setActiveDrawer('auth')}
+                onSettings={() => setSettingsOpen(true)}
+                onDiagnostics={() => setActiveDrawer('diag')}
+                onToggleTheme={toggleTheme}
+                onSignOut={() => void handleSignOut()}
+              />
+              </div>
             </div>
           </aside>
 
           {/* 2. Center Conversational RAG Pane */}
           <main
             id="centerPane"
-            className="flex-1 min-w-0 flex flex-col bg-[#F8FAFD] dark:bg-[#0F1115] lg:overflow-hidden"
+            className="relative flex-1 min-w-0 flex flex-col bg-[#F8FAFD] dark:bg-[#0F1115] lg:overflow-hidden"
           >
                         {/* Scrollable Conversation Feed */}
             <div
               ref={threadFeedRef}
               id="threadFeed"
-              className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6 space-y-6"
+              className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-6 pb-56 space-y-6"
             >
               <div className="max-w-4xl mx-auto space-y-6">
                 {/* Dynamic Conversation Turns */}
                 <div id="messagesContainer" className="space-y-5">
                   {!activeThread || activeThread.messages.length === 0 ? (
                     <div className="text-center py-10 px-4 rounded-3xl border border-dashed border-[#CBD5E1] dark:border-[#2C3240] bg-white/60 dark:bg-[#161920]/60">
-                      <p className="text-xs font-medium">Start a grounded conversation</p>
+                      <p className="text-xs font-medium">{emptyCopy.title}</p>
                       <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
-                        Ingest files, URLs, or raw text above and ask a question below.
+                        {emptyCopy.body}
                       </p>
                     </div>
                   ) : (
@@ -1705,24 +1752,17 @@ export function WorkspacePage() {
                         );
                       }
 
-                      const abstained = Boolean(msg.abstained || msg.isError);
+                      const state = answerState(msg);
+                      const tone = TONES[state];
                       const citations = msg.citations || [];
                       return (
                         <article
                           key={msg.id}
-                          className={`card-enter print-avoid-break bg-white dark:bg-[#161920] border ${
-                            abstained
-                              ? 'border-amber-300 dark:border-amber-700'
-                              : 'border-[#E2E8F0] dark:border-[#272C36]'
-                          } rounded-3xl p-4 sm:p-5 shadow-card space-y-3`}
+                          className={`card-enter print-avoid-break bg-white dark:bg-[#161920] border ${tone.border} rounded-3xl p-4 sm:p-5 shadow-card space-y-3`}
                         >
                           <div className="flex items-start gap-3">
                             <div
-                              className={`w-8 h-8 rounded-2xl ${
-                                abstained
-                                  ? 'bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800'
-                                  : 'bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240]'
-                              } flex items-center justify-center shrink-0 mt-0.5`}
+                              className={`w-8 h-8 rounded-2xl ${tone.avatar} flex items-center justify-center shrink-0 mt-0.5`}
                             >
                               <BrandMark className="w-4 h-4" />
                             </div>
@@ -1731,13 +1771,9 @@ export function WorkspacePage() {
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-sm font-semibold">Bintu RAG</span>
                                 <span
-                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                                    abstained
-                                      ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300'
-                                      : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                  }`}
+                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${tone.badge}`}
                                 >
-                                  {msg.confidence || (abstained ? 'Abstained' : 'Grounded')}
+                                  {badgeLabel(state, msg.confidence)}
                                 </span>
                               </div>
 
@@ -1747,7 +1783,17 @@ export function WorkspacePage() {
                                 )}
                               </div>
 
-                              {citations.length > 0 && (
+                              {state === 'abstained' && (
+                      <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-950 dark:text-amber-200 space-y-1">
+                        <div className="font-semibold">No answer given</div>
+                        <div>Bintu found too little verified evidence in the selected source, so it did not answer. No citations are shown.</div>
+                        {msg.abstentionReason && msg.abstentionReason !== msg.answer && (
+                          <div>Reason: {msg.abstentionReason}</div>
+                        )}
+                      </div>
+                    )}
+
+                    {citations.length > 0 && (
                                 <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E2E8F0] dark:border-[#272C36]">
                                   {citations.map((c) => (
                                     <button
@@ -1758,7 +1804,7 @@ export function WorkspacePage() {
                                       onClick={() => selectProvenance(c.sourceId, c.chunkId)}
                                       className="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
                                     >
-                                      <span className="font-mono font-semibold text-[#1A73E8]">
+                                      <span className={`font-mono font-semibold ${citationColor(c.ref).text}`}>
                                         [{c.ref}]
                                       </span>
                                       <span className="font-medium truncate max-w-[180px]">
@@ -1771,6 +1817,17 @@ export function WorkspacePage() {
                                   ))}
                                 </div>
                               )}
+                                                        {state !== 'error' && (
+                              <div className="no-print pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => void copyText(formatAnswerText(msg), 'Answer')}
+                                  className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] hover:text-[#1A73E8] transition-colors"
+                                >
+                                  Copy answer
+                                </button>
+                              </div>
+                            )}
                             </div>
                           </div>
                         </article>
@@ -1778,27 +1835,36 @@ export function WorkspacePage() {
                     })
                   )}
                 </div>
+                {sendingPrompt && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="card-enter flex items-center gap-3 rounded-3xl border border-[#E2E8F0] dark:border-[#272C36] bg-white dark:bg-[#161920] px-4 py-3 text-sm text-[#64748B] dark:text-[#94A3B8]"
+                  >
+                    <span className="inline-block w-2 h-2 rounded-full bg-[#1A73E8] animate-pulse" />
+                    <span>{pendingLabel(activeSource?.name ?? null)}</span>
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Floating Composer Card */}
             <div
               id="composerBar"
-              className="no-print shrink-0 px-4 sm:px-6 pt-2 pb-5"
+              className="no-print pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 sm:px-6 pt-10 pb-5 [--fade:#F8FAFD] dark:[--fade:#0F1115] bg-[linear-gradient(to_top,var(--fade)_55%,transparent)]"
             >
               <form
                 id="composerForm"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const currentPrompt = prompt;
-                  if (!currentPrompt.trim()) return;
-                  setPrompt('');
-                  if (promptInputRef.current) promptInputRef.current.style.height = 'auto';
-                  void handleAskPrompt(currentPrompt);
+                  submitPrompt();
                 }}
-                className="max-w-2xl mx-auto"
+                className="pointer-events-auto max-w-2xl mx-auto"
               >
-                <div className="flex items-center gap-2.5 bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2 shadow-md transition-colors">
+                <p className="px-2 pb-1.5 text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
+                  {activeSource ? `Asking: ${activeSource.name}` : 'No source selected. Pick one in the Sources panel.'}
+                </p>
+                <div className="flex items-center gap-2.5 bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2 shadow-float transition-colors">
                   <textarea
                     ref={promptInputRef}
                     id="promptInput"
@@ -1812,11 +1878,7 @@ export function WorkspacePage() {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();
-                        const currentPrompt = prompt;
-                        if (!currentPrompt.trim()) return;
-                        setPrompt('');
-                        if (promptInputRef.current) promptInputRef.current.style.height = 'auto';
-                        void handleAskPrompt(currentPrompt);
+                        submitPrompt();
                       }
                     }}
                     placeholder="Ask Bintu"
@@ -1996,6 +2058,8 @@ export function WorkspacePage() {
           )}
         </div>
       </div>
+
+      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} onToggleTheme={toggleTheme} />}
 
       {/* Drawer Backdrop */}
       {activeDrawer && (
@@ -2193,6 +2257,35 @@ export function WorkspacePage() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="apiBaseInput"
+              className="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]"
+            >
+              Backend API base URL
+            </label>
+            <input
+              id="apiBaseInput"
+              type="text"
+              value={apiBase}
+              onChange={(e) => setApiBase(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+              }}
+              onBlur={() => {
+                const clean = apiBase.trim().replace(/\/+$/, '') || resolveDefaultApiBase();
+                setApiBase(clean);
+                try {
+                  localStorage.setItem(STORAGE_KEYS.apiBase, clean);
+                } catch {
+                  // Ignore
+                }
+              }}
+              spellCheck={false}
+              className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#2C3240] bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs font-mono text-[#0F172A] dark:text-[#E2E8F0] focus:outline-none focus:border-[#1A73E8]"
+            />
+          </div>
+
           <div className="flex items-center gap-2">
             <button
               id="runDiagnosticsBtn"
