@@ -23,6 +23,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Security
 from bintu.api import scrape_adapter as routes_common
 from bintu.api.dependencies import (
     authenticate_principal,
+    authenticate_scrape_caller,
     authorize_access,
     require_access_context,
 )
@@ -85,7 +86,9 @@ async def scrape_text(
     quality_minimum_score: float = Query(default=0.0, ge=0.0, le=1.0),
 ) -> ScrapeTextResponse:
     settings = request.app.state.settings
-    routes_common.verify_api_access(request, settings)
+    principal = await authenticate_scrape_caller(
+        request, settings, routes_common.verify_api_access
+    )
 
     if max_tokens < 100 or max_tokens > 50000:
         raise HTTPException(
@@ -133,7 +136,7 @@ async def scrape_text(
             },
         )
 
-    return await _scrape_text(
+    response = await _scrape_text(
         request,
         url,
         include_nav,
@@ -155,6 +158,15 @@ async def scrape_text(
         quality_policy_mode=quality_policy_mode,
         quality_minimum_score=quality_minimum_score,
     )
+    if principal is not None:
+        queue_extraction_usage(
+            request,
+            getattr(response, "usage", None),
+            identity=principal.user_id,
+            organization_id=principal.organization_id,
+            source="rest",
+        )
+    return response
 
 
 @router.post(

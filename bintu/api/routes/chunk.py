@@ -19,6 +19,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Security
 
 from bintu.api import scrape_adapter as routes_common
+from bintu.api.dependencies import authenticate_scrape_caller
 from bintu.api.schemas import (
     ErrorResponse,
     MobileScrapeTextRequest,
@@ -31,6 +32,8 @@ from bintu.extraction.chunk_location import annotate_chunk_locations
 from bintu.extraction.context import split_into_chunks
 from bintu.extraction.output import TOKEN_METHOD, sanitize_url
 from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.metering.billing import classify_usage
+from bintu.metering.extraction import queue_extraction_usage
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
 from bintu.scraper.fetcher import FetchedHTML, _compute_approx_tokens
 from bintu.security.auth import api_key_scheme
@@ -102,7 +105,9 @@ async def scrape_chunks(
     settings = request.app.state.settings
     request_id = getattr(getattr(request, "state", None), "request_id", None) or uuid.uuid4().hex
     trace_id = get_or_create_trace_id(request_id)
-    routes_common.verify_api_access(request, settings)
+    principal = await authenticate_scrape_caller(
+        request, settings, routes_common.verify_api_access
+    )
 
     resolved_max_tokens = (
         _resolve_int_override(max_tokens)
@@ -290,7 +295,7 @@ async def scrape_chunks(
         tokens_returned=approx_tokens,
     )
 
-    return ScrapeChunksResponse(
+    response = ScrapeChunksResponse(
         url=payload.url,
         mode="chunk",
         max_tokens=resolved_max_tokens,
@@ -313,6 +318,20 @@ async def scrape_chunks(
         split=len(chunks) > 1,
         chunks=chunks,
     )
+    if principal is not None:
+        billing = classify_usage(
+            tokens=approx_tokens,
+            mode="chunk",
+            cache_hit=cache_layer != "none",
+        )
+        queue_extraction_usage(
+            request,
+            {"billable_units": billing.billable_units, "unit": billing.unit},
+            identity=principal.user_id,
+            organization_id=principal.organization_id,
+            source="rest",
+        )
+    return response
 
 
 async def _scrape_chunks(

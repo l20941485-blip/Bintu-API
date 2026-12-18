@@ -9,10 +9,11 @@ from bintu.mcp import streamable
 from bintu.security.api_keys import VerifiedAPIKey
 
 KEY = "bintu_" + "a" * 43
+CLIENT = object()
 CALL = {"name": streamable.TOOL_NAME, "arguments": {"url": "https://example.com/"}}
 
 
-def make_request(headers=None, client=object()):
+def make_request(headers=None, client=CLIENT):
     app = SimpleNamespace(
         state=SimpleNamespace(
             supabase_client=client,
