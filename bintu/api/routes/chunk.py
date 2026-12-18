@@ -326,7 +326,11 @@ async def scrape_chunks(
         )
         queue_extraction_usage(
             request,
-            {"billable_units": billing.billable_units, "unit": billing.unit},
+            {
+                "billable_units": billing.billable_units,
+                "unit": billing.unit,
+                "cache_credit_applied": billing.cache_credit_applied,
+            },
             identity=principal.user_id,
             organization_id=principal.organization_id,
             source="rest",

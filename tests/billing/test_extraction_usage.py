@@ -41,3 +41,29 @@ def test_invalid_usage_queues_nothing():
             request, usage, identity="u1", organization_id=None, source="rest"
         ) is False
         assert not hasattr(request.state, "bintu_usage_event")
+
+
+def test_cache_credit_records_separate_cached_feature():
+    request = _request()
+    assert queue_extraction_usage(
+        request,
+        {"billable_units": 80, "unit": "context_tokens", "cache_credit_applied": True},
+        identity="u1",
+        organization_id=None,
+        source="rest",
+    )
+    event = request.state.bintu_usage_event
+    assert (event.feature, event.quantity) == ("context_tokens_cached", 80)
+
+
+def test_cache_flag_must_be_a_true_boolean():
+    for flag in (False, None, "true", 1):
+        request = _request()
+        queue_extraction_usage(
+            request,
+            {"billable_units": 80, "unit": "chunk_tokens", "cache_credit_applied": flag},
+            identity="u1",
+            organization_id=None,
+            source="rest",
+        )
+        assert request.state.bintu_usage_event.feature == "chunk_tokens"

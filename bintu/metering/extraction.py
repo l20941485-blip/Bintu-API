@@ -30,13 +30,14 @@ def queue_extraction_usage(
         return False
     if isinstance(units, bool) or not isinstance(units, int) or units < 0:
         return False
+    cached = _field(usage, "cache_credit_applied") is True
     queue_usage_event(
         request,
         UsageEvent.now(
             identity=identity,
             organization_id=organization_id,
             source=source,
-            feature=unit,
+            feature=f"{unit}_cached" if cached else unit,
             quantity=units,
         ),
     )
