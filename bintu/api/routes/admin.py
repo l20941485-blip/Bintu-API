@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -27,6 +27,8 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     "usage_view": frozenset({"owner", "admin", "member", "viewer"}),
     "keys_list": frozenset({"owner", "admin", "member"}),
     "keys_manage": frozenset({"owner", "admin"}),
+    "members_view": frozenset({"owner", "admin"}),
+    "members_manage": frozenset({"owner"}),
 }
 
 Scope = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_.:*-]{1,64}$")]
@@ -210,3 +212,154 @@ async def usage_summary(
         name, params = "admin_usage_summary", {"p_identity": principal.user_id, **window}
     result = await _exec(_client(request).rpc(name, params))
     return {"from": window["p_from"], "to": window["p_to"], "rows": result.data or []}
+
+
+class ChangeRoleRequest(BaseModel):
+    role: Literal["owner", "admin", "member", "viewer"]
+
+
+def _last_owner_error() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "code": "last_owner",
+            "message": "An organization must keep at least one owner.",
+        },
+    )
+
+
+def _raise_if_last_owner(exc: Exception) -> None:
+    if "at least one owner" in str(exc):
+        raise _last_owner_error() from exc
+
+
+async def _member_row(
+    request: Request, organization_id: UUID, user_id: str
+) -> dict[str, Any] | None:
+    response = await _exec(
+        _client(request)
+        .table("organization_members")
+        .select("user_id,role")
+        .eq("organization_id", str(organization_id))
+        .eq("user_id", user_id)
+    )
+    rows = response.data or []
+    return rows[0] if rows else None
+
+
+async def _owner_count(request: Request, organization_id: UUID) -> int:
+    response = await _exec(
+        _client(request)
+        .table("organization_members")
+        .select("user_id")
+        .eq("organization_id", str(organization_id))
+        .eq("role", "owner")
+    )
+    return len(response.data or [])
+
+
+@router.get("/organizations/{organization_id}/members")
+async def list_members(
+    organization_id: UUID,
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+) -> dict[str, Any]:
+    await _require_role(request, principal.user_id, organization_id, "members_view")
+    response = await _exec(
+        _client(request)
+        .table("organization_members")
+        .select("user_id,role,created_at")
+        .eq("organization_id", str(organization_id))
+        .order("created_at")
+    )
+    return {"members": response.data or []}
+
+
+@router.patch("/organizations/{organization_id}/members/{user_id}")
+async def change_member_role(
+    organization_id: UUID,
+    user_id: UUID,
+    payload: ChangeRoleRequest,
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+) -> dict[str, Any]:
+    await _require_role(request, principal.user_id, organization_id, "members_manage")
+    target = await _member_row(request, organization_id, str(user_id))
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "member_not_found", "message": "Member not found."},
+        )
+    if (
+        target["role"] == "owner"
+        and payload.role != "owner"
+        and await _owner_count(request, organization_id) <= 1
+    ):
+        raise _last_owner_error()
+    try:
+        await _exec(
+            _client(request)
+            .table("organization_members")
+            .update({"role": payload.role})
+            .eq("organization_id", str(organization_id))
+            .eq("user_id", str(user_id))
+        )
+    except Exception as exc:
+        _raise_if_last_owner(exc)
+        raise
+    logger.info(
+        "admin_member_role_changed actor=%s org=%s member=%s role=%s",
+        principal.user_id, organization_id, user_id, payload.role,
+    )
+    return {"user_id": str(user_id), "role": payload.role}
+
+
+@router.delete(
+    "/organizations/{organization_id}/members/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def remove_member(
+    organization_id: UUID,
+    user_id: UUID,
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+) -> Response:
+    target_id = str(user_id)
+    leaving = target_id == principal.user_id.lower()
+    await _require_role(
+        request,
+        principal.user_id,
+        organization_id,
+        "usage_view" if leaving else "members_manage",
+    )
+    target = await _member_row(request, organization_id, target_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "member_not_found", "message": "Member not found."},
+        )
+    if target["role"] == "owner" and await _owner_count(request, organization_id) <= 1:
+        raise _last_owner_error()
+    client = _client(request)
+    await _exec(
+        client.table("api_keys")
+        .update({"revoked_at": datetime.now(UTC).isoformat()})
+        .eq("organization_id", str(organization_id))
+        .eq("user_id", target_id)
+        .is_("revoked_at", "null")
+    )
+    try:
+        await _exec(
+            client.table("organization_members")
+            .delete()
+            .eq("organization_id", str(organization_id))
+            .eq("user_id", target_id)
+        )
+    except Exception as exc:
+        _raise_if_last_owner(exc)
+        raise
+    logger.info(
+        "admin_member_removed actor=%s org=%s member=%s",
+        principal.user_id, organization_id, target_id,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

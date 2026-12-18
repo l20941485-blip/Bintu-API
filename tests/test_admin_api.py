@@ -43,6 +43,10 @@ class Query:
     def order(self, *args, **kwargs):
         return self
 
+    def delete(self):
+        self.op = "delete"
+        return self
+
     def _match(self, row):
         for column, kind, value in self.filters:
             if kind == "eq" and row.get(column) != value:
@@ -63,6 +67,10 @@ class Query:
             self.rows.append(row)
             return SimpleNamespace(data=[{"id": row["id"]}])
         hits = [r for r in self.rows if self._match(r)]
+        if self.op == "delete":
+            for row in hits:
+                self.rows.remove(row)
+            return SimpleNamespace(data=[dict(r) for r in hits])
         if self.op == "update":
             for row in hits:
                 row.update(self.payload)
@@ -200,3 +208,80 @@ def test_member_cannot_revoke_org_key(setup):
     join(fake, "member")
     key_id = str(uuid4())
     assert client.delete(f"/admin/v1/keys/{key_id}?organization_id={ORG}").status_code == 403
+
+
+OTHER = "33333333-3333-3333-3333-333333333333"
+
+
+def add_member(fake, user_id, role):
+    fake.members.append(
+        {"organization_id": ORG, "user_id": user_id, "role": role, "created_at": "t"}
+    )
+
+
+def org_key(fake, user_id):
+    fake.keys.append({
+        "id": str(uuid4()), "user_id": user_id, "organization_id": ORG,
+        "name": "k", "scopes": [], "created_at": "t",
+        "last_used_at": None, "revoked_at": None,
+    })
+
+
+@pytest.mark.parametrize(("role", "expected"), [("owner", 200), ("admin", 200), ("member", 403), ("viewer", 403)])
+def test_member_list_permissions(setup, role, expected):
+    client, fake = setup
+    join(fake, role)
+    assert client.get(f"/admin/v1/organizations/{ORG}/members").status_code == expected
+
+
+def test_only_owner_changes_roles(setup):
+    client, fake = setup
+    join(fake, "admin")
+    add_member(fake, OTHER, "member")
+    url = f"/admin/v1/organizations/{ORG}/members/{OTHER}"
+    assert client.patch(url, json={"role": "admin"}).status_code == 403
+    fake.members[0]["role"] = "owner"
+    assert client.patch(url, json={"role": "admin"}).status_code == 200
+    assert fake.members[1]["role"] == "admin"
+    assert client.patch(url, json={"role": "root"}).status_code == 422
+
+
+def test_last_owner_cannot_be_demoted_or_leave(setup):
+    client, fake = setup
+    join(fake, "owner")
+    url = f"/admin/v1/organizations/{ORG}/members/{USER}"
+    assert client.patch(url, json={"role": "member"}).status_code == 409
+    assert client.delete(url).status_code == 409
+    add_member(fake, OTHER, "owner")
+    assert client.patch(url, json={"role": "member"}).status_code == 200
+
+
+def test_removal_revokes_that_members_org_keys(setup):
+    client, fake = setup
+    join(fake, "owner")
+    add_member(fake, OTHER, "member")
+    org_key(fake, OTHER)
+    org_key(fake, USER)
+    response = client.delete(f"/admin/v1/organizations/{ORG}/members/{OTHER}")
+    assert response.status_code == 204
+    assert [m["user_id"] for m in fake.members] == [USER]
+    assert fake.keys[0]["revoked_at"] is not None
+    assert fake.keys[1]["revoked_at"] is None
+
+
+def test_member_can_leave_but_not_remove_others(setup):
+    client, fake = setup
+    join(fake, "member")
+    add_member(fake, OTHER, "viewer")
+    assert client.delete(f"/admin/v1/organizations/{ORG}/members/{OTHER}").status_code == 403
+    assert client.delete(f"/admin/v1/organizations/{ORG}/members/{USER}").status_code == 204
+    assert [m["user_id"] for m in fake.members] == [OTHER]
+
+
+def test_unknown_member_is_404(setup):
+    client, fake = setup
+    join(fake, "owner")
+    assert client.delete(f"/admin/v1/organizations/{ORG}/members/{OTHER}").status_code == 404
+    assert client.patch(
+        f"/admin/v1/organizations/{ORG}/members/{OTHER}", json={"role": "member"}
+    ).status_code == 404
