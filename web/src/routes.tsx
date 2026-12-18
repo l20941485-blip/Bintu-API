@@ -6,6 +6,7 @@ import { WorkspacePage } from './pages/WorkspacePage';
 import { HelpLayout } from './pages/help/HelpLayout';
 import { HelpCenterPage } from './pages/help/HelpCenterPage';
 import { GettingStartedPage } from './pages/help/GettingStartedPage';
+import { DataPage } from './pages/data/DataPage';
 import { getStoredBearerToken, persistAuthSession } from './api/client';
 import { supabase } from './lib/supabase';
 import { resolveAuthGate } from './lib/authGate';
@@ -127,6 +128,14 @@ export const router = createBrowserRouter([
       { index: true, element: <HelpCenterPage /> },
       { path: 'getting-started', element: <GettingStartedPage /> },
     ],
+  },
+  {
+    path: '/data',
+    element: (
+      <RequireAuth requireSignIn>
+        <DataPage />
+      </RequireAuth>
+    ),
   },
   {
     path: '/workspace',

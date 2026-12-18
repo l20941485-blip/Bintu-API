@@ -84,6 +84,16 @@ export function UserMenu({
           <button type="button" role="menuitem" className={itemClass} onClick={pick(onSettings)}>
             Settings
           </button>
+          <Link
+            role="menuitem"
+            to="/data"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={itemClass}
+            onClick={() => setOpen(false)}
+          >
+            Data
+          </Link>
           <button
             type="button"
             role="menuitem"

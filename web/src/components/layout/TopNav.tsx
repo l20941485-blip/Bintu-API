@@ -40,14 +40,14 @@ export function TopNav() {
                 Research
               </Link>
               <Link
-                to="/settings"
+                to="/data"
                 className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                  isActive('/settings')
+                  isActive('/data')
                     ? 'bg-primary-50 text-primary-700'
                     : 'text-slate-600 hover:text-slate-800 hover:bg-slate-50'
                 }`}
               >
-                Settings
+                Data
               </Link>
             </nav>
           </div>
