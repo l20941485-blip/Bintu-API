@@ -89,7 +89,10 @@ def from_html_meta(meta: Mapping[str, Sequence[str]]) -> dict[str, Any]:
     container = _first(
         lowered, "citation_journal_title", "citation_conference_title", "citation_book_title"
     )[:MAX_FIELD_CHARS]
-    return _compact(authors=authors, year=year, doi=doi, container=container)
+    title = _first(lowered, "citation_title", "dc.title")[:300]
+    return _compact(
+        authors=authors, year=year, doi=doi, container=container, title=title
+    )
 
 
 def from_pdf(info_author: Any, first_page_text: str | None) -> dict[str, Any]:
