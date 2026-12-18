@@ -7,6 +7,8 @@ operations are scoped to the authenticated Supabase user.
 
 from __future__ import annotations
 
+
+import uuid
 import json
 import re
 from typing import Any, Literal
@@ -139,8 +141,17 @@ class AssistantArguments(BaseModel):
             self.url = self.url.strip()
         if self.query is not None:
             self.query = self.query.strip()
-        if self.document_id is not None:
-            self.document_id = self.document_id.strip()
+        for _field in ("document_id", "organization_id", "collection_id"):
+            _value = getattr(self, _field)
+            if _value is None:
+                continue
+            _value = _value.strip()
+            setattr(self, _field, _value)
+            if _value:
+                try:
+                    uuid.UUID(_value)
+                except ValueError:
+                    raise ValueError(f"{_field} must be a valid UUID") from None
 
         if self.domain == "extraction":
             if self.action != "scrape":
