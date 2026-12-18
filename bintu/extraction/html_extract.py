@@ -960,3 +960,39 @@ def extract_html_metadata(
         page_title,
         page_title_source,
     )
+
+
+_SCHOLARLY_META_MAX_TAGS = 200
+
+
+def extract_scholarly_meta(
+    html_bytes: bytes,
+    from_encoding: str | None = None,
+) -> dict[str, list[str]]:
+    """Collect citation-related ``<meta>`` tags as ``name -> [values]``."""
+    from bs4 import SoupStrainer
+
+    resolved_encoding = resolve_html_encoding(html_bytes, from_encoding)
+    soup = BeautifulSoup(
+        html_bytes,
+        "html.parser",
+        from_encoding=resolved_encoding,
+        parse_only=SoupStrainer("meta"),
+    )
+    found: dict[str, list[str]] = {}
+    total = 0
+    for tag in soup.find_all("meta"):
+        name = str(tag.get("name") or tag.get("property") or "").strip().lower()
+        content = tag.get("content")
+        if not name or not isinstance(content, str) or not content.strip():
+            continue
+        if not (
+            name.startswith(("citation_", "dc."))
+            or name in {"author", "article:published_time"}
+        ):
+            continue
+        found.setdefault(name, []).append(content.strip())
+        total += 1
+        if total >= _SCHOLARLY_META_MAX_TAGS:
+            break
+    return found
