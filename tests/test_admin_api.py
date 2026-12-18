@@ -19,6 +19,7 @@ class Query:
         self.payload = None
         self.cols = None
         self.filters = []
+        self.max = None
 
     def select(self, cols):
         self.op, self.cols = "select", cols.split(",")
@@ -48,6 +49,11 @@ class Query:
         return self
 
     def limit(self, count):
+        self.max = count
+        return self
+
+    def lt(self, column, value):
+        self.filters.append((column, "lt", value))
         return self
 
     def delete(self):
@@ -60,7 +66,9 @@ class Query:
                 return False
             if kind == "is" and value == "null" and row.get(column) is not None:
                 return False
-            if kind == "gte" and not (str(row.get(column)) >= value):
+            if kind == "gte" and (row.get(column) is None or not row[column] >= value):
+                return False
+            if kind == "lt" and (row.get(column) is None or not row[column] < value):
                 return False
         return True
 
@@ -85,7 +93,7 @@ class Query:
                 row.update(self.payload)
             return SimpleNamespace(data=[dict(r) for r in hits])
         return SimpleNamespace(
-            data=[{k: r[k] for k in self.cols if k in r} for r in hits]
+            data=[{k: r[k] for k in self.cols if k in r} for r in hits[: self.max]]
         )
 
 
@@ -94,6 +102,7 @@ class FakeClient:
         self.keys = []
         self.members = []
         self.feedback = []
+        self.requests = []
         self.rpc_calls = []
 
     def table(self, name):
@@ -101,6 +110,7 @@ class FakeClient:
                 "api_keys": self.keys,
                 "organization_members": self.members,
                 "feedback": self.feedback,
+                "request_log": self.requests,
             }[name])
 
     def rpc(self, name, params):
@@ -336,3 +346,57 @@ def test_org_feedback_requires_membership(setup):
     join(fake, "viewer")
     assert client.post("/admin/v1/feedback", json=body).status_code == 201
     assert fake.feedback[-1]["organization_id"] == ORG
+
+
+def log_row(user_id, status, occurred_at, endpoint="/v1/scrape/{item}", org=None, key=None):
+    return {
+        "id": str(uuid4()), "occurred_at": occurred_at, "user_id": user_id,
+        "organization_id": org, "api_key_id": key, "request_id": "r", "source": "rest",
+        "method": "POST", "endpoint": endpoint, "status_code": status, "latency_ms": 5,
+        "feature": "context_tokens", "quantity": 10, "cache_hit": False,
+        "target_host": "example.com",
+    }
+
+
+def test_requests_personal_filters_and_pagination(setup):
+    client, fake = setup
+    fake.requests += [
+        log_row(USER, 200, "2026-12-18T10:03:00"),
+        log_row(USER, 500, "2026-12-18T10:02:00"),
+        log_row(OTHER, 200, "2026-12-18T10:01:30"),
+        log_row(USER, 404, "2026-12-18T10:01:00", endpoint="/v1/chunks"),
+    ]
+    everything = client.get("/admin/v1/requests").json()["requests"]
+    assert len(everything) == 3 and all("user_id" not in r for r in everything)
+    assert [r["status_code"] for r in client.get("/admin/v1/requests?status_class=5xx").json()["requests"]] == [500]
+    assert [r["status_code"] for r in client.get("/admin/v1/requests?status_class=4xx").json()["requests"]] == [404]
+    assert len(client.get("/admin/v1/requests?endpoint=/v1/chunks").json()["requests"]) == 1
+    page = client.get("/admin/v1/requests?limit=2").json()
+    assert len(page["requests"]) == 2 and page["next_before"] == "2026-12-18T10:02:00"
+    rest = client.get("/admin/v1/requests", params={"before": page["next_before"]}).json()
+    assert [r["status_code"] for r in rest["requests"]] == [404] and rest["next_before"] is None
+    assert client.get("/admin/v1/requests?status_class=3xx").status_code == 422
+    assert client.get("/admin/v1/requests?limit=0").status_code == 422
+
+
+@pytest.mark.parametrize(("role", "expected"), [("owner", 200), ("admin", 200), ("member", 200), ("viewer", 403)])
+def test_requests_org_roles(setup, role, expected):
+    client, fake = setup
+    join(fake, role)
+    fake.requests.append(log_row(OTHER, 200, "2026-12-18T10:00:00", org=ORG))
+    response = client.get(f"/admin/v1/requests?organization_id={ORG}")
+    assert response.status_code == expected
+    if expected == 200:
+        assert len(response.json()["requests"]) == 1
+
+
+def test_requests_non_member_and_key_filter(setup):
+    client, fake = setup
+    assert client.get(f"/admin/v1/requests?organization_id={ORG}").status_code == 404
+    key = "44444444-4444-4444-4444-444444444444"
+    fake.requests += [
+        log_row(USER, 200, "2026-12-18T10:02:00", key=key),
+        log_row(USER, 200, "2026-12-18T10:01:00", key=None),
+    ]
+    rows = client.get(f"/admin/v1/requests?api_key_id={key}").json()["requests"]
+    assert len(rows) == 1 and rows[0]["api_key_id"] == key

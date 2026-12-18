@@ -29,6 +29,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     "keys_manage": frozenset({"owner", "admin"}),
     "members_view": frozenset({"owner", "admin"}),
     "members_manage": frozenset({"owner"}),
+    "requests_view": frozenset({"owner", "admin", "member"}),
 }
 
 Scope = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_.:*-]{1,64}$")]
@@ -429,3 +430,42 @@ async def list_own_feedback(
         .limit(50)
     )
     return {"feedback": response.data or []}
+
+
+@router.get("/requests")
+async def list_requests(
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+    organization_id: UUID | None = None,
+    status_class: Literal["2xx", "4xx", "5xx"] | None = None,
+    endpoint: Annotated[str | None, Query(max_length=200)] = None,
+    api_key_id: UUID | None = None,
+    before: datetime | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> dict[str, Any]:
+    await _require_role(request, principal.user_id, organization_id, "requests_view")
+    query = (
+        _client(request)
+        .table("request_log")
+        .select(
+            "id,occurred_at,request_id,api_key_id,source,method,endpoint,"
+            "status_code,latency_ms,feature,quantity,cache_hit,target_host"
+        )
+    )
+    if organization_id:
+        query = query.eq("organization_id", str(organization_id))
+    else:
+        query = query.eq("user_id", principal.user_id)
+    if status_class:
+        low = int(status_class[0]) * 100
+        query = query.gte("status_code", low).lt("status_code", low + 100)
+    if endpoint:
+        query = query.eq("endpoint", endpoint)
+    if api_key_id:
+        query = query.eq("api_key_id", str(api_key_id))
+    if before:
+        query = query.lt("occurred_at", before.isoformat())
+    response = await _exec(query.order("occurred_at", desc=True).limit(limit))
+    rows = response.data or []
+    next_before = rows[-1]["occurred_at"] if len(rows) == limit else None
+    return {"requests": rows, "next_before": next_before}
