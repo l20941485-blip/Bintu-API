@@ -43,6 +43,13 @@ class Query:
     def order(self, *args, **kwargs):
         return self
 
+    def gte(self, column, value):
+        self.filters.append((column, "gte", value))
+        return self
+
+    def limit(self, count):
+        return self
+
     def delete(self):
         self.op = "delete"
         return self
@@ -52,6 +59,8 @@ class Query:
             if kind == "eq" and row.get(column) != value:
                 return False
             if kind == "is" and value == "null" and row.get(column) is not None:
+                return False
+            if kind == "gte" and not (str(row.get(column)) >= value):
                 return False
         return True
 
@@ -84,10 +93,15 @@ class FakeClient:
     def __init__(self):
         self.keys = []
         self.members = []
+        self.feedback = []
         self.rpc_calls = []
 
     def table(self, name):
-        return Query({"api_keys": self.keys, "organization_members": self.members}[name])
+        return Query({
+                "api_keys": self.keys,
+                "organization_members": self.members,
+                "feedback": self.feedback,
+            }[name])
 
     def rpc(self, name, params):
         self.rpc_calls.append((name, params))
@@ -285,3 +299,40 @@ def test_unknown_member_is_404(setup):
     assert client.patch(
         f"/admin/v1/organizations/{ORG}/members/{OTHER}", json={"role": "member"}
     ).status_code == 404
+
+
+def test_submit_and_list_own_feedback(setup):
+    client, fake = setup
+    fake.feedback.append({"id": "x", "user_id": OTHER, "category": "bug", "message": "theirs"})
+    created = client.post(
+        "/admin/v1/feedback",
+        json={"category": "idea", "message": "  Add CSV export  ", "page": "/usage"},
+    )
+    assert created.status_code == 201 and created.json()["status"] == "new"
+    mine = client.get("/admin/v1/feedback").json()["feedback"]
+    assert [f["message"] for f in mine] == ["Add CSV export"]
+
+
+def test_feedback_validation(setup):
+    client, _ = setup
+    assert client.post("/admin/v1/feedback", json={"category": "bug", "message": "  "}).status_code == 422
+    assert client.post("/admin/v1/feedback", json={"category": "rant", "message": "hello there"}).status_code == 422
+    assert client.post("/admin/v1/feedback", json={"category": "bug", "message": "x" * 2001}).status_code == 422
+
+
+def test_feedback_rate_limit(setup):
+    client, _ = setup
+    body = {"category": "other", "message": "hello there"}
+    for _ in range(admin.FEEDBACK_HOURLY_LIMIT):
+        assert client.post("/admin/v1/feedback", json=body).status_code == 201
+    limited = client.post("/admin/v1/feedback", json=body)
+    assert limited.status_code == 429 and limited.headers["retry-after"] == "3600"
+
+
+def test_org_feedback_requires_membership(setup):
+    client, fake = setup
+    body = {"category": "bug", "message": "hello there", "organization_id": ORG}
+    assert client.post("/admin/v1/feedback", json=body).status_code == 404
+    join(fake, "viewer")
+    assert client.post("/admin/v1/feedback", json=body).status_code == 201
+    assert fake.feedback[-1]["organization_id"] == ORG

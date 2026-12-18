@@ -363,3 +363,69 @@ async def remove_member(
         principal.user_id, organization_id, target_id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+FEEDBACK_HOURLY_LIMIT = 10
+
+
+class FeedbackRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    category: Literal["bug", "idea", "question", "other"]
+    message: str = Field(min_length=3, max_length=2000)
+    page: str | None = Field(default=None, max_length=200)
+    organization_id: UUID | None = None
+
+
+@router.post("/feedback", status_code=status.HTTP_201_CREATED)
+async def submit_feedback(
+    payload: FeedbackRequest,
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+) -> dict[str, Any]:
+    await _require_role(request, principal.user_id, payload.organization_id, "usage_view")
+    client = _client(request)
+    since = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    recent = await _exec(
+        client.table("feedback")
+        .select("id")
+        .eq("user_id", principal.user_id)
+        .gte("created_at", since)
+    )
+    if len(recent.data or []) >= FEEDBACK_HOURLY_LIMIT:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={
+                "code": "feedback_rate_limited",
+                "message": "Too many feedback submissions. Please try again later.",
+            },
+            headers={"Retry-After": "3600"},
+        )
+    row: dict[str, Any] = {
+        "user_id": principal.user_id,
+        "category": payload.category,
+        "message": payload.message,
+    }
+    if payload.page:
+        row["page"] = payload.page
+    if payload.organization_id:
+        row["organization_id"] = str(payload.organization_id)
+    response = await _exec(client.table("feedback").insert(row))
+    rows = response.data or []
+    return {"id": rows[0].get("id") if rows else None, "status": "new"}
+
+
+@router.get("/feedback")
+async def list_own_feedback(
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+) -> dict[str, Any]:
+    response = await _exec(
+        _client(request)
+        .table("feedback")
+        .select("id,category,message,page,status,created_at")
+        .eq("user_id", principal.user_id)
+        .order("created_at", desc=True)
+        .limit(50)
+    )
+    return {"feedback": response.data or []}
