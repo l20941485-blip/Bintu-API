@@ -1,5 +1,6 @@
 import type { ChatMessage as ApiMessage, VerificationSummary } from '../../types/chat';
 import type { Citation } from '../../types/citation';
+import { formatAnswerText } from './answerText';
 
 export interface CitationItem {
   ref: string;
@@ -78,7 +79,7 @@ export function toThreadMessage(
   return {
     id: message.id,
     role: 'assistant',
-    answer: message.content,
+    answer: formatAnswerText(message.content),
     confidence: verificationLabel(message.verificationSummary),
     citations,
   };
