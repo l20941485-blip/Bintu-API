@@ -8,10 +8,13 @@ operations are scoped to the authenticated Supabase user.
 from __future__ import annotations
 
 import json
+import logging
 import re
+import uuid
 from typing import Any, Literal
 
 from fastapi import HTTPException, Request
+from postgrest.exceptions import APIError
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bintu.access.models import AccessContext
@@ -139,8 +142,17 @@ class AssistantArguments(BaseModel):
             self.url = self.url.strip()
         if self.query is not None:
             self.query = self.query.strip()
-        if self.document_id is not None:
-            self.document_id = self.document_id.strip()
+        for _field in ("document_id", "organization_id", "collection_id"):
+            _value = getattr(self, _field)
+            if _value is None:
+                continue
+            _value = _value.strip()
+            setattr(self, _field, _value)
+            if _value:
+                try:
+                    uuid.UUID(_value)
+                except ValueError:
+                    raise ValueError(f"{_field} must be a valid UUID") from None
 
         if self.domain == "extraction":
             if self.action != "scrape":
@@ -778,7 +790,7 @@ def _tool_error(code: str, message: str, hint: str = "") -> dict[str, Any]:
     )
 
 
-async def call_assistant_tool(
+async def _call_assistant_tool_impl(
     request: Request,
     settings: Settings,
     request_id: Any,
@@ -1107,3 +1119,35 @@ async def call_assistant_tool(
             ],
         }
     )
+
+
+_db_logger = logging.getLogger("bintu.mcp.assistant")
+
+
+# Map database errors from any knowledge operation to typed tool errors.
+async def call_assistant_tool(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    try:
+        return await _call_assistant_tool_impl(*args, **kwargs)
+    except APIError as error:
+        code = str(getattr(error, "code", "") or "")
+        _db_logger.warning(
+            "knowledge_database_error code=%s message=%s",
+            code,
+            getattr(error, "message", ""),
+        )
+        if code == "22P02":
+            return _tool_error(
+                "invalid_arguments",
+                "An identifier in the request has an invalid format.",
+                "Check document_id, organization_id and collection_id.",
+            )
+        if code == "PGRST116":
+            return _tool_error(
+                "document_not_found",
+                "The requested knowledge document was not found.",
+            )
+        return _tool_error(
+            "knowledge_core_error",
+            "The knowledge store could not complete the request.",
+            "Retry shortly. If the problem persists, contact support.",
+        )
