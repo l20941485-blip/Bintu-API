@@ -42,23 +42,37 @@ class SupabaseAPIKeyRepository:
             raise ValueError("Supabase did not return the created API key ID")
         return api_key_id
 
-    async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool:
-        response = await _exec(
-            self._client.table("api_keys")
-            .update({"revoked_at": datetime.now(UTC).isoformat()})
-            .eq("user_id", user_id)
-            .eq("id", api_key_id)
-            .is_("revoked_at", "null")
+    async def revoke_api_key(
+        self,
+        *,
+        user_id: str,
+        api_key_id: str,
+        organization_id: str | None = None,
+    ) -> bool:
+        query = self._client.table("api_keys").update(
+            {"revoked_at": datetime.now(UTC).isoformat()}
         )
+        if organization_id:
+            query = query.eq("organization_id", organization_id)
+        else:
+            query = query.eq("user_id", user_id)
+        response = await _exec(query.eq("id", api_key_id).is_("revoked_at", "null"))
         return bool(response.data)
 
-    async def list_api_keys(self, *, user_id: str) -> list[dict[str, object]]:
-        response = await _exec(
-            self._client.table("api_keys")
-            .select("id,name,scopes,created_at,last_used_at,revoked_at")
-            .eq("user_id", user_id)
-            .order("created_at", desc=True)
+    async def list_api_keys(
+        self,
+        *,
+        user_id: str,
+        organization_id: str | None = None,
+    ) -> list[dict[str, object]]:
+        query = self._client.table("api_keys").select(
+            "id,name,scopes,organization_id,created_at,last_used_at,revoked_at"
         )
+        if organization_id:
+            query = query.eq("organization_id", organization_id)
+        else:
+            query = query.eq("user_id", user_id)
+        response = await _exec(query.order("created_at", desc=True))
         return [row for row in (response.data or []) if isinstance(row, dict)]
 
     async def find_api_key(self, *, key_hash: str) -> dict[str, object] | None:

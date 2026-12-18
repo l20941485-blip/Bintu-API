@@ -21,9 +21,20 @@ class APIKeyRepository(Protocol):
         organization_id: str | None = None,
     ) -> str: ...
 
-    async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool: ...
+    async def revoke_api_key(
+        self,
+        *,
+        user_id: str,
+        api_key_id: str,
+        organization_id: str | None = None,
+    ) -> bool: ...
 
-    async def list_api_keys(self, *, user_id: str) -> list[dict[str, object]]: ...
+    async def list_api_keys(
+        self,
+        *,
+        user_id: str,
+        organization_id: str | None = None,
+    ) -> list[dict[str, object]]: ...
 
 
 
@@ -83,11 +94,25 @@ class IdentityService:
         )
         return IssuedAPIKey(api_key_id=api_key_id, secret=secret)
 
-    async def list_api_keys(self, *, user_id: str) -> list[dict[str, object]]:
-        return await self._repository.list_api_keys(user_id=user_id)
+    async def list_api_keys(
+        self,
+        *,
+        user_id: str,
+        organization_id: str | None = None,
+    ) -> list[dict[str, object]]:
+        scope = {"organization_id": organization_id} if organization_id else {}
+        return await self._repository.list_api_keys(user_id=user_id, **scope)
 
-    async def revoke_api_key(self, *, user_id: str, api_key_id: str) -> bool:
+    async def revoke_api_key(
+        self,
+        *,
+        user_id: str,
+        api_key_id: str,
+        organization_id: str | None = None,
+    ) -> bool:
+        scope = {"organization_id": organization_id} if organization_id else {}
         return await self._repository.revoke_api_key(
             user_id=user_id,
             api_key_id=api_key_id,
+            **scope,
         )

@@ -1,4 +1,4 @@
-"""Admin API for the Bintu dashboard (Supabase-session authenticated, per user)."""
+"""Admin API for the Bintu dashboard (Supabase-session authenticated)."""
 
 from __future__ import annotations
 
@@ -23,6 +23,12 @@ router = APIRouter(prefix="/admin/v1", tags=["admin"])
 MAX_ACTIVE_KEYS = 20
 MAX_USAGE_DAYS = 92
 
+ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
+    "usage_view": frozenset({"owner", "admin", "member", "viewer"}),
+    "keys_list": frozenset({"owner", "admin", "member"}),
+    "keys_manage": frozenset({"owner", "admin"}),
+}
+
 Scope = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_.:*-]{1,64}$")]
 
 
@@ -31,6 +37,7 @@ class CreateKeyRequest(BaseModel):
 
     name: str = Field(min_length=1, max_length=100)
     scopes: list[Scope] = Field(default_factory=list, max_length=20)
+    organization_id: UUID | None = None
 
 
 async def _exec(query: Any) -> Any:
@@ -70,12 +77,49 @@ def _service(request: Request) -> IdentityService:
     return IdentityService(SupabaseAPIKeyRepository(_client(request)))
 
 
+async def _require_role(
+    request: Request,
+    user_id: str,
+    organization_id: UUID | None,
+    permission: str,
+) -> None:
+    if organization_id is None:
+        return
+    response = await _exec(
+        _client(request)
+        .table("organization_members")
+        .select("role")
+        .eq("organization_id", str(organization_id))
+        .eq("user_id", user_id)
+    )
+    rows = response.data or []
+    role = rows[0].get("role") if rows else None
+    if role is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "organization_not_found", "message": "Organization not found."},
+        )
+    if role not in ROLE_PERMISSIONS[permission]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "insufficient_role",
+                "message": "Your role does not allow this action.",
+            },
+        )
+
+
 @router.get("/keys")
 async def list_keys(
     request: Request,
     principal: Annotated[Principal, Depends(admin_principal)],
+    organization_id: UUID | None = None,
 ) -> dict[str, Any]:
-    keys = await _service(request).list_api_keys(user_id=principal.user_id)
+    await _require_role(request, principal.user_id, organization_id, "keys_list")
+    keys = await _service(request).list_api_keys(
+        user_id=principal.user_id,
+        organization_id=str(organization_id) if organization_id else None,
+    )
     return {"keys": keys}
 
 
@@ -86,8 +130,10 @@ async def create_key(
     response: Response,
     principal: Annotated[Principal, Depends(admin_principal)],
 ) -> dict[str, Any]:
+    await _require_role(request, principal.user_id, payload.organization_id, "keys_manage")
+    org = str(payload.organization_id) if payload.organization_id else None
     service = _service(request)
-    existing = await service.list_api_keys(user_id=principal.user_id)
+    existing = await service.list_api_keys(user_id=principal.user_id, organization_id=org)
     active = sum(1 for key in existing if not key.get("revoked_at"))
     if active >= MAX_ACTIVE_KEYS:
         raise HTTPException(
@@ -101,13 +147,20 @@ async def create_key(
         user_id=principal.user_id,
         name=payload.name,
         scopes=tuple(payload.scopes),
+        organization_id=org,
     )
-    logger.info("admin_api_key_created user=%s key=%s", principal.user_id, issued.api_key_id)
+    logger.info(
+        "admin_api_key_created user=%s org=%s key=%s",
+        principal.user_id,
+        org,
+        issued.api_key_id,
+    )
     response.headers["Cache-Control"] = "no-store"
     return {
         "api_key_id": issued.api_key_id,
         "name": payload.name,
         "scopes": payload.scopes,
+        "organization_id": org,
         "secret": issued.secret,
     }
 
@@ -117,17 +170,23 @@ async def revoke_key(
     api_key_id: UUID,
     request: Request,
     principal: Annotated[Principal, Depends(admin_principal)],
+    organization_id: UUID | None = None,
 ) -> Response:
+    await _require_role(request, principal.user_id, organization_id, "keys_manage")
+    org = str(organization_id) if organization_id else None
     revoked = await _service(request).revoke_api_key(
         user_id=principal.user_id,
         api_key_id=str(api_key_id),
+        organization_id=org,
     )
     if not revoked:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "key_not_found", "message": "No active key matched."},
         )
-    logger.info("admin_api_key_revoked user=%s key=%s", principal.user_id, api_key_id)
+    logger.info(
+        "admin_api_key_revoked user=%s org=%s key=%s", principal.user_id, org, api_key_id
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -136,21 +195,18 @@ async def usage_summary(
     request: Request,
     principal: Annotated[Principal, Depends(admin_principal)],
     days: Annotated[int, Query(ge=1, le=MAX_USAGE_DAYS)] = 30,
+    organization_id: UUID | None = None,
 ) -> dict[str, Any]:
+    await _require_role(request, principal.user_id, organization_id, "usage_view")
     until = datetime.now(UTC) + timedelta(minutes=1)
     since = until - timedelta(days=days)
-    result = await _exec(
-        _client(request).rpc(
-            "admin_usage_summary",
-            {
-                "p_identity": principal.user_id,
-                "p_from": since.isoformat(),
-                "p_to": until.isoformat(),
-            },
-        )
-    )
-    return {
-        "from": since.isoformat(),
-        "to": until.isoformat(),
-        "rows": result.data or [],
-    }
+    window = {"p_from": since.isoformat(), "p_to": until.isoformat()}
+    if organization_id:
+        name, params = "admin_org_usage_summary", {
+            "p_organization_id": str(organization_id),
+            **window,
+        }
+    else:
+        name, params = "admin_usage_summary", {"p_identity": principal.user_id, **window}
+    result = await _exec(_client(request).rpc(name, params))
+    return {"from": window["p_from"], "to": window["p_to"], "rows": result.data or []}
