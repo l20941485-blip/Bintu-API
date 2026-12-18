@@ -47,6 +47,7 @@ from pydantic import ValidationError
 from bintu.api import mcp_adapter
 from bintu.api.scrape_adapter import fetch_and_extract as routes_common_fetch_and_extract
 from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result
+from bintu.identity.service import IdentityService
 from bintu.identity.supabase import SupabaseAPIKeyRepository
 from bintu.mcp.assistant import ASSISTANT_TOOL_NAME, CHAT_TOOL_NAME, call_assistant_tool, call_chat_tool
 from bintu.mcp.protocol import (
@@ -104,6 +105,7 @@ from bintu.mcp.protocol import (
 )
 from bintu.mcp.schemas import TOOL_NAME
 from bintu.mcp.tools import ToolArguments
+from bintu.metering.extraction import queue_extraction_usage
 from bintu.observability import (
     log_extraction_completed,
     log_extraction_failed,
@@ -139,7 +141,15 @@ async def _database_key_accepted(request: Request) -> bool:
     except Exception:
         logger.warning("mcp_api_key_lookup_failed")
         return False
-    return verified is not None
+    if verified is None:
+        return False
+    request.state.bintu_principal = IdentityService.principal_for_api_key(
+        verified.user_id,
+        verified.scopes,
+        organization_id=verified.organization_id,
+        api_key_id=verified.api_key_id,
+    )
+    return True
 
 
 def _rpc_result(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
@@ -519,6 +529,15 @@ async def _tools_call_result(
         arguments.url,
         restore_section_headings=True,
     )
+    principal = getattr(request.state, "bintu_principal", None)
+    if principal is not None:
+        queue_extraction_usage(
+            request,
+            envelope.get("usage") if isinstance(envelope, dict) else None,
+            identity=principal.user_id,
+            organization_id=principal.organization_id,
+            source="mcp",
+        )
     return _rpc_result(
         request_id,
         {
