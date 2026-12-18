@@ -274,7 +274,7 @@ class SupabaseDocumentRepository:
         )
 
         rows = response.data or []
-        metadata_by_id = await _load_source_metadata(
+        metadata_by_id = await load_source_metadata(
             self._supabase_client, [row["document_id"] for row in rows]
         )
 
@@ -427,7 +427,7 @@ async def _store_source_metadata(client: Any, document_id: str, metadata: dict) 
         logging.getLogger("bintu.rag").warning("source_metadata_store_failed", exc_info=True)
 
 
-async def _load_source_metadata(client: Any, document_ids: list[str]) -> dict[str, dict]:
+async def load_source_metadata(client: Any, document_ids: list[str]) -> dict[str, dict]:
     """Load metadata for documents the caller was already authorized to list."""
     if not document_ids:
         return {}

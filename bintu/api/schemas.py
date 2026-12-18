@@ -124,6 +124,13 @@ class RagAnswerCitation(BaseModel):
     document_id: str
     source_url: str
     final_url: str | None = None
+    source_metadata: dict | None = Field(
+        default=None,
+        description=(
+            "Bibliographic metadata of the cited source when known: "
+            "authors, year, doi, container."
+        ),
+    )
     heading_path: list[str] = Field(default_factory=list)
     char_start: int | None = Field(
         default=None,
