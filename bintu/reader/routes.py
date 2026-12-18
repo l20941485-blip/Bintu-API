@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StrictInt
 
 from bintu.api.dependencies import authenticate_principal
 from bintu.metering.models import UsageEvent
+from bintu.metering.request_log import set_request_target
 from bintu.metering.service import queue_usage_event
 from bintu.reader.extraction import (
     ReaderDocumentEmpty,
@@ -106,6 +107,7 @@ async def _record_usage(request: Request, quantity: int) -> None:
 
 
 async def _fetch_snapshot(request: Request, payload: ReadRequest):
+    set_request_target(request, payload.url)
     settings = request.app.state.settings
     target_id = hashlib.sha256(payload.url.encode("utf-8")).hexdigest()[:12]
 
