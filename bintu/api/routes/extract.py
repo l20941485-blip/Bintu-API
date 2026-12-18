@@ -38,6 +38,7 @@ from bintu.errors.upstream import translate_upstream_error
 from bintu.extraction.sections import select_sections
 from bintu.extraction.summarizer import summary_text_from_payload
 from bintu.extraction.token_budget import truncate_to_token_budget
+from bintu.metering.extraction import queue_extraction_usage
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
 from bintu.scraper.fetcher import _compute_approx_tokens
 from bintu.security.auth import (
@@ -190,7 +191,7 @@ async def mobile_scrape_text(
             },
         )
 
-    return await _scrape_text(
+    response = await _scrape_text(
         request,
         payload.url,
         payload.include_nav,
@@ -206,6 +207,14 @@ async def mobile_scrape_text(
         summary_mode=payload.summary_mode,
         summary_sentence_count=payload.summary_sentence_count,
     )
+    queue_extraction_usage(
+        request,
+        getattr(response, "usage", None),
+        identity=access_context.user_id,
+        organization_id=access_context.organization_id,
+        source="mobile",
+    )
+    return response
 
 
 async def _scrape_text(
