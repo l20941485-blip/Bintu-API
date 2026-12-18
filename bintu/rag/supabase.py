@@ -96,6 +96,10 @@ class SupabaseChunkRepository:
             raise ValueError("Invalid RPC response from ingest_rag_revision: missing document_id or revision_id")
         document_id = data["document_id"]
         revision_id = data["revision_id"]
+        if document.source_metadata:
+            await _store_source_metadata(
+                self._supabase_client, document_id, document.source_metadata
+            )
         raw_chunk_results = data.get("chunks")
         chunk_results = raw_chunk_results if isinstance(raw_chunk_results, list) else []
 
@@ -225,6 +229,7 @@ class DocumentSummary:
     updated_at: str
     revision_count: int
     chunk_count: int | None = None
+    source_metadata: dict | None = None
 
 
 class SupabaseDocumentRepository:
@@ -269,6 +274,9 @@ class SupabaseDocumentRepository:
         )
 
         rows = response.data or []
+        metadata_by_id = await _load_source_metadata(
+            self._supabase_client, [row["document_id"] for row in rows]
+        )
 
         documents = [
             DocumentSummary(
@@ -279,6 +287,7 @@ class SupabaseDocumentRepository:
                 created_at=row["created_at"],
                 updated_at=row["updated_at"],
                 revision_count=int(row["revision_count"]),
+                source_metadata=metadata_by_id.get(row["document_id"]),
                 chunk_count=(
                     int(row["chunk_count"]) if row.get("chunk_count") is not None else None
                 ),
@@ -401,3 +410,41 @@ class SupabaseRevisionSourceRepository:
 
         source_text = response.data
         return source_text if isinstance(source_text, str) else None
+
+
+async def _store_source_metadata(client: Any, document_id: str, metadata: dict) -> None:
+    """Persist bibliographic metadata. A failure must never fail the ingest."""
+    try:
+        await (
+            client.table("documents")
+            .update({"source_metadata": metadata})
+            .eq("document_id", document_id)
+            .execute()
+        )
+    except Exception:
+        import logging
+
+        logging.getLogger("bintu.rag").warning("source_metadata_store_failed", exc_info=True)
+
+
+async def _load_source_metadata(client: Any, document_ids: list[str]) -> dict[str, dict]:
+    """Load metadata for documents the caller was already authorized to list."""
+    if not document_ids:
+        return {}
+    try:
+        response = await (
+            client.table("documents")
+            .select("document_id,source_metadata")
+            .in_("document_id", document_ids)
+            .execute()
+        )
+    except Exception:
+        import logging
+
+        logging.getLogger("bintu.rag").warning("source_metadata_load_failed", exc_info=True)
+        return {}
+    return {
+        row["document_id"]: row["source_metadata"]
+        for row in (response.data or [])
+        if row.get("source_metadata")
+    }

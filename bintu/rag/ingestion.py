@@ -41,6 +41,7 @@ class ExtractionIngestionRequest:
     owner_identity: str | None = None
     access_context: AccessContext | None = None
     collection_id: str | None = None
+    source_metadata: dict | None = None
 
 
 class RagIngestionService:
@@ -75,6 +76,7 @@ class RagIngestionService:
             ),
             organization_id=access_context.organization_id,
             collection_id=request.collection_id,
+            source_metadata=request.source_metadata,
             visibility=(
                 "public"
                 if access_context.role == "service"

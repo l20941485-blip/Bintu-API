@@ -31,6 +31,7 @@ class ParsedDocument:
     page_count: int | None = None
     sheet_count: int | None = None
     truncated: bool = False
+    source_metadata: dict | None = None
 
 
 @dataclass
@@ -40,6 +41,7 @@ class _Draft:
     page_count: int | None = None
     sheet_count: int | None = None
     truncated: bool = False
+    source_metadata: dict | None = None
 
 
 def _normalize(text: str) -> str:
@@ -119,6 +121,8 @@ def _parse_csv(data: bytes, limits: UploadLimits) -> _Draft:
 def _parse_pdf(data: bytes, limits: UploadLimits) -> _Draft:
     from pypdf import PdfReader
 
+    from bintu.documents.metadata import from_pdf
+
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted:
         raise DocumentRejected(
@@ -142,11 +146,14 @@ def _parse_pdf(data: bytes, limits: UploadLimits) -> _Draft:
     metadata = reader.metadata
     if metadata is not None and metadata.title:
         title = _normalize(str(metadata.title)) or None
+    author = getattr(metadata, "author", None) if metadata is not None else None
+    source_metadata = from_pdf(author, parts[0] if parts else None)
     return _Draft(
         markdown=body,
         title=title,
         page_count=total_pages,
         truncated=total_pages > page_limit,
+        source_metadata=source_metadata or None,
     )
 
 
@@ -286,4 +293,5 @@ def parse_document(
         page_count=draft.page_count,
         sheet_count=draft.sheet_count,
         truncated=truncated,
+        source_metadata=draft.source_metadata,
     )
