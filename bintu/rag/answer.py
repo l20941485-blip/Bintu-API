@@ -403,7 +403,11 @@ class RagAnswerService:
                     continue
 
                 statement_terms = self._terms(statement)
-                matched_terms = query_terms & (statement_terms | heading_terms)
+                matched_terms = query_terms & (
+                    statement_terms
+                    | heading_terms
+                    | self._group_terms(chunk.text, statement)
+                )
                 score = len(matched_terms)
 
                 seen_statements.add(statement_key)
@@ -477,21 +481,24 @@ class RagAnswerService:
                 and self._content_match_count(candidate, content_terms)
                 >= _MIN_CONTENT_COVERAGE * len(content_terms)
                 and self._has_distinctive_match(
-                    candidate[4], candidate[3].heading_path, content_terms
+                    candidate[4], self._candidate_path(candidate), content_terms
                 )
                 and not self._is_low_information(candidate[4])
                 and self._satisfies_quantity(candidate[4], clause_terms)
+                and self._measure_compatible(
+                    candidate[3].text, candidate[4], clause_terms
+                )
                 and self._satisfies_naming(
-                    candidate[4], candidate[3].heading_path, clause_terms, why_called
+                    candidate[4], self._candidate_path(candidate), clause_terms, why_called
                 )
                 and self._has_entity_terms(
-                    candidate[4], candidate[3].heading_path, clause_entities
+                    candidate[4], self._candidate_path(candidate), clause_entities
                 )
                 and (
                     len(clause_terms) < 4
                     or self._has_distinctive_match(
                         candidate[4],
-                        candidate[3].heading_path,
+                        self._candidate_path(candidate),
                         distinctive,
                     )
                 )
@@ -631,6 +638,92 @@ class RagAnswerService:
                 return True
         return False
 
+    _AREA_UNIT_RE = re.compile(
+        r"km\s*\^?\s*2|km\u00b2|\bsq\.?\s*(?:mi|km|miles?)\b|"
+        r"\bsquare\s+(?:kilomet|mile|met)|\bhectares?\b|\bacres?\b",
+        re.IGNORECASE,
+    )
+    _DENSITY_RE = re.compile(
+        r"/\s*(?:km|sq|mi)|\bper\s+(?:square|sq|km)", re.IGNORECASE
+    )
+    _POPULATION_RE = re.compile(
+        r"\b(?:population|inhabitants?|residents?)\b", re.IGNORECASE
+    )
+    _CITE_RE = re.compile(r"\^\[[^\]]*\]\^")
+    _MEASURE_PREFIXES = (
+        ("population", ("popul", "inhabit", "resident")),
+        ("area", ("area", "squar", "big")),
+        ("density", ("densit",)),
+    )
+
+    def _wanted_measures(self, clause_terms: frozenset[str]) -> set[str]:
+        return {
+            measure
+            for measure, prefixes in self._MEASURE_PREFIXES
+            if any(t.startswith(p) for t in clause_terms for p in prefixes)
+        }
+
+    def _row_group(self, text: str, statement: str) -> str:
+        position = text.find(statement)
+        if position < 0:
+            return ""
+        for line in reversed(text[:position].splitlines()):
+            cleaned = self._CITE_RE.sub("", line).strip().strip("|").strip()
+            if not cleaned or not re.search(r"[A-Za-z]", cleaned):
+                continue
+            if re.match(r"[\u2022*\-]", cleaned):
+                continue
+            cells = [cell.strip() for cell in cleaned.split("|")]
+            if len(cells) == 1 and self._is_heading_line(cleaned):
+                return cleaned
+            if len(cells) > 1 and (not any(cells[1:]) or cells[1] == cells[0]):
+                return cells[0]
+            return ""
+        return ""
+
+    def _statement_measure(self, text: str, statement: str) -> str | None:
+        measures: set[str] = set()
+        if self._DENSITY_RE.search(statement):
+            measures.add("density")
+        elif self._AREA_UNIT_RE.search(statement):
+            measures.add("area")
+        if self._POPULATION_RE.search(statement):
+            measures.add("population")
+        if len(measures) == 1:
+            return next(iter(measures))
+        if measures:
+            return None
+        group = self._row_group(text, statement).lower()
+        for measure, key in (
+            ("density", "densit"),
+            ("population", "popul"),
+            ("area", "area"),
+        ):
+            if key in group:
+                return measure
+        return None
+
+    def _measure_compatible(
+        self, text: str, statement: str, clause_terms: frozenset[str]
+    ) -> bool:
+        wanted = self._wanted_measures(clause_terms)
+        if not wanted:
+            return True
+        found = self._statement_measure(text, statement)
+        return found is None or found in wanted
+
+    def _group_terms(self, text: str, statement: str) -> frozenset[str]:
+        if "|" not in statement:
+            return frozenset()
+        return self._terms(self._row_group(text, statement))
+
+    def _candidate_path(
+        self, candidate: tuple[int, int, int, RetrievedChunk, str]
+    ) -> tuple[str, ...]:
+        group = self._row_group(candidate[3].text, candidate[4]) if "|" in candidate[4] else ""
+        path = tuple(candidate[3].heading_path)
+        return path + (group,) if group else path
+
     def _asks_name_origin(
         self, clause_terms: frozenset[str], why_called: bool
     ) -> bool:
@@ -689,8 +782,10 @@ class RagAnswerService:
         candidate: tuple[int, int, int, RetrievedChunk, str],
         content_terms: frozenset[str],
     ) -> int:
-        evidence_terms = self._terms(candidate[4]) | self._terms(
-            " ".join(candidate[3].heading_path)
+        evidence_terms = (
+            self._terms(candidate[4])
+            | self._terms(" ".join(candidate[3].heading_path))
+            | self._group_terms(candidate[3].text, candidate[4])
         )
         return len(content_terms & evidence_terms)
 

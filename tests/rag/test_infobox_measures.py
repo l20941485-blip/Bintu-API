@@ -1,0 +1,85 @@
+from bintu.rag.answer import RagAnswerService
+from bintu.rag.retrieval import RetrievedChunk
+
+INFOBOX = (
+    "# Dakar - Wikipedia\n"
+    "Area\n--- | ---\n"
+    "• Capital city | 79.83 km^2^ (30.82 sq mi)\n"
+    "• Metro | 535 km^2^ (207 sq mi)\n--- | ---\n"
+    "Population (2023 Census)\n--- | ---\n"
+    "• Capital city | 1,278,469\n"
+    "• Metro | 4,004,427\n"
+    "• Density | 16,010/km^2^ (41,480/sq mi)\n"
+)
+AREA_ROW = "• Capital city | 79.83 km^2^ (30.82 sq mi)"
+POP_ROW = "• Capital city | 1,278,469"
+DENSITY_ROW = "• Density | 16,010/km^2^ (41,480/sq mi)"
+
+
+def _svc():
+    return object.__new__(RagAnswerService)
+
+
+def _chunk():
+    return RetrievedChunk(
+        chunk_id="c1", revision_id="r", document_id="d", text=INFOBOX,
+        score=1.0, source_url="https://en.wikipedia.org/wiki/Dakar",
+        final_url=None, heading_path=("Dakar - Wikipedia",),
+        access_labels=("public",), quote="", citation_origin="chunk_evidence",
+    )
+
+
+def test_row_group_is_nearest_header():
+    svc = _svc()
+    assert svc._row_group(INFOBOX, AREA_ROW) == "Area"
+    assert svc._row_group(INFOBOX, POP_ROW) == "Population (2023 Census)"
+
+
+def test_statement_measure_uses_unit_then_group():
+    svc = _svc()
+    assert svc._statement_measure(INFOBOX, AREA_ROW) == "area"
+    assert svc._statement_measure(INFOBOX, POP_ROW) == "population"
+    assert svc._statement_measure(INFOBOX, DENSITY_ROW) == "density"
+
+
+def test_population_query_rejects_area_row():
+    svc = _svc()
+    terms = svc._query_terms("what is the population of Dakar")
+    assert svc._measure_compatible(INFOBOX, POP_ROW, terms)
+    assert not svc._measure_compatible(INFOBOX, AREA_ROW, terms)
+
+
+def test_area_query_rejects_population_row():
+    svc = _svc()
+    terms = svc._query_terms("what is the area of Dakar")
+    assert svc._measure_compatible(INFOBOX, AREA_ROW, terms)
+    assert not svc._measure_compatible(INFOBOX, POP_ROW, terms)
+
+
+def test_selection_never_returns_the_wrong_measure():
+    svc = _svc()
+    pop = [s for _, s, _ in svc._select_evidence((_chunk(),), "what is the population of Dakar")]
+    area = [s for _, s, _ in svc._select_evidence((_chunk(),), "what is the area of Dakar")]
+    assert AREA_ROW not in pop
+    assert POP_ROW not in area
+
+
+METRO_POP_ROW = "• Metro | 4,004,427"
+METRO_AREA_ROW = "• Metro | 535 km^2^ (207 sq mi)"
+
+
+def _picked(query):
+    return [s for _, s, _ in _svc()._select_evidence((_chunk(),), query)]
+
+
+def test_population_query_selects_a_population_row():
+    picked = _picked("what is the population of Dakar")
+    assert POP_ROW in picked or METRO_POP_ROW in picked
+    assert AREA_ROW not in picked and METRO_AREA_ROW not in picked
+    assert DENSITY_ROW not in picked
+
+
+def test_area_query_selects_an_area_row():
+    picked = _picked("what is the area of Dakar")
+    assert AREA_ROW in picked or METRO_AREA_ROW in picked
+    assert POP_ROW not in picked and METRO_POP_ROW not in picked
