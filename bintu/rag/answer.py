@@ -100,6 +100,14 @@ _GENERIC_QUERY_WORDS = frozenset(
 
 _MIN_CONTENT_COVERAGE = 0.5
 
+_EXCLUSION_RE = re.compile(
+    r"\b(?:besides|other than|apart from|aside from|except(?: for)?)\s+(\w[\w-]*)",
+    re.IGNORECASE,
+)
+_ASKED_NOUN_RE = re.compile(
+    r"^\s*(?:which|what)\s+(?:other\s+|else\s+)?(\w+)", re.IGNORECASE
+)
+
 # Question-form words with no topical meaning; excluded from the coverage
 # denominator so they cannot cause an otherwise supported answer to abstain.
 _QUESTION_SCAFFOLD_WORDS = frozenset(
@@ -460,6 +468,7 @@ class RagAnswerService:
             selected_keys.append((chunk_index, statement_index))
             return True
 
+        excluded, asked_noun = self._exclusion_terms(query)
         # Represent every meaningful query clause with its strongest
         # informative statement.
         for clause_terms in clauses:
@@ -485,6 +494,9 @@ class RagAnswerService:
                 )
                 and not self._is_low_information(candidate[4])
                 and self._satisfies_quantity(candidate[4], clause_terms)
+                and self._respects_exclusion(
+                    candidate[4], excluded, asked_noun
+                )
                 and self._measure_compatible(
                     candidate[3].text, candidate[4], clause_terms
                 )
@@ -767,6 +779,28 @@ class RagAnswerService:
             for term in query_terms
             if len(term) >= 3 or any(ch.isdigit() or ch == "_" for ch in term)
         )
+
+    def _exclusion_terms(
+        self, query: str
+    ) -> tuple[frozenset[str], frozenset[str]]:
+        match = _EXCLUSION_RE.search(query)
+        if match is None:
+            return frozenset(), frozenset()
+        noun = _ASKED_NOUN_RE.match(query)
+        return (
+            self._terms(match.group(1)),
+            self._terms(noun.group(1)) if noun else frozenset(),
+        )
+
+    def _respects_exclusion(
+        self, statement: str, excluded: frozenset[str], noun: frozenset[str]
+    ) -> bool:
+        if not excluded:
+            return True
+        terms = self._terms(statement)
+        if excluded <= terms:
+            return False
+        return not noun or noun <= terms
 
     def _content_terms(self, query_terms: frozenset[str]) -> frozenset[str]:
         generic = frozenset(

@@ -179,3 +179,27 @@ def test_people_and_inhabitants_alias_to_population():
     assert svc._terms("people") == svc._terms("population")
     assert svc._terms("inhabitants") == svc._terms("population")
     assert svc._terms("resident") != svc._terms("population")
+
+
+def test_exclusion_clause_is_parsed():
+    svc = _svc()
+    excluded, noun = svc._exclusion_terms(
+        "Which other regions besides eu-west can be chosen?"
+    )
+    assert excluded == svc._terms("eu west")
+    assert noun == svc._terms("regions")
+    assert svc._exclusion_terms("Which regions are available?") == (
+        frozenset(), frozenset(),
+    )
+
+
+def test_excluded_value_and_nounless_statements_are_not_answers():
+    svc = _svc()
+    excluded, noun = svc._exclusion_terms(
+        "Which other regions besides eu-west can be chosen?"
+    )
+    ok = svc._respects_exclusion
+    assert not ok("The default region is eu-west.", excluded, noun)
+    assert not ok("Data residency is selected per workspace.", excluded, noun)
+    assert ok("Other regions are us-east and ap-south.", excluded, noun)
+    assert ok("Anything at all.", frozenset(), frozenset())
