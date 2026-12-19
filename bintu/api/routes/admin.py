@@ -215,6 +215,21 @@ async def usage_summary(
     return {"from": window["p_from"], "to": window["p_to"], "rows": result.data or []}
 
 
+@router.get("/plan")
+async def plan_status(
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+    organization_id: UUID | None = None,
+) -> dict[str, Any]:
+    await _require_role(request, principal.user_id, organization_id, "usage_view")
+    params = {
+        "p_user_id": principal.user_id,
+        "p_organization_id": str(organization_id) if organization_id else None,
+    }
+    result = await _exec(_client(request).rpc("admin_plan_status", params))
+    return result.data or {}
+
+
 class ChangeRoleRequest(BaseModel):
     role: Literal["owner", "admin", "member", "viewer"]
 
