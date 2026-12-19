@@ -1084,7 +1084,8 @@ async def _call_assistant_tool_impl(
             str(detail.get("message", "A valid sign-in session is required.")),
         )
 
-    principal = getattr(request.state, "bintu_principal", None) or SimpleNamespace(
+    state = getattr(request, "state", None)
+    principal = getattr(state, "bintu_principal", None) or SimpleNamespace(
         user_id=access_context.user_id,
         organization_id=access_context.organization_id,
     )
