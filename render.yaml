@@ -35,6 +35,8 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: BINTU_ENFORCE_QUOTAS
+        value: "false"
       # Keep disabled until browser security hardening is complete.
       # Paid infrastructure does not resolve the risk; see SECURITY.md.
       - key: RENDER_JS_ENABLED
