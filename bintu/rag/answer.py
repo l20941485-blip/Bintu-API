@@ -710,7 +710,9 @@ class RagAnswerService:
         if not wanted:
             return True
         found = self._statement_measure(text, statement)
-        return found is None or found in wanted
+        if found is None:
+            return "|" not in statement
+        return found in wanted
 
     def _group_terms(self, text: str, statement: str) -> frozenset[str]:
         if "|" not in statement:

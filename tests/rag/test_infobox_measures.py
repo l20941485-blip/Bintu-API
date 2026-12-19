@@ -142,3 +142,33 @@ def test_area_citation_is_the_area_row_with_exact_offsets():
         assert SOURCE[c.char_start : c.char_end] == c.quote
         assert "1,278,469" not in c.quote and "4,004,427" not in c.quote
         assert "79.83" in c.quote or "535 km" in c.quote
+
+
+MAYOR_ROW = "• Mayor | Ada Quill"
+MAYOR_FIRST = "Government\n--- | ---\n" + MAYOR_ROW + "\n--- | ---\n" + INFOBOX
+
+
+def _chunk_with(text):
+    c = _chunk()
+    return RetrievedChunk(
+        chunk_id=c.chunk_id, revision_id=c.revision_id, document_id=c.document_id,
+        text=text, score=c.score, source_url=c.source_url, final_url=None,
+        heading_path=c.heading_path, access_labels=c.access_labels,
+        quote="", citation_origin="chunk_evidence",
+    )
+
+
+def test_unrelated_row_is_not_compatible_with_a_measure_question():
+    svc = _svc()
+    terms = svc._query_terms("what is the population of Dakar")
+    assert not svc._measure_compatible(MAYOR_FIRST, MAYOR_ROW, terms)
+
+
+def test_first_unrelated_row_never_answers_a_measure_question():
+    for query, expected in (
+        ("what is the population of Dakar", POP_ROW),
+        ("what is the area of Dakar", AREA_ROW),
+    ):
+        picked = [s for _, s, _ in _svc()._select_evidence((_chunk_with(MAYOR_FIRST),), query)]
+        assert MAYOR_ROW not in picked
+        assert expected in picked

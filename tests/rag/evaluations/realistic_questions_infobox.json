@@ -1,0 +1,114 @@
+{
+  "questions": [
+    {
+      "id": "b01",
+      "query_class": "exact_fact",
+      "answer_type": "numeric",
+      "question": "What is the population of Brindle Cove?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "brindle-c0",
+          "source_url": "https://atlas.invalid/towns/brindle-cove",
+          "text": "31,301"
+        }
+      ],
+      "expected_source_urls": [
+        "https://atlas.invalid/towns/brindle-cove"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "b02",
+      "query_class": "exact_fact",
+      "answer_type": "numeric",
+      "question": "What is the area of Brindle Cove?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "brindle-c0",
+          "source_url": "https://atlas.invalid/towns/brindle-cove",
+          "text": "12.4 km^2^"
+        }
+      ],
+      "expected_source_urls": [
+        "https://atlas.invalid/towns/brindle-cove"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "b03",
+      "query_class": "exact_fact",
+      "answer_type": "numeric",
+      "question": "What is the population density of Brindle Cove?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "brindle-c0",
+          "source_url": "https://atlas.invalid/towns/brindle-cove",
+          "text": "2,524/km^2^"
+        }
+      ],
+      "expected_source_urls": [
+        "https://atlas.invalid/towns/brindle-cove"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "b04",
+      "query_class": "exact_fact",
+      "answer_type": "entity",
+      "question": "Who is the mayor of Brindle Cove?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "brindle-c0",
+          "source_url": "https://atlas.invalid/towns/brindle-cove",
+          "text": "Ada Quill"
+        }
+      ],
+      "expected_source_urls": [
+        "https://atlas.invalid/towns/brindle-cove"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    },
+    {
+      "id": "b05",
+      "query_class": "paraphrased_fact",
+      "answer_type": "numeric",
+      "question": "How many people live in Brindle Cove?",
+      "expected_evidence_spans": [
+        {
+          "chunk_id": "brindle-c0",
+          "source_url": "https://atlas.invalid/towns/brindle-cove",
+          "text": "31,301"
+        }
+      ],
+      "expected_source_urls": [
+        "https://atlas.invalid/towns/brindle-cove"
+      ],
+      "require_citations": true,
+      "expected_refusal": false,
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null
+    }
+  ]
+}
