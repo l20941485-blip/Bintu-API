@@ -18,6 +18,7 @@ export const backendCitationSchema = z.object({
       year: z.number().int().optional(),
       doi: z.string().optional(),
       container: z.string().optional(),
+      title: z.string().optional(),
     })
     .nullish()
     .catch(undefined),

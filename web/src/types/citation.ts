@@ -1,4 +1,5 @@
 export interface SourceMetadata {
+  title?: string;
   authors?: string[];
   year?: number;
   doi?: string;
