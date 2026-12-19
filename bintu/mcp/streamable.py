@@ -105,6 +105,7 @@ from bintu.mcp.protocol import (
 )
 from bintu.mcp.schemas import TOOL_NAME
 from bintu.mcp.tools import ToolArguments
+from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.extraction import queue_extraction_usage
 from bintu.observability import (
     log_extraction_completed,
@@ -316,6 +317,26 @@ async def _tools_call_result(
                 )
             ),
         )
+
+    principal = getattr(request.state, "bintu_principal", None)
+    if principal is not None:
+        from fastapi import HTTPException as _QuotaHTTPException
+
+        feature = "chunk_tokens" if arguments.mode == "chunk" else "context_tokens"
+        try:
+            await enforce_entitlement(request, principal, feature)
+        except _QuotaHTTPException as error:
+            detail = error.detail if isinstance(error.detail, dict) else {}
+            return _rpc_result(
+                request_id,
+                _tool_error_result(
+                    ToolError(
+                        str(detail.get("code", "quota_exceeded")),
+                        str(detail.get("message", "Plan quota exhausted or subscription missing.")),
+                        "Upgrade your plan or wait for the next billing period.",
+                    )
+                ),
+            )
 
     if arguments.render_js and not settings.render_js_enabled:
         log_extraction_failed(

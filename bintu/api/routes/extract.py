@@ -196,6 +196,7 @@ async def mobile_scrape_text(
     access_context = require_access_context(
         await authorize_access(request, principal)
     )
+    await enforce_entitlement(request, access_context, "context_tokens")
 
     if payload.render_js and not settings.render_js_enabled:
         raise HTTPException(
