@@ -75,6 +75,8 @@ class RagCitation:
     quote: str = ""
     citation_origin: Literal["exact_source_span", "chunk_evidence", "bounded_excerpt"] = "chunk_evidence"
     verification_status: VerificationStatus = "unverified"
+    chunk_char_start: int | None = None
+    chunk_char_end: int | None = None
 
 
 @dataclass(frozen=True)
@@ -1037,6 +1039,8 @@ class RagAnswerService:
             heading_path=chunk.heading_path,
             char_start=final_char_start,
             char_end=final_char_end,
+            chunk_char_start=chunk.char_start,
+            chunk_char_end=chunk.char_end,
             quote=verification.verified_quote,
             citation_origin=final_citation_origin,
             verification_status=self._VERIFICATION_STATUS_BY_INTERNAL_STATUS[
