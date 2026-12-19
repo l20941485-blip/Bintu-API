@@ -98,6 +98,10 @@ _GENERIC_QUERY_WORDS = frozenset(
 
 _MIN_CONTENT_COVERAGE = 0.5
 
+_NUMERIC_QUESTION_WORDS = frozenset(
+    {"many", "much", "long", "often", "quickly", "frequently"}
+)
+
 # Question-form words with no topical meaning; excluded from the coverage
 # denominator so they cannot cause an otherwise supported answer to abstain.
 _QUESTION_SCAFFOLD_WORDS = frozenset(
@@ -471,9 +475,15 @@ class RagAnswerService:
                 candidate
                 for candidate in clause_candidates
                 if self._content_match_count(candidate, content_terms)
-                >= required_matches
+                >= self._numeric_adjusted(
+                    candidate[4], clause_terms, required_matches
+                )
                 and self._content_match_count(candidate, content_terms)
-                >= _MIN_CONTENT_COVERAGE * len(content_terms)
+                >= self._numeric_adjusted(
+                    candidate[4],
+                    clause_terms,
+                    _MIN_CONTENT_COVERAGE * len(content_terms),
+                )
                 and self._has_distinctive_match(
                     candidate[4], candidate[3].heading_path, content_terms
                 )
@@ -604,6 +614,17 @@ class RagAnswerService:
         if len(normalized) < 10:
             return True
         return cls._is_procedural_lead_in(statement)
+
+    def _numeric_adjusted(
+        self, statement: str, clause_terms: frozenset[str], threshold: float
+    ) -> float:
+        asked = {self._normalize_term(w) for w in _NUMERIC_QUESTION_WORDS}
+        if not (clause_terms & asked):
+            return threshold
+        has_number = re.search(r"\d", statement) or (
+            self._terms(statement) & _NUMBER_WORDS
+        )
+        return min(threshold, 3) if has_number else threshold
 
     def _satisfies_quantity(
         self, statement: str, clause_terms: frozenset[str]
