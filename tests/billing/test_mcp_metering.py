@@ -109,3 +109,61 @@ def test_failed_extraction_is_not_metered(monkeypatch):
     request.state.bintu_principal = principal()
     assert call(request)["result"]["isError"] is True
     assert not hasattr(request.state, "bintu_usage_event")
+
+
+def _quota_request(monkeypatch, result, with_principal=True):
+    seen = []
+
+    async def checker(*args):
+        seen.append(args)
+        return result
+
+    request = make_request()
+    request.app.state.entitlement_checker = checker
+    request.app.state.settings = SimpleNamespace(
+        supabase_url="http://x", supabase_service_role_key="k"
+    )
+    if with_principal:
+        request.state.bintu_principal = principal()
+    fetched = []
+
+    async def fetch(*args, **kwargs):
+        fetched.append(1)
+        raise AssertionError("fetch must not run")
+
+    patch_pipeline(monkeypatch, {})
+    return request, seen, fetched, fetch
+
+
+def test_exhausted_quota_returns_tool_error_before_fetch(monkeypatch):
+    monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "true")
+    request, seen, fetched, fetch = _quota_request(
+        monkeypatch, {"allowed": False, "reason": "quota_exhausted"}
+    )
+    monkeypatch.setattr(streamable, "routes_common_fetch_and_extract", fetch)
+    result = call(request)
+    assert not fetched
+    assert "quota" in str(result).lower()
+    assert any("context_tokens" in args for args in seen)
+
+
+def test_chunk_mode_checks_chunk_tokens(monkeypatch):
+    monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "true")
+    request, seen, fetched, fetch = _quota_request(
+        monkeypatch, {"allowed": False, "reason": "quota_exhausted"}
+    )
+    monkeypatch.setattr(streamable, "routes_common_fetch_and_extract", fetch)
+    chunk_call = {"name": streamable.TOOL_NAME, "arguments": {"url": "https://example.com/", "mode": "chunk"}}
+    settings = SimpleNamespace(render_js_enabled=False)
+    asyncio.run(streamable._tools_call_result(request, settings, 1, chunk_call))
+    assert not fetched
+    assert any("chunk_tokens" in args for args in seen)
+
+
+def test_no_principal_skips_quota_check(monkeypatch):
+    monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "true")
+    request, seen, _, _ = _quota_request(
+        monkeypatch, {"allowed": False}, with_principal=False
+    )
+    call(request)
+    assert not seen
