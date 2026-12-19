@@ -10,6 +10,7 @@ import time
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from bintu.metering.dead_letter import store_dead_letter
 from bintu.metering.models import UsageEvent
 from bintu.metering.request_log import build_request_log, record_request_log
 from bintu.metering.service import record_usage_event
@@ -43,16 +44,18 @@ async def _persist_usage(supabase, event: UsageEvent) -> None:
         )
         return
 
+    last_error_type = None
     for attempt in range(1, PERSIST_ATTEMPTS + 1):
         try:
             await record_usage_event(supabase, event)
             return
         except Exception as error:
+            last_error_type = type(error).__name__
             logger.warning(
                 "usage_event_persistence_failed attempt=%s feature=%s error_type=%s",
                 attempt,
                 event.feature,
-                type(error).__name__,
+                last_error_type,
             )
             if attempt < PERSIST_ATTEMPTS:
                 await asyncio.sleep(RETRY_DELAY_SECONDS)
@@ -61,6 +64,11 @@ async def _persist_usage(supabase, event: UsageEvent) -> None:
         "usage_event_dead_letter reason=persistence_failed event=%s",
         _dead_letter(event),
     )
+    stored = await store_dead_letter(
+        supabase, event, reason="persistence_failed", error_type=last_error_type
+    )
+    if stored:
+        logger.info("usage_dead_letter_stored key=%s", event.idempotency_key)
 
 
 class UsageMeteringMiddleware(BaseHTTPMiddleware):
