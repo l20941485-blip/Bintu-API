@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack
+from typing import Any, ClassVar
 from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import FastAPI
@@ -85,7 +86,7 @@ class FakeDocumentRepository:
             updated_at = "2026-11-21T00:00:00Z"
             revision_count = 1
             chunk_count = 7
-            source_metadata = {
+            source_metadata: ClassVar[dict[str, Any]] = {
                 "authors": ["Ada Lovelace"],
                 "year": 1843,
                 "doi": "10.1000/xyz123",
