@@ -1017,7 +1017,12 @@ class RagAnswerService:
                 normalized = normalized[: -len(suffix)]
                 break
 
-        return normalized
+        return self._TERM_ALIASES.get(normalized, normalized)
+
+    _TERM_ALIASES: ClassVar[dict[str, str]] = {
+        "people": "popul",
+        "inhabitant": "popul",
+    }
 
     _VERIFICATION_STATUS_BY_INTERNAL_STATUS: ClassVar[dict[str, VerificationStatus]] = {
         "verified_exact_source_span": "verified",

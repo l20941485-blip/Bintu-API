@@ -172,3 +172,10 @@ def test_first_unrelated_row_never_answers_a_measure_question():
         picked = [s for _, s, _ in _svc()._select_evidence((_chunk_with(MAYOR_FIRST),), query)]
         assert MAYOR_ROW not in picked
         assert expected in picked
+
+
+def test_people_and_inhabitants_alias_to_population():
+    svc = _svc()
+    assert svc._terms("people") == svc._terms("population")
+    assert svc._terms("inhabitants") == svc._terms("population")
+    assert svc._terms("resident") != svc._terms("population")
