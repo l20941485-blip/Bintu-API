@@ -11,6 +11,33 @@
   },
   "v2": {
     "answerable_questions": 26,
+    "by_answer_type": {
+      "descriptive": {
+        "complete_rate": 1.0,
+        "correct_abstention_rate": 1.0,
+        "wrong_answer": 0
+      },
+      "entity": {
+        "complete_rate": 0.875,
+        "correct_abstention_rate": 0.0,
+        "wrong_answer": 0
+      },
+      "multi_fact": {
+        "complete_rate": 0.6667,
+        "correct_abstention_rate": 0.0,
+        "wrong_answer": 1
+      },
+      "numeric": {
+        "complete_rate": 0.4615,
+        "correct_abstention_rate": 0.9,
+        "wrong_answer": 0
+      },
+      "yes_no": {
+        "complete_rate": 1.0,
+        "correct_abstention_rate": 1.0,
+        "wrong_answer": 0
+      }
+    },
     "complete_rate": 0.6538,
     "correct_abstention_rate": 0.7857,
     "missed_rate": 0.3077,
