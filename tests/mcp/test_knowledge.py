@@ -600,7 +600,10 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
         "_resolve_knowledge_access_context",
         _unauthorized_access_context,
     )
-    req_with_db = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(supabase_client=object())))
+    req_with_db = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(supabase_client=object())),
+        state=SimpleNamespace(),
+    )
 
     unauth_res = asyncio.run(
         assistant_module.call_assistant_tool(

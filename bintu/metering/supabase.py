@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from bintu.integrations.supabase import execute_supabase_rpc
 from bintu.metering.models import UsageEvent
 
 
@@ -10,17 +11,16 @@ class SupabaseUsageEventRepository:
         self._client = client
 
     async def persist(self, event: UsageEvent) -> None:
-        await (
-            self._client.table("usage_events")
-            .insert(
-                {
-                    "identity": event.identity,
-                    "organization_id": event.organization_id,
-                    "source": event.source,
-                    "feature": event.feature,
-                    "quantity": event.quantity,
-                    "occurred_at": event.occurred_at.isoformat(),
-                }
-            )
-            .execute()
+        await execute_supabase_rpc(
+            self._client,
+            "record_bintu_usage",
+            {
+                "p_identity": event.identity,
+                "p_organization_id": event.organization_id,
+                "p_source": event.source,
+                "p_feature": event.feature,
+                "p_quantity": event.quantity,
+                "p_occurred_at": event.occurred_at.isoformat(),
+                "p_idempotency_key": event.idempotency_key,
+            },
         )

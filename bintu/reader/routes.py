@@ -9,7 +9,9 @@ from fastapi import APIRouter, HTTPException, Request, Security
 from pydantic import BaseModel, Field, StrictInt
 
 from bintu.api.dependencies import authenticate_principal
+from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
+from bintu.metering.request_log import set_request_target
 from bintu.metering.service import queue_usage_event
 from bintu.reader.extraction import (
     ReaderDocumentEmpty,
@@ -88,6 +90,11 @@ async def _authorize(request: Request) -> str:
     return principal.user_id
 
 
+async def _enforce_quota(request: Request) -> None:
+    principal = getattr(request.state, "bintu_principal", None)
+    await enforce_entitlement(request, principal, "context_tokens")
+
+
 async def _record_usage(request: Request, quantity: int) -> None:
     client = getattr(request.app.state, "supabase_client", None)
     principal = getattr(request.state, "bintu_principal", None)
@@ -99,13 +106,14 @@ async def _record_usage(request: Request, quantity: int) -> None:
         UsageEvent.now(
             identity=principal.user_id,
             source="reader",
-            feature="reader.read",
+            feature="context_tokens",
             quantity=quantity,
         ),
     )
 
 
 async def _fetch_snapshot(request: Request, payload: ReadRequest):
+    set_request_target(request, payload.url)
     settings = request.app.state.settings
     target_id = hashlib.sha256(payload.url.encode("utf-8")).hexdigest()[:12]
 
@@ -218,6 +226,7 @@ async def _fetch_snapshot(request: Request, payload: ReadRequest):
 )
 async def read_document(request: Request, payload: ReadRequest):
     owner = await _authorize(request)
+    await _enforce_quota(request)
     snapshot = await _fetch_snapshot(request, payload)
     result = request.app.state.reader_store.create(
         snapshot,
@@ -236,6 +245,7 @@ async def read_document(request: Request, payload: ReadRequest):
 )
 async def continue_document(request: Request, payload: ContinueRequest):
     owner = await _authorize(request)
+    await _enforce_quota(request)
     try:
         result = request.app.state.reader_store.read(
             payload.cursor,
