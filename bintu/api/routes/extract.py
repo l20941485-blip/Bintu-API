@@ -39,6 +39,7 @@ from bintu.errors.upstream import translate_upstream_error
 from bintu.extraction.sections import select_sections
 from bintu.extraction.summarizer import summary_text_from_payload
 from bintu.extraction.token_budget import truncate_to_token_budget
+from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.extraction import queue_extraction_usage
 from bintu.metering.request_log import set_request_target
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
@@ -90,6 +91,8 @@ async def scrape_text(
     principal = await authenticate_scrape_caller(
         request, settings, routes_common.verify_api_access
     )
+    if principal is not None:
+        await enforce_entitlement(request, principal, "context_tokens")
 
     if max_tokens < 100 or max_tokens > 50000:
         raise HTTPException(

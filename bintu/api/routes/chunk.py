@@ -33,6 +33,7 @@ from bintu.extraction.context import split_into_chunks
 from bintu.extraction.output import TOKEN_METHOD, sanitize_url
 from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.metering.billing import classify_usage
+from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.extraction import queue_extraction_usage
 from bintu.metering.request_log import set_request_target
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
@@ -109,6 +110,8 @@ async def scrape_chunks(
     principal = await authenticate_scrape_caller(
         request, settings, routes_common.verify_api_access
     )
+    if principal is not None:
+        await enforce_entitlement(request, principal, "chunk_tokens")
 
     resolved_max_tokens = (
         _resolve_int_override(max_tokens)
