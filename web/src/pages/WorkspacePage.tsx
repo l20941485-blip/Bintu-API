@@ -20,6 +20,7 @@ import { toThreadMessage, type ChatMessage, type CitationItem } from './workspac
 import { CitationInspector } from './workspace/CitationInspector';
 import { SettingsPanel } from './workspace/SettingsPanel';
 import { UserMenu } from './workspace/UserMenu';
+import { CitationBadge } from './workspace/CitationBadge';
 import { toSourceView, sourceMetaById } from './workspace/sourceView';
 
 type IngestTab = 'files' | 'urls' | 'raw';
@@ -200,17 +201,12 @@ function renderFormattedAnswer(
       const cite = refMap.get(refCode);
       if (cite) {
         return (
-          <button
+          <CitationBadge
             key={`${refCode}-${idx}`}
-            type="button"
-            data-cite-ref={cite.ref}
-            data-source-id={cite.sourceId}
-            data-chunk-id={cite.chunkId}
-            onClick={() => onSelectCitation(cite.sourceId, cite.chunkId)}
-            className={`cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-xs font-semibold ${citationColor(cite.ref).bg} ${citationColor(cite.ref).text} hover:ring-1 hover:ring-current transition-shadow cursor-pointer`}
-          >
-            [{cite.ref}]
-          </button>
+            cite={cite}
+            answer={text}
+            onSelect={onSelectCitation}
+          />
         );
       }
     }
