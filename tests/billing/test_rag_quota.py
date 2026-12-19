@@ -82,7 +82,7 @@ def test_exhausted_quota_blocks_answer(monkeypatch):
 
 def test_missing_subscription_returns_402(monkeypatch):
     monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "true")
-    response, service, queue, _ = _run(
+    response, service, _queue, _ = _run(
         _result({"allowed": False, "reason": "subscription_required"})
     )
     assert response.status_code == 402
@@ -98,7 +98,7 @@ def test_allowed_reaches_answer_service(monkeypatch):
 
 def test_enforcement_off_skips_checker(monkeypatch):
     monkeypatch.delenv("BINTU_ENFORCE_QUOTAS", raising=False)
-    response, service, _, seen = _run(
+    response, _service, _, seen = _run(
         _result({"allowed": False, "reason": "quota_exhausted"})
     )
     assert response.status_code == 418

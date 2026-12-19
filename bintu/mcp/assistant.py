@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import uuid
+from types import SimpleNamespace
 from typing import Any, Literal
 
 from fastapi import HTTPException, Request
@@ -25,8 +26,6 @@ from bintu.api.dependencies import (
 )
 from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result, retry_policy_for_code
 from bintu.mcp.schemas import TOOL_NAME
-from types import SimpleNamespace
-
 from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event

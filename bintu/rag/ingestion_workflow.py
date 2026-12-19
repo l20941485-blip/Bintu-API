@@ -12,8 +12,8 @@ from bintu.api import scrape_adapter as routes_common
 from bintu.api.scrape_adapter import fetch_and_extract
 from bintu.extraction.output import sanitize_url
 from bintu.extraction.rag_chunking import split_semantic_chunks
-from bintu.rag.embedding_store import SupabaseEmbeddingStore
 from bintu.metering.enforcement import enforce_storage
+from bintu.rag.embedding_store import SupabaseEmbeddingStore
 from bintu.rag.ingestion import ExtractionIngestionRequest, RagIngestionService
 from bintu.rag.models import IngestedRevision
 from bintu.rag.supabase import SupabaseChunkRepository

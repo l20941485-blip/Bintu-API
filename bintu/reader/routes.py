@@ -9,9 +9,9 @@ from fastapi import APIRouter, HTTPException, Request, Security
 from pydantic import BaseModel, Field, StrictInt
 
 from bintu.api.dependencies import authenticate_principal
+from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
 from bintu.metering.request_log import set_request_target
-from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.service import queue_usage_event
 from bintu.reader.extraction import (
     ReaderDocumentEmpty,
