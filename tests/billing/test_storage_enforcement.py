@@ -58,3 +58,13 @@ async def test_service_documents_are_unmetered(monkeypatch):
         raise AssertionError("must not be called")
 
     await enforcement.enforce_storage(_request(checker), _ctx("service"), "hello")
+
+
+@pytest.mark.asyncio
+async def test_check_failure_fails_open(monkeypatch):
+    monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "true")
+
+    async def checker(*args):
+        raise RuntimeError("supabase down")
+
+    await enforcement.enforce_storage(_request(checker), _ctx(), "hello")
