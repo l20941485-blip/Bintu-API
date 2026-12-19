@@ -1,0 +1,473 @@
+
+===== 1. BILLING FILES (masked) =====
+
+----- bintu/billing/service.py (41 lines) -----
+"""Bintu entitlement decisions and usage aggregation."""
+
+from __future__ import annotations
+
+from typing import Protocol
+
+from bintu.billing.models import EntitlementDecision
+from bintu.metering.models import UsageEvent
+
+
+class BillingRepository(Protocol):
+    async def check_entitlement(
+        self,
+        *,
+        user_id: str,
+        organization_id: str | None,
+        feature: str,
+    ) -> EntitlementDecision: ...
+
+    async def record_usage(self, event: UsageEvent) -> None: ...
+
+
+class BillingService:
+    def __init__(self, repository: BillingRepository) -> None:
+        self._repository = repository
+
+    async def check_entitlement(
+        self,
+        *,
+        user_id: str,
+        organization_id: str | None,
+        feature: str,
+    ) -> EntitlementDecision:
+        return await self._repository.check_entitlement(
+            user_id=user_id,
+            organization_id=organization_id,
+            feature=feature,
+        )
+
+    async def record_usage(self, event: UsageEvent) -> None:
+        await self._repository.record_usage(event)
+
+----- bintu/billing/models.py (15 lines) -----
+"""Billing-owned domain types."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class EntitlementDecision:
+    allowed: bool
+    reason: str
+    organization_id: str | None
+    feature: str
+    remaining: int | None
+    limit: int | None
+
+----- bintu/billing/supabase.py (60 lines) -----
+"""Supabase boundary for Bintu entitlements and usage aggregates."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from bintu.billing.models import EntitlementDecision
+from bintu.integrations.supabase import execute_supabase_rpc
+from bintu.metering.models import UsageEvent
+
+
+class SupabaseBillingRepository:
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    async def check_entitlement(
+        self,
+        *,
+        user_id: str,
+        organization_id: str | None,
+        feature: str,
+    ) -> EntitlementDecision:
+        response = await execute_supabase_rpc(
+            self._client,
+            "check_bintu_entitlement",
+            {
+                "p_user_id": user_id,
+                "p_organization_id": organization_id,
+                "p_feature": feature,
+            },
+        )
+        result = response.data
+        if not isinstance(result, dict):
+            raise ValueError("Invalid entitlement response from Supabase")
+        return EntitlementDecision(
+            allowed=bool(result.get("allowed")),
+            reason=str(result.get("reason", "entitlement_denied")),
+            organization_id=organization_id,
+            feature=feature,
+            remaining=result.get("remaining")
+            if isinstance(result.get("remaining"), int)
+            else None,
+            limit=result.get("limit")
+            if isinstance(result.get("limit"), int)
+            else None,
+        )
+
+    async def record_usage(self, event: UsageEvent) -> None:
+        await execute_supabase_rpc(
+            self._client,
+            "record_bintu_usage",
+            {
+                "p_identity": event.identity,
+                "p_organization_id": event.organization_id,
+                "p_source": event.source,
+                "p_feature": event.feature,
+                "p_quantity": event.quantity,
+                "p_occurred_at": event.occurred_at.isoformat(),
+            },
+        )
+
+----- bintu/metering/billing.py (76 lines) -----
+"""Pure billing-policy classification for Bintu usage events.
+
+This module does not persist usage, calculate currency amounts, or alter the
+existing Supabase RPC contract. It classifies a successful or failed
+extraction into the billing unit and cache-credit state required by policy.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+BillingUnit = Literal["context_tokens", "chunk_tokens"]
+
+
+_RATE_PER_MILLION_USD: dict[tuple[BillingUnit, bool], float] = {
+    ("context_tokens", False): 2.00,
+    ("context_tokens", True): 0.40,
+    ("chunk_tokens", False): 0.25,
+    ("chunk_tokens", True): 0.25,
+}
+
+
+def estimate_cost_usd(
+    *,
+    billable_units: int,
+    unit: BillingUnit,
+    cache_credit_applied: bool,
+) -> float:
+    """Estimate cost in USD from billable token units and billing policy."""
+    units = max(0, int(billable_units))
+    if units == 0:
+        return 0.0
+    rate = _RATE_PER_MILLION_USD[(unit, bool(cache_credit_applied))]
+    return round((units * rate) / 1_000_000, 6)
+
+
+@dataclass(frozen=True)
+class BillingDecision:
+    billable_units: int
+    unit: BillingUnit
+    cache_credit_applied: bool
+    estimated_cost_usd: float = 0.0
+
+
+def classify_usage(
+    *,
+    tokens: int,
+    mode: str,
+    cache_hit: bool,
+    extraction_failed: bool = False,
+    quality_rejected: bool = False,
+) -> BillingDecision:
+    """Classify usage without changing persistence or public response shape."""
+    unit: BillingUnit = "chunk_tokens" if mode == "chunk" else "context_tokens"
+    billable_units = max(0, int(tokens))
+
+    if extraction_failed or quality_rejected:
+        return BillingDecision(
+            billable_units=0,
+            unit=unit,
+            cache_credit_applied=False,
+            estimated_cost_usd=0.0,
+        )
+
+    credit_applied = bool(cache_hit)
+    return BillingDecision(
+        billable_units=billable_units,
+        unit=unit,
+        cache_credit_applied=credit_applied,
+        estimated_cost_usd=estimate_cost_usd(
+            billable_units=billable_units,
+            unit=unit,
+            cache_credit_applied=credit_applied,
+        ),
+    )
+
+----- bintu/metering/service.py (42 lines) -----
+"""Usage policy and event handling for Bintu metering.
+
+This module owns usage intent, event scheduling, and the service boundary between request handling and Supabase persistence.
+
+Important boundaries, invariants, and compatibility notes are documented here so the module stays focused on its owned behavior without drifting into unrelated routing or storage concerns.
+"""
+
+from starlette.requests import Request
+
+from bintu.integrations.supabase import DATABASE_TIMEOUT_SECONDS
+from bintu.metering.models import UsageEvent
+from bintu.metering.supabase import SupabaseUsageEventRepository
+
+
+def queue_usage_event(request: Request, event: UsageEvent) -> None:
+    request.state.bintu_usage_event = event
+
+
+async def record_usage_event(supabase, event: UsageEvent) -> None:
+    await MeteringService(
+        SupabaseUsageEventRepository(supabase),
+        timeout_seconds=DATABASE_TIMEOUT_SECONDS,
+    ).record(event)
+
+
+class MeteringService:
+    def __init__(
+        self,
+        repository: SupabaseUsageEventRepository,
+        *,
+        timeout_seconds: float = DATABASE_TIMEOUT_SECONDS,
+    ) -> None:
+        self._repository = repository
+        self._timeout_seconds = timeout_seconds
+
+    async def record(self, event: UsageEvent) -> None:
+        import asyncio
+
+        await asyncio.wait_for(
+            self._repository.persist(event),
+            timeout=self._timeout_seconds,
+        )
+
+----- bintu/metering/models.py (47 lines) -----
+"""Metering-owned usage event contract."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+
+@dataclass(frozen=True)
+class UsageEvent:
+    identity: str
+    source: str
+    feature: str
+    quantity: int
+    occurred_at: datetime
+    organization_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.identity.strip():
+            raise ValueError("identity must not be blank")
+        if not self.source.strip():
+            raise ValueError("source must not be blank")
+        if not self.feature.strip():
+            raise ValueError("feature must not be blank")
+        if self.quantity < 0:
+            raise ValueError("quantity must not be negative")
+        if self.occurred_at.tzinfo is None:
+            raise ValueError("occurred_at must be timezone-aware")
+
+    @classmethod
+    def now(
+        cls,
+        *,
+        identity: str,
+        source: str,
+        feature: str,
+        quantity: int,
+        organization_id: str | None = None,
+    ) -> UsageEvent:
+        return cls(
+            identity=identity,
+            source=source,
+            feature=feature,
+            quantity=quantity,
+            occurred_at=datetime.now(UTC),
+            organization_id=organization_id,
+        )
+
+----- bintu/metering/supabase.py (26 lines) -----
+"""Persistence for Bintu usage events."""
+
+from typing import Any
+
+from bintu.metering.models import UsageEvent
+
+
+class SupabaseUsageEventRepository:
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    async def persist(self, event: UsageEvent) -> None:
+        await (
+            self._client.table("usage_events")
+            .insert(
+                {
+                    "identity": event.identity,
+                    "organization_id": event.organization_id,
+                    "source": event.source,
+                    "feature": event.feature,
+                    "quantity": event.quantity,
+                    "occurred_at": event.occurred_at.isoformat(),
+                }
+            )
+            .execute()
+        )
+
+----- bintu/middleware/usage.py (39 lines) -----
+"""Persistence coordinator for explicitly queued usage events."""
+
+from __future__ import annotations
+
+import logging
+
+from fastapi import Request
+from starlette.middleware.base import BaseHTTPMiddleware
+
+from bintu.metering.models import UsageEvent
+from bintu.metering.service import record_usage_event
+
+logger = logging.getLogger("bintu.metering")
+
+
+class UsageMeteringMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        event = getattr(request.state, "bintu_usage_event", None)
+        if not isinstance(event, UsageEvent):
+            return response
+
+        supabase = getattr(request.app.state, "supabase_client", None)
+        if supabase is None:
+            logger.warning(
+                "usage_event_not_persisted reason=database_unavailable feature=%s",
+                event.feature,
+            )
+            return response
+
+        try:
+            await record_usage_event(supabase, event)
+        except Exception as error:
+            logger.exception(
+                "usage_event_persistence_failed feature=%s error_type=%s",
+                event.feature,
+                type(error).__name__,
+            )
+        return response
+
+===== 2. WHO IMPORTS EACH BILLING MODULE (overlap check) =====
+bintu/api/routes/documents.py:18:from bintu.metering.models import UsageEvent
+bintu/api/routes/documents.py:19:from bintu.metering.service import queue_usage_event
+bintu/api/routes/rag.py:45:from bintu.metering.models import UsageEvent
+bintu/api/routes/rag.py:46:from bintu.metering.service import queue_usage_event
+bintu/billing/__init__.py:3:from bintu.billing.models import EntitlementDecision
+bintu/billing/__init__.py:4:from bintu.billing.service import BillingService
+bintu/billing/service.py:7:from bintu.billing.models import EntitlementDecision
+bintu/billing/service.py:8:from bintu.metering.models import UsageEvent
+bintu/billing/supabase.py:7:from bintu.billing.models import EntitlementDecision
+bintu/billing/supabase.py:9:from bintu.metering.models import UsageEvent
+bintu/extraction/context.py:789:    from bintu.metering.billing import classify_usage
+bintu/extraction/output.py:24:from bintu.metering.billing import classify_usage
+bintu/metering/__init__.py:8:from bintu.metering.models import UsageEvent
+bintu/metering/__init__.py:9:from bintu.metering.service import record_usage_event
+bintu/metering/service.py:11:from bintu.metering.models import UsageEvent
+bintu/metering/service.py:12:from bintu.metering.supabase import SupabaseUsageEventRepository
+bintu/metering/supabase.py:5:from bintu.metering.models import UsageEvent
+bintu/middleware/usage.py:10:from bintu.metering.models import UsageEvent
+bintu/middleware/usage.py:11:from bintu.metering.service import record_usage_event
+bintu/reader/routes.py:12:from bintu.metering.models import UsageEvent
+bintu/reader/routes.py:13:from bintu.metering.service import queue_usage_event
+
+===== 3. DUPLICATE SYMBOLS BETWEEN billing/ AND metering/ =====
+names defined in both:
+
+===== 4. METERING RESILIENCE TEST ACROSS BRANCHES =====
+--- history in any branch
+a4202a4 feat(v1): establish Bintu-native identity, access, billing, and knowledge baseline
+92237e7 refactor: rename package and MCP tools to Bintu
+cd72c21 Agent host session 06abfe57-4e4f-464f-a595-7e038e385ce4 - turn 5
+2623901 Agent host session 06abfe57-4e4f-464f-a595-7e038e385ce4 - baseline checkpoint
+9a1d583 Agent host session e0141467-5c26-4e4f-a81e-ceb86c7d33fd - baseline checkpoint
+7734e7e Agent host session 9e312749-798c-4f2d-90f1-6a779cd0c632 - baseline checkpoint
+ece57c7 feat(metering): complete MCPize identity, cache-hit, and resilience accounting
+--- other tests mentioning usage failure / redaction
+tests/unit/__pycache__/test_metering_resilience.cpython-312-pytest-9.2.0.pyc
+tests/unit/__pycache__/test_metering_resilience.cpython-314-pytest-9.1.1.pyc
+tests/unit/__pycache__/test_metering_resilience.cpython-314.pyc
+tests/unit/__pycache__/test_token_metering.cpython-312-pytest-9.2.0.pyc
+tests/unit/__pycache__/test_token_metering.cpython-314-pytest-9.1.1.pyc
+tests/unit/__pycache__/test_token_metering.cpython-314.pyc
+tests/_quarantine/legacy/test_metering_resilience.py.txt
+tests/_quarantine/legacy/test_token_metering.py.txt
+
+===== 5. FAIL-OPEN AND ZERO-TOKEN HANDLING =====
+bintu/middleware/usage.py:25:            logger.warning(
+bintu/middleware/usage.py:33:        except Exception as error:
+bintu/middleware/usage.py:34:            logger.exception(
+bintu/metering/billing.py:31:    units = max(0, int(billable_units))
+bintu/metering/billing.py:56:    billable_units = max(0, int(tokens))
+bintu/metering/models.py:20:            raise ValueError("identity must not be blank")
+bintu/metering/models.py:22:            raise ValueError("source must not be blank")
+bintu/metering/models.py:24:            raise ValueError("feature must not be blank")
+bintu/metering/models.py:26:            raise ValueError("quantity must not be negative")
+bintu/metering/models.py:28:            raise ValueError("occurred_at must be timezone-aware")
+bintu/billing/supabase.py:34:            raise ValueError("Invalid entitlement response from Supabase")
+
+===== 6. WHICH REQUESTS ARE BILLABLE / METERED =====
+bintu/middleware/usage.py:13:logger = logging.getLogger("bintu.metering")
+bintu/middleware/usage.py:19:        event = getattr(request.state, "bintu_usage_event", None)
+bintu/middleware/usage.py:23:        supabase = getattr(request.app.state, "supabase_client", None)
+
+===== 7. IDEMPOTENCY / DUPLICATE-EVENT PROTECTION =====
+supabase/migrations/20261103154300_developer_usage_gateway.sql:58:    on conflict (rapidapi_user) do update
+supabase/migrations/20261121143000_rag_knowledge_core.sql:11:    unique (canonical_url, source_type)
+supabase/migrations/20261121143000_rag_knowledge_core.sql:25:    unique (document_id, content_sha256)
+supabase/migrations/20261121143000_rag_knowledge_core.sql:98:    on conflict (canonical_url, source_type) do update
+supabase/migrations/20261121143000_rag_knowledge_core.sql:124:    on conflict (document_id, content_sha256) do update
+supabase/migrations/20261121143000_rag_knowledge_core.sql:186:        on conflict (chunk_id) do update
+supabase/migrations/20261122100000_rag_ingestion_document_identity.sql:32:    on conflict (canonical_url, source_type) do update
+supabase/migrations/20261122100000_rag_ingestion_document_identity.sql:58:    on conflict (document_id, content_sha256) do update
+supabase/migrations/20261122100000_rag_ingestion_document_identity.sql:120:        on conflict (chunk_id) do update
+supabase/migrations/20261122110000_rag_owner_scoped_documents.sql:13:create unique index if not exists rag_documents_owner_canonical_source_idx
+supabase/migrations/20261122110000_rag_owner_scoped_documents.sql:101:    on conflict (document_id, content_sha256) do update
+supabase/migrations/20261122110000_rag_owner_scoped_documents.sql:163:        on conflict (document_id, chunk_id) do update
+supabase/migrations/20261128160000_rag_strict_docs_partition.sql:113:    on conflict (document_id, content_sha256) do update
+supabase/migrations/20261128160000_rag_strict_docs_partition.sql:175:        on conflict (document_id, chunk_id) do update
+supabase/migrations/20261130130000_rag_revision_chunking_metadata.sql:110:    on conflict (document_id, content_sha256) do update
+supabase/migrations/20261130130000_rag_revision_chunking_metadata.sql:175:        on conflict (document_id, chunk_id) do update
+supabase/migrations/20261130150000_rag_verifiable_citations.sql:120:    on conflict (document_id, content_sha256) do update
+supabase/migrations/20261130150000_rag_verifiable_citations.sql:189:        on conflict (document_id, chunk_id) do update
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:34:on conflict (id) do nothing;
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:45:    on conflict (id) do nothing;
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:177:    key_hash text not null unique,
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:253:create unique index if not exists documents_personal_source_key
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:256:create unique index if not exists documents_collection_source_key
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:259:create unique index if not exists documents_public_source_key
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:262:create unique index if not exists documents_organization_source_key
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:288:create unique index if not exists documents_public_source_key
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:306:    unique (document_id, content_sha256)
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:363:    name text not null unique,
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:387:    unique (subscription_id, feature),
+supabase/migrations/20261202120000_bintu_v1_foundation.sql:621:        on conflict (owner_user_id, canonical_url, source_type)
+
+===== 8. TITLE-METADATA TESTS (citation_title / dc.title) =====
+Binary file tests/documents/__pycache__/test_metadata_title.cpython-312-pytest-9.2.0.pyc matches
+Binary file bintu/documents/__pycache__/metadata.cpython-312.pyc matches
+--- fixtures that look like PLOS or journal pages
+
+===== 9. DUPLICATE TEST FILE NAMES =====
+test_api_key_organization_binding.py
+tests/access/test_api_key_organization_binding.py
+tests/identity/test_api_key_organization_binding.py
+  -> differ
+
+===== 10. FOCUSED TEST RUN =====
+Python was not found; run without arguments to install from the Microsoft Store, or disable this shortcut from Settings > Apps > Advanced app settings > App execution aliases.

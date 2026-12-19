@@ -82,3 +82,34 @@ def test_enforcement_off_ignores_exhausted(monkeypatch):
     response, scrape, _, _ = _run({"allowed": False})
     assert response.status_code == 418
     scrape.assert_awaited_once()
+
+
+def test_allowed_quota_reaches_scrape(monkeypatch):
+    monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "true")
+    response, scrape, queue, seen = _run({"allowed": True, "reason": None})
+    assert response.status_code == 418
+    scrape.assert_awaited_once()
+    assert seen
+
+
+def test_enforcement_off_ignores_exhausted_quota(monkeypatch):
+    monkeypatch.delenv("BINTU_ENFORCE_QUOTAS", raising=False)
+    response, scrape, queue, seen = _run({"allowed": False, "reason": "quota_exhausted"})
+    assert response.status_code == 418
+    scrape.assert_awaited_once()
+
+
+def test_checker_error_fails_open(monkeypatch):
+    monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "true")
+
+    async def boom(*args):
+        raise RuntimeError("db down")
+
+    scrape = AsyncMock(side_effect=HTTPException(status_code=418, detail="reached"))
+    client, _ = _client(None)
+    client.app.state.entitlement_checker = boom
+    p1, p2, p3, p4 = _patches(scrape)
+    with p1, p2, p3, p4:
+        response = client.post(URL, json=BODY, headers=HEADERS)
+    assert response.status_code == 418
+    scrape.assert_awaited_once()

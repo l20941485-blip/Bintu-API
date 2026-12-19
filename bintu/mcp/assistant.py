@@ -25,6 +25,11 @@ from bintu.api.dependencies import (
 )
 from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result, retry_policy_for_code
 from bintu.mcp.schemas import TOOL_NAME
+from types import SimpleNamespace
+
+from bintu.metering.enforcement import enforce_entitlement
+from bintu.metering.models import UsageEvent
+from bintu.metering.service import queue_usage_event
 from bintu.rag.answer import RagAnswerService
 from bintu.rag.ingestion_workflow import ingest_public_knowledge
 from bintu.rag.refresh_workflow import refresh_user_knowledge
@@ -1079,6 +1084,20 @@ async def _call_assistant_tool_impl(
             str(detail.get("message", "A valid sign-in session is required.")),
         )
 
+    principal = getattr(request.state, "bintu_principal", None) or SimpleNamespace(
+        user_id=access_context.user_id,
+        organization_id=access_context.organization_id,
+    )
+    try:
+        await enforce_entitlement(request, principal, "rag.answer")
+    except HTTPException as error:
+        detail = error.detail if isinstance(error.detail, dict) else {}
+        return _tool_error(
+            str(detail.get("code", "quota_exceeded")),
+            str(detail.get("message", "Plan quota exhausted or subscription missing.")),
+            "Upgrade your plan or wait for the next billing period.",
+        )
+
     repository = SupabaseRetrievalRepository(supabase_client)
     retrieval = RagRetrievalService(repository)
     answer_service = RagAnswerService(retrieval)
@@ -1093,6 +1112,17 @@ async def _call_assistant_tool_impl(
         )
     except TimeoutError:
         return _timeout_tool_error("retrieval")
+
+    queue_usage_event(
+        request,
+        UsageEvent.now(
+            identity=access_context.user_id,
+            organization_id=access_context.organization_id,
+            source="mcp",
+            feature="rag.answer",
+            quantity=1,
+        ),
+    )
 
     return _tool_result(
         {

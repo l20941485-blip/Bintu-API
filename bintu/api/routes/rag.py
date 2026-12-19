@@ -42,6 +42,7 @@ from bintu.audit.hooks import (
     record_service_ingest_audit,
 )
 from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
 from bintu.rag.answer import RagAnswerService
@@ -126,6 +127,8 @@ async def answer_question(
         request.app.state.rate_limiter.check,
         identity,
     )
+
+    await enforce_entitlement(request, principal, "rag.answer")
 
     repository = SupabaseRetrievalRepository(supabase_client)
     retrieval = RagRetrievalService(repository)
@@ -215,6 +218,8 @@ async def mobile_answer_question(
         request.app.state.rate_limiter.check,
         identity,
     )
+
+    await enforce_entitlement(request, principal, "rag.answer")
 
     repository = SupabaseRetrievalRepository(supabase_client)
     retrieval = RagRetrievalService(repository)
