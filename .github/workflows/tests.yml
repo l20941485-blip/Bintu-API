@@ -32,7 +32,6 @@ jobs:
       - name: Run offline test suite
         env:
           BINTU_API_KEY: ci_test_placeholder_key_string_32_chars_long
-          BINTU_API_KEY: ci_test_placeholder_key_string_32_chars_long
           BINTU_BASE_URL: http://127.0.0.1:8000
           BINTU_SMOKE_TARGET_URL: http://127.0.0.1:8000
         run: |
