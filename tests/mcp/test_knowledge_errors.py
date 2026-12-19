@@ -50,7 +50,7 @@ def test_assistant_knowledge_core_unavailable_is_structured() -> None:
                     "domain": "knowledge",
                     "action": "ask_knowledge",
                     "query": "What does this document say?",
-                    "document_id": "doc_123",
+                    "document_id": "00000000-0000-4000-8000-000000000123",
                 }
             },
         )

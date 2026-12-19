@@ -23,6 +23,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Security
 from bintu.api import scrape_adapter as routes_common
 from bintu.api.dependencies import (
     authenticate_principal,
+    authenticate_scrape_caller,
     authorize_access,
     require_access_context,
 )
@@ -38,6 +39,9 @@ from bintu.errors.upstream import translate_upstream_error
 from bintu.extraction.sections import select_sections
 from bintu.extraction.summarizer import summary_text_from_payload
 from bintu.extraction.token_budget import truncate_to_token_budget
+from bintu.metering.enforcement import enforce_entitlement
+from bintu.metering.extraction import queue_extraction_usage
+from bintu.metering.request_log import set_request_target
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
 from bintu.scraper.fetcher import _compute_approx_tokens
 from bintu.security.auth import (
@@ -84,7 +88,11 @@ async def scrape_text(
     quality_minimum_score: float = Query(default=0.0, ge=0.0, le=1.0),
 ) -> ScrapeTextResponse:
     settings = request.app.state.settings
-    routes_common.verify_api_access(request, settings)
+    principal = await authenticate_scrape_caller(
+        request, settings, routes_common.verify_api_access
+    )
+    if principal is not None:
+        await enforce_entitlement(request, principal, "context_tokens")
 
     if max_tokens < 100 or max_tokens > 50000:
         raise HTTPException(
@@ -132,7 +140,7 @@ async def scrape_text(
             },
         )
 
-    return await _scrape_text(
+    response = await _scrape_text(
         request,
         url,
         include_nav,
@@ -154,6 +162,15 @@ async def scrape_text(
         quality_policy_mode=quality_policy_mode,
         quality_minimum_score=quality_minimum_score,
     )
+    if principal is not None:
+        queue_extraction_usage(
+            request,
+            getattr(response, "usage", None),
+            identity=principal.user_id,
+            organization_id=principal.organization_id,
+            source="rest",
+        )
+    return response
 
 
 @router.post(
@@ -179,6 +196,7 @@ async def mobile_scrape_text(
     access_context = require_access_context(
         await authorize_access(request, principal)
     )
+    await enforce_entitlement(request, access_context, "context_tokens")
 
     if payload.render_js and not settings.render_js_enabled:
         raise HTTPException(
@@ -190,7 +208,7 @@ async def mobile_scrape_text(
             },
         )
 
-    return await _scrape_text(
+    response = await _scrape_text(
         request,
         payload.url,
         payload.include_nav,
@@ -206,6 +224,14 @@ async def mobile_scrape_text(
         summary_mode=payload.summary_mode,
         summary_sentence_count=payload.summary_sentence_count,
     )
+    queue_extraction_usage(
+        request,
+        getattr(response, "usage", None),
+        identity=access_context.user_id,
+        organization_id=access_context.organization_id,
+        source="mobile",
+    )
+    return response
 
 
 async def _scrape_text(
@@ -232,6 +258,7 @@ async def _scrape_text(
 ) -> ScrapeTextResponse:
     settings = request.app.state.settings
     request_id = getattr(getattr(request, "state", None), "request_id", None) or uuid.uuid4().hex
+    set_request_target(request, url)
 
     try:
         await asyncio.to_thread(

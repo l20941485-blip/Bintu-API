@@ -47,6 +47,7 @@ from pydantic import ValidationError
 from bintu.api import mcp_adapter
 from bintu.api.scrape_adapter import fetch_and_extract as routes_common_fetch_and_extract
 from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result
+from bintu.identity.service import IdentityService
 from bintu.identity.supabase import SupabaseAPIKeyRepository
 from bintu.mcp.assistant import ASSISTANT_TOOL_NAME, CHAT_TOOL_NAME, call_assistant_tool, call_chat_tool
 from bintu.mcp.protocol import (
@@ -104,6 +105,8 @@ from bintu.mcp.protocol import (
 )
 from bintu.mcp.schemas import TOOL_NAME
 from bintu.mcp.tools import ToolArguments
+from bintu.metering.enforcement import enforce_entitlement
+from bintu.metering.extraction import queue_extraction_usage
 from bintu.observability import (
     log_extraction_completed,
     log_extraction_failed,
@@ -139,7 +142,15 @@ async def _database_key_accepted(request: Request) -> bool:
     except Exception:
         logger.warning("mcp_api_key_lookup_failed")
         return False
-    return verified is not None
+    if verified is None:
+        return False
+    request.state.bintu_principal = IdentityService.principal_for_api_key(
+        verified.user_id,
+        verified.scopes,
+        organization_id=verified.organization_id,
+        api_key_id=verified.api_key_id,
+    )
+    return True
 
 
 def _rpc_result(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
@@ -306,6 +317,26 @@ async def _tools_call_result(
                 )
             ),
         )
+
+    principal = getattr(request.state, "bintu_principal", None)
+    if principal is not None:
+        from fastapi import HTTPException as _QuotaHTTPException
+
+        feature = "chunk_tokens" if arguments.mode == "chunk" else "context_tokens"
+        try:
+            await enforce_entitlement(request, principal, feature)
+        except _QuotaHTTPException as error:
+            detail = error.detail if isinstance(error.detail, dict) else {}
+            return _rpc_result(
+                request_id,
+                _tool_error_result(
+                    ToolError(
+                        str(detail.get("code", "quota_exceeded")),
+                        str(detail.get("message", "Plan quota exhausted or subscription missing.")),
+                        "Upgrade your plan or wait for the next billing period.",
+                    )
+                ),
+            )
 
     if arguments.render_js and not settings.render_js_enabled:
         log_extraction_failed(
@@ -519,6 +550,15 @@ async def _tools_call_result(
         arguments.url,
         restore_section_headings=True,
     )
+    principal = getattr(request.state, "bintu_principal", None)
+    if principal is not None:
+        queue_extraction_usage(
+            request,
+            envelope.get("usage") if isinstance(envelope, dict) else None,
+            identity=principal.user_id,
+            organization_id=principal.organization_id,
+            source="mcp",
+        )
     return _rpc_result(
         request_id,
         {

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
+from collections.abc import Callable
+from typing import Any
 
 from fastapi import HTTPException, Request
 
@@ -41,6 +44,12 @@ def require_access_context(decision: AccessDecision) -> AccessContext:
 
 
 async def authenticate_principal(request: Request) -> Principal:
+    principal = await _resolve_principal(request)
+    request.state.bintu_principal = principal
+    return principal
+
+
+async def _resolve_principal(request: Request) -> Principal:
     settings = request.app.state.settings
     authorization = request.headers.get("Authorization", "")
     scheme, separator, token = authorization.partition(" ")
@@ -124,9 +133,37 @@ async def authorize_access(
     return decision
 
 
+async def authenticate_scrape_caller(
+    request: Request,
+    settings: Any,
+    verify_shared: Callable[[Request, Any], None],
+) -> Principal | None:
+    """Authenticate a scrape/chunk caller; return a principal for customer keys.
+
+    Customer ``bintu_`` keys resolve to a metered principal. Anything else
+    goes through the existing shared-key check and stays unmetered.
+    """
+    secret = bintu_api_key_from_headers(request.headers)
+    shared = getattr(settings, "api_key", None) or ""
+    if not isinstance(secret, str):
+        secret = ""
+    if not isinstance(shared, str):
+        shared = ""
+    is_shared_key = bool(shared) and hmac.compare_digest(
+        secret.encode("utf-8"), shared.encode("utf-8")
+    )
+    if secret.startswith("bintu_") and not is_shared_key:
+        principal = await authenticate_principal(request)
+        request.state.bintu_principal = principal
+        return principal
+    verify_shared(request, settings)
+    return None
+
+
 __all__ = [
     "api_key_scheme",
     "authenticate_principal",
+    "authenticate_scrape_caller",
     "authorize_access",
     "bearer_scheme",
     "rate_limit_identity",

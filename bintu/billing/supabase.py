@@ -56,5 +56,6 @@ class SupabaseBillingRepository:
                 "p_feature": event.feature,
                 "p_quantity": event.quantity,
                 "p_occurred_at": event.occurred_at.isoformat(),
+                "p_idempotency_key": event.idempotency_key,
             },
         )

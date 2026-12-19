@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from uuid import uuid4
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,7 @@ class UsageEvent:
     quantity: int
     occurred_at: datetime
     organization_id: str | None = None
+    idempotency_key: str = field(default_factory=lambda: uuid4().hex)
 
     def __post_init__(self) -> None:
         if not self.identity.strip():
