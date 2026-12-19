@@ -13,6 +13,7 @@ from bintu.api.scrape_adapter import fetch_and_extract
 from bintu.extraction.output import sanitize_url
 from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.rag.embedding_store import SupabaseEmbeddingStore
+from bintu.metering.enforcement import enforce_storage
 from bintu.rag.ingestion import ExtractionIngestionRequest, RagIngestionService
 from bintu.rag.models import IngestedRevision
 from bintu.rag.supabase import SupabaseChunkRepository
@@ -159,6 +160,7 @@ async def ingest_url_to_knowledge_core(
             },
         )
 
+    await enforce_storage(request, access_context, markdown_text)
     repository = chunk_repository_cls(supabase_client)
     ingestion = ingestion_service_cls(repository)
     ingested = await ingestion.ingest(

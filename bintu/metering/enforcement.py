@@ -69,3 +69,69 @@ async def enforce_entitlement(request: Request, principal: Any, feature: str) ->
             "period_end": result.get("period_end"),
         },
     )
+
+
+_STORAGE_STATUS = 413
+
+
+async def _rpc_storage_check(
+    settings: Any, user_id: str, organization_id: str | None, additional_bytes: int
+) -> dict[str, Any]:
+    base = settings.supabase_url.rstrip("/")
+    key = settings.supabase_service_role_key
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        resp = await client.post(
+            f"{base}/rest/v1/rpc/check_bintu_storage",
+            headers={"apikey": key, "Authorization": f"Bearer {key}"},
+            json={
+                "p_user_id": user_id,
+                "p_organization_id": organization_id,
+                "p_additional_bytes": additional_bytes,
+            },
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+
+async def enforce_storage(request: Request, access_context: Any, text: str) -> None:
+    if access_context is None or not quotas_enforced():
+        return
+    if getattr(access_context, "role", None) in {"service", "public"}:
+        return
+    user_id = getattr(access_context, "user_id", None)
+    if not user_id:
+        return
+    settings = request.app.state.settings
+    if not (
+        getattr(settings, "supabase_url", None)
+        and getattr(settings, "supabase_service_role_key", None)
+    ):
+        return
+    org = getattr(access_context, "organization_id", None)
+    org_id = str(org) if org else None
+    additional = len((text or "").encode("utf-8"))
+    check = getattr(request.app.state, "storage_checker", None)
+    try:
+        if check is not None:
+            result = await check(str(user_id), org_id, additional)
+        else:
+            result = await _rpc_storage_check(settings, str(user_id), org_id, additional)
+    except Exception:
+        logger.exception("storage_check_failed")
+        return
+    if result.get("allowed"):
+        return
+    reason = result.get("reason", "storage_exceeded")
+    status = {"subscription_required": 402, "feature_not_entitled": 403}.get(
+        reason, _STORAGE_STATUS
+    )
+    raise HTTPException(
+        status_code=status,
+        detail={
+            "code": reason,
+            "message": "Storage limit reached or subscription missing.",
+            "used": result.get("used"),
+            "limit": result.get("limit"),
+            "remaining": result.get("remaining"),
+        },
+    )

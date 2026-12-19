@@ -15,6 +15,7 @@ from bintu.documents.limits import DEFAULT_LIMITS, UploadLimits
 from bintu.documents.parsers import ParsedDocument, parse_document
 from bintu.documents.sniff import safe_filename
 from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.metering.enforcement import enforce_storage
 from bintu.rag.ingestion import ExtractionIngestionRequest
 from bintu.rag.ingestion_workflow import _embed_ingested_chunks
 from bintu.rag.models import IngestedRevision
@@ -113,6 +114,7 @@ async def ingest_upload_to_knowledge_core(
             )
         )
 
+    await enforce_storage(request, access_context, parsed.markdown)
     ingestion = ingestion_service_cls(chunk_repository_cls(client))
     ingested = await ingestion.ingest(
         ExtractionIngestionRequest(
