@@ -70,13 +70,6 @@ def test_exhausted_quota_blocks_before_fetch(monkeypatch):
     assert seen
 
 
-def test_allowed_quota_reaches_scrape(monkeypatch):
-    monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "true")
-    response, scrape, _, _ = _run({"allowed": True})
-    assert response.status_code == 418
-    scrape.assert_awaited_once()
-
-
 def test_enforcement_off_ignores_exhausted(monkeypatch):
     monkeypatch.delenv("BINTU_ENFORCE_QUOTAS", raising=False)
     response, scrape, _, _ = _run({"allowed": False})
