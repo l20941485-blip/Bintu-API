@@ -120,6 +120,7 @@ async def ingest_upload_to_knowledge_core(
         ExtractionIngestionRequest(
             canonical_url=canonical_url,
             title=(title or "").strip() or parsed.title,
+            source_metadata=parsed.source_metadata,
             source_type=parsed.format,
             access_context=access_context,
             collection_id=collection_id,

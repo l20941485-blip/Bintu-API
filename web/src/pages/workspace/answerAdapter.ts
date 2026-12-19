@@ -1,5 +1,5 @@
 import type { ChatMessage as ApiMessage, VerificationSummary } from '../../types/chat';
-import type { Citation } from '../../types/citation';
+import type { Citation, SourceMetadata } from '../../types/citation';
 import { formatAnswerText } from './answerText';
 
 export interface CitationItem {
@@ -9,6 +9,8 @@ export interface CitationItem {
   docName: string;
   format: string;
   locator: string;
+  sourceUrl?: string;
+  sourceMetadata?: SourceMetadata;
   excerpt: string;
   verification: NonNullable<Citation['verificationStatus']>;
   origin: NonNullable<Citation['citationOrigin']>;
@@ -68,6 +70,8 @@ export function toThreadMessage(
       docName: meta?.name ?? c.sourceTitle,
       format: meta?.format ?? '',
       locator: c.headingPath || 'Document',
+      sourceUrl: c.sourceUrl,
+      sourceMetadata: c.sourceMetadata,
       excerpt: c.excerpt,
       verification: c.verificationStatus ?? 'unverified',
       origin: c.citationOrigin ?? 'chunk_evidence',

@@ -194,3 +194,24 @@ def test_oversized_upload_is_rejected_with_413() -> None:
 
 def test_empty_file_is_rejected() -> None:
     assert rejected("a.txt", b"").code == "invalid_document"
+
+
+def test_pdf_author_and_doi_become_source_metadata() -> None:
+    base = make_pdf(["Deep learning for rivers. DOI 10.1000/xyz123"])
+    writer = PdfWriter(clone_from=io.BytesIO(base))
+    writer.add_metadata({"/Author": "Jane Smith; Li Wei"})
+    buffer = io.BytesIO()
+    writer.write(buffer)
+
+    parsed = parse_document("paper.pdf", buffer.getvalue())
+
+    assert parsed.source_metadata is not None
+    assert parsed.source_metadata["doi"] == "10.1000/xyz123"
+    assert parsed.source_metadata.get("authors")
+    assert "year" not in parsed.source_metadata
+
+
+def test_pdf_without_bibliographic_data_has_no_source_metadata() -> None:
+    parsed = parse_document("notes.pdf", make_pdf(["Just some plain meeting notes"]))
+
+    assert parsed.source_metadata is None

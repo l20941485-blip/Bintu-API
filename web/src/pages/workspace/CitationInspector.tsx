@@ -1,6 +1,8 @@
 import type { CitationItem } from './answerAdapter';
 import { splitHighlight } from './highlight';
 import { citationColor } from './citationColor';
+import { describeSource } from '../../lib/citationMeta';
+import { ExportCitations } from './ExportCitations';
 
 interface Props {
   evidence: CitationItem[];
@@ -35,6 +37,7 @@ function HighlightedExcerpt({ excerpt, answer }: { excerpt: string; answer?: str
 }
 
 export function CitationInspector({ evidence, selected, onSelect, answer }: Props) {
+  const reference = describeSource(selected?.sourceMetadata);
   return (
     <>
       <div
@@ -67,6 +70,25 @@ export function CitationInspector({ evidence, selected, onSelect, answer }: Prop
             <span className="text-[#64748B] dark:text-[#94A3B8] block">Chunk ID</span>
             <span className="font-mono font-medium truncate block">{selected?.chunkId ?? '—'}</span>
           </div>
+          {reference && (
+            <div className="col-span-2">
+              <span className="text-[#64748B] dark:text-[#94A3B8] block">Reference</span>
+              <span className="font-medium block break-words">
+                {reference.text}
+                {reference.text && reference.doiUrl && ' · '}
+                {reference.doiUrl && (
+                  <a
+                    href={reference.doiUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#1A73E8] underline"
+                  >
+                    DOI
+                  </a>
+                )}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="whitespace-pre-line break-words text-sm leading-relaxed text-[#1E293B] dark:text-[#E2E8F0] bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] rounded-xl p-3">
@@ -86,6 +108,7 @@ export function CitationInspector({ evidence, selected, onSelect, answer }: Prop
           </span>
         </div>
         <div className="space-y-2">
+          <ExportCitations evidence={evidence} />
           {evidence.map((c) => (
             <div
               key={`${c.ref}-${c.chunkId}`}

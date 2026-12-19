@@ -152,6 +152,7 @@ async def answer_question(
         answer,
     )
 
+    citation_metadata = await _citation_source_metadata(request, answer)
     return RagAnswerResponse(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
@@ -169,6 +170,7 @@ async def answer_question(
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
                 verification_status=citation.verification_status,
+                source_metadata=citation_metadata.get(citation.document_id),
             )
             for citation in answer.citations
         ],
@@ -243,6 +245,7 @@ async def mobile_answer_question(
         answer,
     )
 
+    citation_metadata = await _citation_source_metadata(request, answer)
     return RagAnswerResponse(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
@@ -260,6 +263,7 @@ async def mobile_answer_question(
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
                 verification_status=citation.verification_status,
+                source_metadata=citation_metadata.get(citation.document_id),
             )
             for citation in answer.citations
         ],
@@ -403,6 +407,7 @@ async def answer_documentation_question(
         action="docs.answer",
     )
 
+    citation_metadata = await _citation_source_metadata(request, answer)
     return RagAnswerResponse(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
@@ -420,6 +425,7 @@ async def answer_documentation_question(
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
                 verification_status=citation.verification_status,
+                source_metadata=citation_metadata.get(citation.document_id),
             )
             for citation in answer.citations
         ],
@@ -577,6 +583,7 @@ async def list_mobile_rag_documents(
                 updated_at=document.updated_at,
                 revision_count=document.revision_count,
                 chunk_count=document.chunk_count,
+                source_metadata=document.source_metadata,
             )
             for document in documents
         ],
@@ -860,3 +867,14 @@ async def refresh_mobile_rag_document(
             for chunk in ingested.chunks
         ],
     )
+
+
+async def _citation_source_metadata(request: Request, answer) -> dict[str, dict]:
+    """Bibliographic metadata for documents cited by an already-authorized answer."""
+    from bintu.rag.supabase import load_source_metadata
+
+    client = getattr(request.app.state, "supabase_client", None)
+    document_ids = sorted({citation.document_id for citation in answer.citations})
+    if client is None or not document_ids:
+        return {}
+    return await load_source_metadata(client, document_ids)

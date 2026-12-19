@@ -124,6 +124,13 @@ class RagAnswerCitation(BaseModel):
     document_id: str
     source_url: str
     final_url: str | None = None
+    source_metadata: dict | None = Field(
+        default=None,
+        description=(
+            "Bibliographic metadata of the cited source when known: "
+            "authors, year, doi, container, title."
+        ),
+    )
     heading_path: list[str] = Field(default_factory=list)
     char_start: int | None = Field(
         default=None,
@@ -309,6 +316,7 @@ class MobileRagDocument(BaseModel):
     updated_at: str
     revision_count: int
     chunk_count: int | None = None
+    source_metadata: dict | None = None
 
 
 class MobileRagDocumentsResponse(BaseModel):

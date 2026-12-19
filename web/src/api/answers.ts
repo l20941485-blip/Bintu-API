@@ -12,6 +12,15 @@ export const backendCitationSchema = z.object({
   heading_path: z.array(z.string()).optional(),
   char_start: z.number().int().nullable().optional(),
   char_end: z.number().int().nullable().optional(),
+  source_metadata: z
+    .object({
+      authors: z.array(z.string()).optional(),
+      year: z.number().int().optional(),
+      doi: z.string().optional(),
+      container: z.string().optional(),
+    })
+    .nullish()
+    .catch(undefined),
   verification_status: z
     .enum(['verified', 'source_unavailable', 'unverified'])
     .catch('unverified'),
@@ -67,6 +76,7 @@ export function mapAnswerResponseToResult(payload: BackendAnswerResponsePayload)
       charEnd: citation.char_end ?? null,
       citationOrigin: citation.citation_origin,
       verificationStatus: citation.verification_status,
+      sourceMetadata: citation.source_metadata ?? undefined,
     };
   });
 

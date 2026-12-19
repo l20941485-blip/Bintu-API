@@ -16,6 +16,7 @@ class Document:
     collection_id: str | None = None
     visibility: str = "personal"
     owner_identity: str | None = None
+    source_metadata: dict | None = None
 
 
 @dataclass(frozen=True)

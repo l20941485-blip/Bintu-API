@@ -3,6 +3,7 @@ import type { Citation } from '../../types/citation';
 import { truncateText } from '../../lib/format';
 import { Badge } from '../common/Badge';
 import { focusExcerpt } from '../../lib/excerpt';
+import { describeSource } from '../../lib/citationMeta';
 
 const VERIFICATION_LABELS: Record<string, string> = {
   verified: 'Quote verified',
@@ -18,6 +19,7 @@ interface CitationCardProps {
 export function CitationCard({ citation, answer }: CitationCardProps) {
   const [showProvenance, setShowProvenance] = useState(false);
   const excerpt = focusExcerpt(citation.excerpt, answer);
+  const source = describeSource(citation.sourceMetadata);
 
   const hasSpan =
     typeof citation.charStart === 'number' && typeof citation.charEnd === 'number';
@@ -63,6 +65,23 @@ export function CitationCard({ citation, answer }: CitationCardProps) {
               </Badge>
             )}
           </div>
+
+          {source && (
+            <p className="text-xs text-slate-600 mb-1">
+              {source.text}
+              {source.text && source.doiUrl && ' · '}
+              {source.doiUrl && (
+                <a
+                  href={source.doiUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary-600 hover:text-primary-700 underline"
+                >
+                  DOI
+                </a>
+              )}
+            </p>
+          )}
 
           {citation.headingPath && (
             <p className="text-xs text-slate-500 mb-1">

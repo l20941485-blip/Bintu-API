@@ -167,6 +167,7 @@ async def ingest_url_to_knowledge_core(
         ExtractionIngestionRequest(
             canonical_url=source_url,
             title=result.page_title,
+            source_metadata=_html_source_metadata(document),
             source_type="web",
             access_context=access_context,
             collection_id=collection_id,
@@ -209,3 +210,22 @@ async def ingest_public_knowledge(
         overlap_tokens=overlap_tokens,
         skip_cache=skip_cache,
     )
+
+
+def _html_source_metadata(document):
+    """Bibliographic metadata from a fetched page, or None. Never raises."""
+    body = getattr(document, "body", None)
+    if isinstance(body, str):
+        body = body.encode("utf-8")
+    if not isinstance(body, (bytes, bytearray)) or not body:
+        return None
+    try:
+        from bintu.documents.metadata import from_html_meta
+        from bintu.extraction.html_extract import extract_scholarly_meta
+
+        return from_html_meta(extract_scholarly_meta(bytes(body))) or None
+    except Exception:
+        import logging
+
+        logging.getLogger("bintu.rag").warning("source_metadata_html_failed", exc_info=True)
+        return None
