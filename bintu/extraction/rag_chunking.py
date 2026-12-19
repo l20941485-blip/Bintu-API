@@ -11,6 +11,8 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 
+from bintu.extraction.fences import fence_open, has_fence_close, is_fence_close
+
 try:
     from bintu.common.fetch import compute_approx_tokens as count_tokens
 except ImportError:
@@ -22,10 +24,10 @@ except ImportError:
         return math.ceil(len(text) / 4)
 
 
-CHUNKER_VERSION = "semantic-v2"
+CHUNKER_VERSION = "semantic-v3"
+_LEGACY_CHUNKER_VERSION = "semantic-v2"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
-_FENCE_OPEN = re.compile(r"^(?:```|~~~)")
 _URL = re.compile(r"https?://[^\s)]+")
 _TABLE_SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$")
 
@@ -44,8 +46,8 @@ class SemanticChunk:
     contains_table: bool = False
     contains_links: bool = False
     link_count: int = 0
-    char_start: int = 0
-    char_end: int = 0
+    char_start: int | None = None
+    char_end: int | None = None
     source_url: str | None = None
     final_url: str | None = None
     content_sha256: str | None = None
@@ -65,21 +67,45 @@ def make_chunk_id(
     source_url: str,
     content_sha256: str,
     chunk_strategy: str,
-    chunk_index: int,
+    heading_path: tuple[str, ...] = (),
+    occurrence: int = 0,
+    chunk_index: int | None = None,
     max_tokens: int | None = None,
     overlap_tokens: int | None = None,
 ) -> str:
-    material = "\n".join(
-        [
-            CHUNKER_VERSION,
-            source_url,
-            content_sha256,
-            chunk_strategy,
-            "unset" if max_tokens is None else str(max_tokens),
-            "unset" if overlap_tokens is None else str(overlap_tokens),
-            str(chunk_index),
-        ]
-    )
+    """Build a chunk ID.
+
+    Without ``chunk_index`` the ID is position-independent: unchanged chunks keep
+    their ID when other sections are added or moved. Passing ``chunk_index`` selects
+    the legacy revision-scoped form used by storage fallbacks, unchanged from v2.
+    """
+    unset_max = "unset" if max_tokens is None else str(max_tokens)
+    unset_overlap = "unset" if overlap_tokens is None else str(overlap_tokens)
+    if chunk_index is not None:
+        material = "\n".join(
+            [
+                _LEGACY_CHUNKER_VERSION,
+                source_url,
+                content_sha256,
+                chunk_strategy,
+                unset_max,
+                unset_overlap,
+                str(chunk_index),
+            ]
+        )
+    else:
+        material = "\n".join(
+            [
+                CHUNKER_VERSION,
+                source_url,
+                content_sha256,
+                chunk_strategy,
+                "\x1f".join(heading_path),
+                str(occurrence),
+                unset_max,
+                unset_overlap,
+            ]
+        )
     digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
     return f"sha256:{digest}"
 
@@ -122,7 +148,8 @@ def _build_headings(text: str) -> list[_Heading]:
     stack: list[tuple[int, str]] = []
     offset = 0
     in_fence = False
-    fence_marker = ""
+    fence_char = ""
+    fence_len = 0
     raw_lines = text.splitlines(keepends=True)
 
     for idx, line in enumerate(raw_lines):
@@ -130,12 +157,14 @@ def _build_headings(text: str) -> list[_Heading]:
         line_end = offset + len(line)
         stripped = line.strip()
 
-        if not in_fence and _FENCE_OPEN.match(stripped):
+        opened = None if in_fence else fence_open(stripped)
+        if opened is not None and not has_fence_close(raw_lines, idx + 1, *opened):
+            opened = None
+        if opened is not None:
             in_fence = True
-            fence_marker = stripped[:3]
-        elif in_fence and stripped.startswith(fence_marker):
+            fence_char, fence_len = opened
+        elif in_fence and is_fence_close(stripped, fence_char, fence_len):
             in_fence = False
-            fence_marker = ""
         elif not in_fence:
             match = _HEADING.match(line.rstrip("\r\n"))
             if match:
@@ -244,7 +273,8 @@ def _split_oversized_table(block: str, max_tokens: int) -> list[str]:
 
 
 _FENCE_BLOCK = re.compile(
-    r"^(?P<fence>`{3,}|~{3,})[^\n]*\n.*?(?:^(?P=fence)[ \t]*$|\Z)",
+    r"^(?P<fence>\x60{3,}(?=[^\x60\n]*\n)|~{3,})[^\n]*\n"
+    r".*?^(?P=fence)[ \t]*$",
     flags=re.MULTILINE | re.DOTALL,
 )
 
@@ -361,38 +391,56 @@ def _apply_overlap(
     return result
 
 
-def _split_by_sentences(text: str, max_tokens: int) -> list[str]:
+def _sentence_spans(text: str) -> list[tuple[int, int]]:
     from bintu.extraction.summarizer import _split_line_sentences
 
-    sentences: list[str] = []
-    for line in text.splitlines():
-        line_stripped = line.strip()
-        if line_stripped:
-            sentences.extend(_split_line_sentences(line_stripped))
+    spans: list[tuple[int, int]] = []
+    line_start = 0
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped:
+            base = line_start + (len(line) - len(line.lstrip()))
+            cursor = 0
+            for sentence in _split_line_sentences(stripped):
+                core = sentence.strip()
+                idx = stripped.find(core, cursor)
+                if idx < 0:
+                    return []
+                spans.append((base + idx, base + idx + len(core)))
+                cursor = idx + len(core)
+        line_start += len(line)
+    return spans
+
+
+def _split_by_sentences(text: str, max_tokens: int) -> list[str]:
+    spans = _sentence_spans(text)
+    if not spans:
+        return _split_by_whitespace(text, max_tokens)
+
     pieces: list[str] = []
-    current: list[str] = []
+    start: int | None = None
+    end = 0
 
-    for sentence in sentences:
-        if count_tokens(sentence) > max_tokens:
-            if current:
-                pieces.append(" ".join(current))
-                current = []
-
-            pieces.extend(_split_by_whitespace(sentence, max_tokens))
+    for sent_start, sent_end in spans:
+        if count_tokens(text[sent_start:sent_end]) > max_tokens:
+            if start is not None:
+                pieces.append(text[start:end])
+                start = None
+            pieces.extend(_split_by_whitespace(text[sent_start:sent_end], max_tokens))
             continue
 
-        candidate = " ".join([*current, sentence])
-        if current and count_tokens(candidate) > max_tokens:
-            pieces.append(" ".join(current))
-            current = [sentence]
+        if start is None:
+            start, end = sent_start, sent_end
+        elif count_tokens(text[start:sent_end]) > max_tokens:
+            pieces.append(text[start:end])
+            start, end = sent_start, sent_end
         else:
-            current.append(sentence)
+            end = sent_end
 
-    if current:
-        pieces.append(" ".join(current))
+    if start is not None:
+        pieces.append(text[start:end])
 
     return pieces
-
 
 
 def _split_prose(prose: str, max_tokens: int) -> list[str]:
@@ -416,20 +464,43 @@ def _split_prose(prose: str, max_tokens: int) -> list[str]:
     return pieces
 
 
-def _pack_pieces(pieces: list[str], max_tokens: int) -> list[str]:
-    chunks: list[str] = []
-    current: list[str] = []
-
+def _locate_pieces(section: str, pieces: list[str]) -> list[tuple[int, int] | None]:
+    spans: list[tuple[int, int] | None] = []
+    cursor = 0
     for piece in pieces:
-        candidate = "\n\n".join([*current, piece])
-        if current and count_tokens(candidate) > max_tokens:
-            chunks.append("\n\n".join(current))
-            current = [piece]
-        else:
-            current.append(piece)
+        idx = section.find(piece, cursor) if piece else -1
+        if idx < 0:
+            spans.append(None)
+            continue
+        spans.append((idx, idx + len(piece)))
+        cursor = idx + len(piece)
+    return spans
 
-    if current:
-        chunks.append("\n\n".join(current))
+
+def _pack_pieces(section: str, pieces: list[str], max_tokens: int) -> list[str]:
+    spans = _locate_pieces(section, pieces)
+
+    def render(indices: list[int]) -> str:
+        located = [spans[i] for i in indices]
+        if all(span is not None for span in located):
+            first, last = located[0], located[-1]
+            assert first is not None and last is not None
+            return section[first[0] : last[1]]
+        return "\n\n".join(pieces[i] for i in indices)
+
+    chunks: list[str] = []
+    group: list[int] = []
+
+    for index in range(len(pieces)):
+        candidate = [*group, index]
+        if group and count_tokens(render(candidate)) > max_tokens:
+            chunks.append(render(group))
+            group = [index]
+        else:
+            group = candidate
+
+    if group:
+        chunks.append(render(group))
 
     return chunks
 
@@ -458,7 +529,7 @@ def _split_section(
     if remainder.strip():
         pieces.extend(_split_prose(remainder, max_tokens))
 
-    packed = _pack_pieces(pieces, max_tokens)
+    packed = _pack_pieces(section, pieces, max_tokens)
     overlapped = _apply_overlap(packed, max_tokens, overlap_tokens)
     overlapped_indices = {
         idx
@@ -502,39 +573,32 @@ def split_semantic_chunks(
         if not section:
             continue
 
-        pieces, overlapped_indices = _split_section(
+        pieces, _ = _split_section(
             section,
             max_tokens=max_tokens,
             overlap_tokens=overlap_tokens,
         )
         search_cursor = 0
 
-        for piece_idx, piece in enumerate(pieces):
+        for piece in pieces:
             chunk_index = len(chunks)
             links = _URL.findall(piece)
 
             # Compute per-chunk hash for stability and integrity
             chunk_text_hash = hashlib.sha256(piece.encode("utf-8")).hexdigest()
 
+            char_start: int | None = None
+            char_end: int | None = None
             rel_offset = section.find(piece, search_cursor)
-            if rel_offset < 0 and piece:
-                first_line = next((ln.strip() for ln in piece.splitlines() if ln.strip()), "")
-                anchor = first_line or piece[: min(40, len(piece))]
-                if anchor:
-                    rel_offset = section.find(anchor, search_cursor)
-
             if rel_offset >= 0:
                 char_start = section_base + rel_offset
-                search_cursor = max(search_cursor, rel_offset + len(piece))
-            elif piece_idx in overlapped_indices:
-                overlap_chars = min(search_cursor, max(0, len(piece) - 1), overlap_tokens * 4)
-                char_start = section_base + max(0, search_cursor - overlap_chars)
-                search_cursor = max(search_cursor, char_start - section_base + len(piece))
-            else:
-                char_start = section_base + min(search_cursor, len(section))
-                search_cursor = max(search_cursor, char_start - section_base + len(piece))
+                char_end = char_start + len(piece)
+                search_cursor = rel_offset + len(piece)
 
-            char_end = char_start + len(piece)
+            occurrence = sum(
+                1 for prev in chunks
+                if prev.content_sha256 == chunk_text_hash and list(prev.heading_path) == list(heading_path)
+            )
 
             chunks.append(
                 SemanticChunk(
@@ -547,7 +611,8 @@ def split_semantic_chunks(
                         source_url=source_url or "",
                         content_sha256=chunk_text_hash,  # Use chunk hash, not doc hash
                         chunk_strategy="semantic",
-                        chunk_index=chunk_index,
+                        heading_path=tuple(heading_path),
+                        occurrence=occurrence,
                         max_tokens=max_tokens,
                         overlap_tokens=overlap_tokens,
                     ),

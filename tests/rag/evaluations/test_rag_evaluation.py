@@ -260,7 +260,7 @@ class RagEvaluationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(answer.citations, ())
                 self.assertIn(
                     self.observer.events[-1].abstention_reason,
-                    ("no_chunks", "below_term_threshold"),
+                    ("no_chunks", "below_term_threshold", "ambiguous_reference"),
                 )
 
         self.assertGreaterEqual(sum(recalls) / len(recalls), 0.9)

@@ -392,9 +392,14 @@ def test_semantic_chunks_overlap_preserves_valid_char_offsets() -> None:
     chunks = split_semantic_chunks(doc, max_tokens=30, overlap_tokens=10)
 
     assert len(chunks) > 1
+    located = [chunk for chunk in chunks if chunk.char_start is not None]
+    assert located
     for chunk in chunks:
-        assert chunk.char_start >= 0
-        assert chunk.char_end == chunk.char_start + len(chunk.text)
+        if chunk.char_start is None:
+            assert chunk.char_end is None
+            continue
+        assert doc[chunk.char_start : chunk.char_end] == chunk.text
+    assert len(located) < len(chunks)
 
 
 
@@ -448,13 +453,19 @@ def test_long_section_char_start_advances_monotonically() -> None:
     ]
     doc = "## References\n\n" + "\n".join(entries)
 
-    chunks = split_semantic_chunks(doc, max_tokens=35, overlap_tokens=5)
+    for overlap_tokens in (0, 5):
+        chunks = split_semantic_chunks(doc, max_tokens=35, overlap_tokens=overlap_tokens)
 
-    assert len(chunks) >= 3
-    for prev, curr in itertools.pairwise(chunks):
-        assert curr.char_start >= prev.char_start
-        assert curr.char_end == curr.char_start + len(curr.text)
-    assert chunks[-1].char_start > chunks[0].char_start
+        assert len(chunks) >= 3
+        located = [chunk for chunk in chunks if chunk.char_start is not None]
+        assert located
+        for chunk in located:
+            assert doc[chunk.char_start : chunk.char_end] == chunk.text
+        for prev, curr in itertools.pairwise(located):
+            assert curr.char_start >= prev.char_end
+        if overlap_tokens == 0:
+            assert len(located) == len(chunks)
+            assert located[-1].char_start > located[0].char_start
 
 
 def test_snippet_comments_do_not_reset_heading_hierarchy() -> None:
@@ -503,3 +514,56 @@ def test_normalize_markdown_repairs_mojibake_in_prose_only() -> None:
     assert "# hashlib \u2014 Secure hashes" in cleaned
     assert "\u201csmart quotes\u201d" in cleaned
     assert f'sample = "{em_dash} untouched in code"' in cleaned
+
+
+def test_inline_backticks_at_line_start_do_not_open_fence() -> None:
+    from bintu.extraction.rag_chunking import build_headings
+
+    doc = (
+        "## A\n\n|x|y|\n|--|--|\n|`str`|`'W'`\n"
+        '``` """multi""" ```|\n\n'
+        "## B\n\n```\ncode\n```\n\n## C\n\nmore\n"
+    )
+
+    assert [h.text for h in build_headings(doc)] == ["A", "B", "C"]
+    assert split_semantic_chunks(doc, max_tokens=100)[-1].heading_path == ["C"]
+
+
+def test_tagged_line_inside_fence_does_not_close_it() -> None:
+    from bintu.extraction.rag_chunking import build_headings
+
+    doc = "## A\n\n```python\nx = 1\n```not-a-close\ny = 2\n```\n\n## B\n\ntext\n"
+
+    assert [h.text for h in build_headings(doc)] == ["A", "B"]
+
+
+def test_table_cell_backticks_do_not_wrap_prose_in_fence() -> None:
+    doc = (
+        "## A\n\n|x|y|\n|--|--|\n|`str`|`'W'`\n"
+        '``` """multi""" ```|\n\n'
+        "Plain prose after the table.\n\n"
+        "## B\n\nMore text here.\n"
+    )
+
+    chunks = split_semantic_chunks(doc, max_tokens=100)
+
+    assert not any(chunk.text.startswith("```") for chunk in chunks)
+
+
+def test_unclosed_fence_does_not_swallow_later_headings() -> None:
+    from bintu.extraction.rag_chunking import build_headings
+
+    fence = "\x60" * 3
+    doc = f"## A\n\n{fence}python\nx = 1\n\n## B\n\nBody text here.\n"
+
+    assert [h.text for h in build_headings(doc)] == ["A", "B"]
+
+
+def test_unclosed_fence_keeps_later_sections_separate() -> None:
+    fence = "\x60" * 3
+    doc = f"## A\n\nIntro text.\n\n{fence}python\nx = 1\n\n## B\n\nBody text here.\n"
+
+    chunks = split_semantic_chunks(doc, max_tokens=100)
+
+    assert chunks[-1].heading_path == ["B"]
+    assert "Body text here." in chunks[-1].text

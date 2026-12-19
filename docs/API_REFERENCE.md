@@ -213,7 +213,7 @@ and optional `retry_with`), and render the same code and message in
 | Extracted-text ceiling for chunk/MCP modes | 200,000 characters |
 | MCP JSON-RPC request body | 64 KiB |
 | Default burst limit | 60 requests per 60 seconds |
-| Default process-local cache TTL | 300 seconds |
+| Default process-local cache TTL | 86400 seconds (24 h) |
 | JavaScript rendering | Disabled unless enabled by the operator |
 
 `X-Request-ID` is returned for request correlation. Share it when reporting

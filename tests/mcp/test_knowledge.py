@@ -65,7 +65,7 @@ def test_knowledge_ask_requires_query_and_document() -> None:
             {
                 "domain": "knowledge",
                 "action": "ask_knowledge",
-                "document_id": "doc_123",
+                "document_id": "00000000-0000-4000-8000-000000000123",
             }
         )
 
@@ -76,12 +76,12 @@ def test_knowledge_ask_accepts_query_and_document() -> None:
             "domain": "knowledge",
             "action": "ask_knowledge",
             "query": "What does this document say?",
-            "document_id": "doc_123",
+            "document_id": "00000000-0000-4000-8000-000000000123",
         }
     )
 
     assert arguments.query == "What does this document say?"
-    assert arguments.document_id == "doc_123"
+    assert arguments.document_id == "00000000-0000-4000-8000-000000000123"
     assert arguments.limit == 5
 
 
@@ -103,7 +103,7 @@ def test_knowledge_rejects_scrape_action() -> None:
                 "domain": "knowledge",
                 "action": "scrape",
                 "query": "What does this document say?",
-                "document_id": "doc_123",
+                "document_id": "00000000-0000-4000-8000-000000000123",
             }
         )
 
@@ -128,7 +128,7 @@ def test_knowledge_core_unavailable_includes_recovery_hint() -> None:
                     "domain": "knowledge",
                     "action": "ask_knowledge",
                     "query": "What does this document say?",
-                    "document_id": "doc_123",
+                    "document_id": "00000000-0000-4000-8000-000000000123",
                 }
             },
         )
@@ -164,7 +164,7 @@ def test_assistant_rejects_out_of_range_limit() -> None:
                     "domain": "knowledge",
                     "action": "ask_knowledge",
                     "query": "What does this document say?",
-                    "document_id": "doc_123",
+                    "document_id": "00000000-0000-4000-8000-000000000123",
                     "limit": invalid_limit,
                 }
             )
@@ -207,7 +207,7 @@ def test_assistant_forbids_extra_fields_and_validates_manage_knowledge() -> None
                 "domain": "knowledge",
                 "action": "manage_knowledge",
                 "operation": "delete",
-                "document_id": "doc_123",
+                "document_id": "00000000-0000-4000-8000-000000000123",
             }
         )
 
@@ -272,7 +272,7 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
         return _access_context("user_42")
 
     doc_record = SimpleNamespace(
-        document_id="doc_1",
+        document_id="00000000-0000-4000-8000-000000000001",
         title="Doc One",
         canonical_url="https://example.com/1",
         source_type="web",
@@ -308,7 +308,7 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
             document_id: str,
         ) -> bool:
             assert access_context.user_id == "user_42"
-            return document_id == "doc_1"
+            return document_id == "00000000-0000-4000-8000-000000000001"
 
     async def _fake_refresh(
         *,
@@ -318,9 +318,9 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
         document_id: str,
     ):
         assert access_context.user_id == "user_42"
-        assert document_id == "doc_1"
+        assert document_id == "00000000-0000-4000-8000-000000000001"
         return SimpleNamespace(
-            document=SimpleNamespace(document_id="doc_1", title="Doc One"),
+            document=SimpleNamespace(document_id="00000000-0000-4000-8000-000000000001", title="Doc One"),
             revision_id="rev_2",
             revision=SimpleNamespace(source_url="https://example.com/1"),
             chunks=[{"index": 0}],
@@ -337,11 +337,11 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
             document_id: str,
         ):
             assert access_context.user_id == "user_42"
-            if document_id != "doc_1":
+            if document_id != "00000000-0000-4000-8000-000000000001":
                 return None
             return {
                 "document": {
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                     "title": "Doc One",
                     "canonical_url": "https://example.com/1",
                     "source_type": "web",
@@ -383,7 +383,7 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
     )
     list_payload = json.loads(list_res["content"][0]["text"])
     assert list_payload["total"] == 1
-    assert list_payload["documents"][0]["document_id"] == "doc_1"
+    assert list_payload["documents"][0]["document_id"] == "00000000-0000-4000-8000-000000000001"
 
     missing_del = asyncio.run(
         assistant_module.call_assistant_tool(
@@ -395,7 +395,7 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
                     "domain": "knowledge",
                     "action": "manage_knowledge",
                     "operation": "delete",
-                    "document_id": "missing_doc",
+                    "document_id": "00000000-0000-4000-8000-000000000404",
                     "confirm": True,
                 }
             },
@@ -414,7 +414,7 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
                     "domain": "knowledge",
                     "action": "manage_knowledge",
                     "operation": "delete",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                     "confirm": True,
                 }
             },
@@ -432,7 +432,7 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
                     "domain": "knowledge",
                     "action": "manage_knowledge",
                     "operation": "refresh",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                 }
             },
         )
@@ -451,13 +451,13 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
                     "domain": "knowledge",
                     "action": "manage_knowledge",
                     "operation": "inspect",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                 }
             },
         )
     )
     inspect_payload = json.loads(inspect_res["content"][0]["text"])
-    assert inspect_payload["document"]["document_id"] == "doc_1"
+    assert inspect_payload["document"]["document_id"] == "00000000-0000-4000-8000-000000000001"
     assert inspect_payload["chunk_count"] == 1
 
 
@@ -483,7 +483,7 @@ def test_add_knowledge_returns_ingested_summary(monkeypatch) -> None:
         assert url == "https://example.com/guide"
         assert max_tokens == 6000
         return SimpleNamespace(
-            document=SimpleNamespace(document_id="doc_9", title="Guide"),
+            document=SimpleNamespace(document_id="00000000-0000-4000-8000-000000000009", title="Guide"),
             revision_id="rev_1",
             revision=SimpleNamespace(source_url="https://example.com/guide"),
             chunks=[{"index": 0}, {"index": 1}],
@@ -514,7 +514,7 @@ def test_add_knowledge_returns_ingested_summary(monkeypatch) -> None:
         )
     )
     payload = json.loads(res["content"][0]["text"])
-    assert payload["document_id"] == "doc_9"
+    assert payload["document_id"] == "00000000-0000-4000-8000-000000000009"
     assert payload["revision_id"] == "rev_1"
     assert payload["chunk_count"] == 2
     assert payload["status"] == "ready"
@@ -580,7 +580,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                 "arguments": {
                     "domain": "knowledge",
                     "action": "ask_knowledge",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                     "query": "What is covered?",
                 }
             },
@@ -600,7 +600,10 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
         "_resolve_knowledge_access_context",
         _unauthorized_access_context,
     )
-    req_with_db = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(supabase_client=object())))
+    req_with_db = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(supabase_client=object())),
+        state=SimpleNamespace(),
+    )
 
     unauth_res = asyncio.run(
         assistant_module.call_assistant_tool(
@@ -611,7 +614,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                 "arguments": {
                     "domain": "knowledge",
                     "action": "ask_knowledge",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                     "query": "What is covered?",
                 }
             },
@@ -647,7 +650,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
             assert query == "What is covered?"
             assert limit == 3
             assert access_context.user_id == "user_42"
-            assert document_id == "doc_1"
+            assert document_id == "00000000-0000-4000-8000-000000000001"
             return SimpleNamespace(
                 answer="Summary answer.",
                 insufficient_evidence=False,
@@ -656,7 +659,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                     SimpleNamespace(
                         chunk_id="chk_0",
                         revision_id="rev_1",
-                        document_id="doc_1",
+                        document_id="00000000-0000-4000-8000-000000000001",
                         source_url="https://example.com/doc",
                         final_url="https://example.com/doc",
                         heading_path=("Intro",),
@@ -686,7 +689,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                 "arguments": {
                     "domain": "knowledge",
                     "action": "ask_knowledge",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                     "query": "What is covered?",
                     "limit": 3,
                 }
@@ -766,7 +769,7 @@ def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> No
                     "domain": "knowledge",
                     "action": "manage_knowledge",
                     "operation": "refresh",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                 }
             },
         )
@@ -784,7 +787,7 @@ def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> No
                     "domain": "knowledge",
                     "action": "manage_knowledge",
                     "operation": "inspect",
-                    "document_id": "doc_missing",
+                    "document_id": "00000000-0000-4000-8000-000000000405",
                 }
             },
         )
@@ -873,7 +876,7 @@ def test_knowledge_timeout_handling_and_access_context(monkeypatch) -> None:
                     "domain": "knowledge",
                     "action": "ask_knowledge",
                     "query": "how does auth work",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                 }
             },
         )
@@ -899,7 +902,7 @@ def test_whitespace_arguments_and_refresh_timeout(monkeypatch) -> None:
             "domain": "knowledge",
             "action": "ask_knowledge",
             "query": "   ",
-            "document_id": "doc_1",
+            "document_id": "00000000-0000-4000-8000-000000000001",
         },
         {
             "domain": "knowledge",
@@ -942,7 +945,7 @@ def test_whitespace_arguments_and_refresh_timeout(monkeypatch) -> None:
                     "domain": "knowledge",
                     "action": "manage_knowledge",
                     "operation": "refresh",
-                    "document_id": "doc_1",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
                 }
             },
         )
@@ -981,7 +984,7 @@ def test_chat_summarizes_url_by_ingesting_then_answering(monkeypatch) -> None:
     ):
         calls.append(("ingest", url))
         return SimpleNamespace(
-            document=SimpleNamespace(document_id="doc_9", title="Guide"),
+            document=SimpleNamespace(document_id="00000000-0000-4000-8000-000000000009", title="Guide"),
             revision_id="rev_1",
             revision=SimpleNamespace(source_url=url),
             chunks=[{"index": 0}],
@@ -995,10 +998,10 @@ def test_chat_summarizes_url_by_ingesting_then_answering(monkeypatch) -> None:
                 "content": [
                     {
                         "type": "text",
-                        "text": json.dumps({"document_id": "doc_9"}),
+                        "text": json.dumps({"document_id": "00000000-0000-4000-8000-000000000009"}),
                     }
                 ],
-                "structuredContent": {"document_id": "doc_9"},
+                "structuredContent": {"document_id": "00000000-0000-4000-8000-000000000009"},
                 "isError": False,
             }
         return {
@@ -1050,7 +1053,7 @@ def test_chat_summarizes_url_by_ingesting_then_answering(monkeypatch) -> None:
     )
 
     assert calls[0] == ("add_knowledge", "https://example.com/guide")
-    assert calls[1] == ("ask_knowledge", "doc_9")
+    assert calls[1] == ("ask_knowledge", "00000000-0000-4000-8000-000000000009")
     assert result["isError"] is False
 
 
@@ -1074,8 +1077,8 @@ def test_chat_asks_which_document_when_multiple_exist(monkeypatch) -> None:
                     "text": json.dumps(
                         {
                             "documents": [
-                                {"document_id": "doc_1", "title": "One"},
-                                {"document_id": "doc_2", "title": "Two"},
+                                {"document_id": "00000000-0000-4000-8000-000000000001", "title": "One"},
+                                {"document_id": "00000000-0000-4000-8000-000000000002", "title": "Two"},
                             ]
                         }
                     ),
@@ -1083,8 +1086,8 @@ def test_chat_asks_which_document_when_multiple_exist(monkeypatch) -> None:
             ],
             "structuredContent": {
                 "documents": [
-                    {"document_id": "doc_1", "title": "One"},
-                    {"document_id": "doc_2", "title": "Two"},
+                    {"document_id": "00000000-0000-4000-8000-000000000001", "title": "One"},
+                    {"document_id": "00000000-0000-4000-8000-000000000002", "title": "Two"},
                 ]
             },
             "isError": False,

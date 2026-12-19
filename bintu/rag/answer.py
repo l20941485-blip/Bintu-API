@@ -3,16 +3,26 @@
 from __future__ import annotations
 
 import inspect
+import math
 import re
 import time
 from dataclasses import dataclass
-from typing import Literal
+from typing import ClassVar, Literal
 
 from bintu.access.models import AccessContext
+from bintu.rag.citation_verification import verify_citation
+
+VerificationStatus = Literal[
+    "verified",
+    "source_unavailable",
+    "unverified",
+]
+from bintu.extraction.fences import fence_blocks
 from bintu.rag.observability import (
     RagAnswerObservability,
     RagAnswerObserver,
 )
+from bintu.rag.repositories import RevisionSourceRepository
 from bintu.rag.retrieval import RagRetrievalService, RetrievedChunk
 
 _STOPWORDS = frozenset(
@@ -34,6 +44,18 @@ _STOPWORDS = frozenset(
         "what",
         "which",
         "with",
+        "who", "why", "where", "when", "from", "it", "he", "she",
+        "they", "hi", "her", "wa", "were", "be", "been", "thi",
+        "this", "that", "there", "did",
+    }
+)
+
+
+_AUXILIARY_QUERY_WORDS = frozenset(
+    {
+        "can", "could", "did", "do", "does", "had", "has", "have",
+        "is", "are", "was", "were", "will", "would", "should",
+        "about", "me", "my", "show", "give", "summarize", "explain",
     }
 )
 
@@ -51,7 +73,8 @@ class RagCitation:
     char_start: int | None = None
     char_end: int | None = None
     quote: str = ""
-    citation_origin: Literal["stored_offsets", "bounded_excerpt"] = "stored_offsets"
+    citation_origin: Literal["exact_source_span", "chunk_evidence", "bounded_excerpt"] = "chunk_evidence"
+    verification_status: VerificationStatus = "unverified"
 
 
 @dataclass(frozen=True)
@@ -65,6 +88,54 @@ class RagAnswer:
     abstention_reason: str | None = None
 
 
+_GENERIC_QUERY_WORDS = frozenset(
+    {
+        "page", "one", "say", "tell", "mention", "document", "file",
+        "paper", "section", "passage", "without",
+    }
+)
+
+
+_MIN_CONTENT_COVERAGE = 0.5
+
+# Question-form words with no topical meaning; excluded from the coverage
+# denominator so they cannot cause an otherwise supported answer to abstain.
+_QUESTION_SCAFFOLD_WORDS = frozenset(
+    {"again", "being", "frequently", "try"}
+)
+
+_DEICTIC_RE = re.compile(
+    r"\b(?:it|its|this|that|these|those|they|them)\b", re.IGNORECASE
+)
+_QUALIFIER_WORDS = frozenset({"second", "third", "secondary", "additional"})
+_QUALIFIER_EQUIVALENTS = frozenset(
+    {"second", "third", "secondary", "additional", "another", "separate",
+     "other", "two", "2", "dual"}
+)
+_QUALIFIER_PHRASES = re.compile(
+    r"\b(?:multi|two)[-\s]?factor\b|\b(?:2fa|mfa)\b", re.IGNORECASE
+)
+
+_QUANTITY_QUERY_TERMS = frozenset(
+    {"maximum", "max", "minimum", "min", "limit", "size", "many", "much", "quota"}
+)
+_NAME_ORIGIN_TRIGGERS = frozenset(
+    {"come", "came", "origin", "originat", "derive", "deriv", "etymology"}
+)
+_NAME_CUE_WORDS = (
+    "name", "named", "names", "called", "call", "etymology", "etymologies",
+    "derive", "derives", "derived", "origin", "originate", "originated",
+    "dubbed", "titled", "namesake",
+)
+_NUMBER_WORDS = frozenset(
+    {
+        "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "twelve", "twenty", "fifty", "hundred", "thousand", "million",
+        "unlimited",
+    }
+)
+
+
 class RagAnswerService:
     """Produces extractive answers strictly from retrieved evidence."""
 
@@ -73,9 +144,11 @@ class RagAnswerService:
         retrieval_service: RagRetrievalService,
         *,
         observer: RagAnswerObserver | None = None,
+        revision_source_repository: RevisionSourceRepository | None = None,
     ) -> None:
         self._retrieval_service = retrieval_service
         self._observer = observer
+        self._revision_source_repository = revision_source_repository
 
     async def answer(
         self,
@@ -148,7 +221,9 @@ class RagAnswerService:
             citations: list[RagCitation] = []
             seen_citation_chunks: set[str] = set()
             for chunk in summary_chunks:
-                citation = self._to_citation(chunk)
+                citation = await self._to_citation(chunk, access_context=access_context)
+                if citation is None:
+                    continue
                 if not any(
                     statement in citation.quote
                     for statement in self._candidate_statements(chunk.text)
@@ -176,6 +251,23 @@ class RagAnswerService:
             )
             return answer
 
+        if self._is_ambiguous_reference(query):
+            answer = RagAnswer(
+                answer="",
+                citations=(),
+                retrieved_chunks=tuple(chunks),
+                insufficient_evidence=True,
+                abstention_reason="ambiguous_reference",
+            )
+            self._record(
+                query=query,
+                answer=answer,
+                access_context=access_context,
+                selected_evidence_count=0,
+                started_at=started_at,
+            )
+            return answer
+
         evidence = self._select_evidence(chunks, query)
 
         if not evidence:
@@ -195,16 +287,62 @@ class RagAnswerService:
             )
             return answer
 
+        if not self._qualifiers_satisfied(query, evidence):
+            answer = RagAnswer(
+                answer="",
+                citations=(),
+                retrieved_chunks=tuple(chunks),
+                insufficient_evidence=True,
+                abstention_reason="not_entailed",
+            )
+            self._record(
+                query=query,
+                answer=answer,
+                access_context=access_context,
+                selected_evidence_count=len(evidence),
+                started_at=started_at,
+            )
+            return answer
+
         citations: list[RagCitation] = []
         seen_citation_chunks: set[str] = set()
+        statements_by_chunk: dict[str, list[str]] = {}
+        for chunk, statement, _ in evidence:
+            statements_by_chunk.setdefault(chunk.chunk_id, []).append(statement)
         for chunk, _, _ in evidence:
             if chunk.chunk_id in seen_citation_chunks:
                 continue
             seen_citation_chunks.add(chunk.chunk_id)
-            citations.append(self._to_citation(chunk))
+            citation = await self._to_citation(
+                chunk,
+                access_context=access_context,
+                statements=tuple(statements_by_chunk[chunk.chunk_id]),
+            )
+            if citation is None:
+                continue
+            citations.append(citation)
+
+        if not citations:
+            answer = RagAnswer(
+                answer="",
+                citations=(),
+                retrieved_chunks=tuple(chunks),
+                insufficient_evidence=True,
+                abstention_reason="no_verified_citation",
+            )
+            self._record(
+                query=query,
+                answer=answer,
+                access_context=access_context,
+                selected_evidence_count=len(evidence),
+                started_at=started_at,
+            )
+            return answer
 
         answer = RagAnswer(
-            answer=" ".join(statement for _, statement, _ in evidence),
+            answer=" ".join(
+            statement.strip() for _, statement, _ in evidence
+        ),
             citations=tuple(citations),
             retrieved_chunks=tuple(chunks),
             insufficient_evidence=False,
@@ -217,6 +355,25 @@ class RagAnswerService:
             started_at=started_at,
         )
         return answer
+
+    def _qualifiers_satisfied(
+        self,
+        query: str,
+        evidence: list[tuple[RetrievedChunk, str, int]],
+    ) -> bool:
+        qualifiers = self._terms(query) & {
+            self._normalize_term(w) for w in _QUALIFIER_WORDS
+        }
+        if not qualifiers:
+            return True
+        accepted = {self._normalize_term(w) for w in _QUALIFIER_EQUIVALENTS}
+        evidence_terms: set[str] = set()
+        for chunk, statement, _ in evidence:
+            evidence_terms |= self._terms(statement)
+            evidence_terms |= self._terms(" ".join(chunk.heading_path))
+        if evidence_terms & accepted:
+            return True
+        return any(_QUALIFIER_PHRASES.search(s) for _, s, _ in evidence)
 
     def _score_candidates(
         self,
@@ -231,11 +388,16 @@ class RagAnswerService:
             for statement_index, statement in enumerate(
                 self._candidate_statements(chunk.text)
             ):
-                normalized = statement.casefold()
+                normalized = self._normalize_statement(statement)
                 statement_key = (chunk.chunk_id, normalized)
                 if statement_key in seen_statements:
                     continue
-                if statement not in self._to_citation(chunk).quote:
+                citation_quote = (
+                    chunk.quote
+                    if chunk.citation_origin == "exact_source_span" and chunk.quote
+                    else chunk.text
+                )
+                if statement not in citation_quote:
                     continue
 
                 statement_terms = self._terms(statement)
@@ -260,70 +422,455 @@ class RagAnswerService:
         chunks: tuple[RetrievedChunk, ...],
         query: str,
     ) -> list[tuple[RetrievedChunk, str, int]]:
-        selected: list[tuple[RetrievedChunk, str, int]] = []
-        selected_statements: set[str] = set()
-
         clauses = self._query_clauses(query)
-        for clause_terms in clauses:
-            matching = [
-                candidate
-                for candidate in self._score_candidates(chunks, clause_terms)
-                if -candidate[0] >= self._min_matches_required(clause_terms)
-            ]
-            if not matching:
-                return []
+        if not clauses:
+            return []
+        why_called = bool(
+            re.search(r"\bwhy\b.*\b(?:called|named)\b", query, re.IGNORECASE)
+        )
 
-            matching.sort()
-            strongest_score = -matching[0][0]
-            strongest = [
-                candidate
-                for candidate in matching
-                if -candidate[0] == strongest_score
-            ]
-            _, _, _, chunk, statement = strongest[0]
-            normalized = statement.casefold()
+        statements_by_chunk = [
+            self._candidate_statements(chunk.text) for chunk in chunks
+        ]
+        selected_statements: set[str] = set()
+        selected: list[tuple[RetrievedChunk, str, int]] = []
+        selected_keys: list[tuple[int, int]] = []
+
+        def add(chunk_index: int, statement_index: int) -> bool:
+            if not 0 <= chunk_index < len(chunks):
+                return False
+            statements = statements_by_chunk[chunk_index]
+            if not 0 <= statement_index < len(statements):
+                return False
+
+            chunk = chunks[chunk_index]
+            statement = statements[statement_index]
+            normalized = self._normalize_statement(statement)
             if normalized in selected_statements:
-                continue
-
-            if len(strongest) > 1 and not self._has_direct_comparison(
-                query,
-                statement,
-            ):
-                continue
+                return False
 
             selected_statements.add(normalized)
             selected.append((chunk, statement, len(selected)))
+            selected_keys.append((chunk_index, statement_index))
+            return True
 
-            if len(selected) == 3:
+        # Represent every meaningful query clause with its strongest
+        # informative statement.
+        for clause_terms in clauses:
+            distinctive = self._distinctive_terms(clause_terms)
+            clause_entities = self._entity_terms(query) & clause_terms
+            content_terms = self._content_terms(clause_terms)
+            if not content_terms:
+                continue
+            required_matches = min(
+                self._min_matches_required(clause_terms), len(content_terms)
+            )
+            clause_candidates = self._score_candidates(chunks, clause_terms)
+            weights = self._term_weights(clause_terms, clause_candidates)
+            matching = [
+                candidate
+                for candidate in clause_candidates
+                if self._content_match_count(candidate, content_terms)
+                >= required_matches
+                and self._content_match_count(candidate, content_terms)
+                >= _MIN_CONTENT_COVERAGE * len(content_terms)
+                and self._has_distinctive_match(
+                    candidate[4], candidate[3].heading_path, content_terms
+                )
+                and not self._is_low_information(candidate[4])
+                and self._satisfies_quantity(candidate[4], clause_terms)
+                and self._satisfies_naming(
+                    candidate[4], candidate[3].heading_path, clause_terms, why_called
+                )
+                and self._has_entity_terms(
+                    candidate[4], candidate[3].heading_path, clause_entities
+                )
+                and (
+                    len(clause_terms) < 4
+                    or self._has_distinctive_match(
+                        candidate[4],
+                        candidate[3].heading_path,
+                        distinctive,
+                    )
+                )
+            ]
+            prose_matching = [
+                c for c in matching if not c[4].rstrip().endswith(":")
+            ]
+            colon_matching = [
+                c for c in matching if c[4].rstrip().endswith(":")
+            ]
+            colon_floor = max(required_matches, 2)
+            if prose_matching:
+                best_prose = max(
+                    self._content_match_count(c, content_terms)
+                    for c in prose_matching
+                )
+                colon_floor = max(colon_floor, best_prose + 1)
+            matching = prose_matching + [
+                c
+                for c in colon_matching
+                if self._content_match_count(c, content_terms) >= colon_floor
+            ]
+            if not matching:
+                continue
+
+            matching.sort(
+                key=lambda c: (
+                    -self._row_label_bonus(c[4], content_terms),
+                    -self._weighted_score(c, clause_terms, weights),
+                    c[1],
+                    c[2],
+                )
+            )
+            for candidate in matching:
+                _, chunk_index, statement_index, _, _ = candidate
+                if add(chunk_index, statement_index):
+                    break
+
+            if len(selected) >= 5:
                 break
 
-        return selected
+        if not selected:
+            return []
+
+        # Complete procedural explanations by retaining nearby informative
+        # statements from the same chunk. This prevents a lead-in such as
+        # "The try statement works as follows." from appearing without the
+        # workflow that follows it.
+        query_terms = self._query_terms(query)
+        primary_positions = tuple(selected_keys)
+
+        for chunk_index, statement_index in primary_positions:
+            statements = statements_by_chunk[chunk_index]
+
+            if statement_index == 0 or not self._is_procedural_lead_in(
+                statements[statement_index - 1]
+            ):
+                continue
+
+            following = statement_index + 1
+            while following < len(statements) and len(selected) < 5:
+                neighbor = statements[following]
+                if not self._is_low_information(neighbor) and not neighbor.rstrip().endswith(":"):
+                    add(chunk_index, following)
+                following += 1
+
+        # A statement that opens with a pronoun depends on the sentence before
+        # it for its subject, so keep a short run of such followers.
+        for chunk_index, statement_index in primary_positions:
+            statements = statements_by_chunk[chunk_index]
+            following = statement_index + 1
+            added = 0
+            while (
+                following < len(statements)
+                and added < 2
+                and len(selected) < 5
+                and self._LEADING_PRONOUN_RE.match(statements[following].strip())
+                and not self._is_low_information(statements[following])
+            ):
+                if add(chunk_index, following):
+                    added += 1
+                following += 1
+
+        ordered_indexes = sorted(
+            range(len(selected)),
+            key=lambda index: selected_keys[index],
+        )
+        return [selected[index] for index in ordered_indexes]
+
+    @staticmethod
+    @staticmethod
+    def _normalize_statement(statement: str) -> str:
+        return re.sub(r"\s+", " ", statement).strip().casefold()
+
+    @classmethod
+    def _is_procedural_lead_in(cls, statement: str) -> bool:
+        normalized = cls._normalize_statement(statement)
+        lead_in_patterns = (
+            r"^the .+ (works|is) as follows\.?$",
+            r"^as follows\.?$",
+            r"^for example:?$",
+            r"^look at the following example[:.]?$",
+        )
+        return any(
+            re.fullmatch(pattern, normalized)
+            for pattern in lead_in_patterns
+        )
+
+    @classmethod
+    def _is_low_information(cls, statement: str) -> bool:
+        normalized = cls._normalize_statement(statement)
+        if len(normalized) < 10:
+            return True
+        return cls._is_procedural_lead_in(statement)
+
+    def _satisfies_quantity(
+        self, statement: str, clause_terms: frozenset[str]
+    ) -> bool:
+        asked = clause_terms & _QUANTITY_QUERY_TERMS
+        if not asked:
+            return True
+        terms = self._terms(statement)
+        if asked & terms or terms & _NUMBER_WORDS:
+            return True
+        if re.search(r"\d", statement):
+            return True
+        topic = clause_terms - _QUANTITY_QUERY_TERMS
+        tokens = [
+            self._normalize_term(t) for t in re.findall(r"\w+", statement)
+        ]
+        for index, token in enumerate(tokens):
+            if token != "one":
+                continue
+            neighbors = set(tokens[max(index - 1, 0) : index])
+            neighbors.update(tokens[index + 1 : index + 2])
+            if topic & neighbors:
+                return True
+        return False
+
+    def _asks_name_origin(
+        self, clause_terms: frozenset[str], why_called: bool
+    ) -> bool:
+        return bool(
+            "etymology" in clause_terms
+            or ("name" in clause_terms and clause_terms & _NAME_ORIGIN_TRIGGERS)
+            or ("nam" in clause_terms and "after" in clause_terms)
+            or (why_called and clause_terms & {"call", "nam"})
+        )
+
+    def _satisfies_naming(
+        self,
+        statement: str,
+        heading_path: tuple[str, ...],
+        clause_terms: frozenset[str],
+        why_called: bool,
+    ) -> bool:
+        if not self._asks_name_origin(clause_terms, why_called):
+            return True
+        cues = self._terms(" ".join(_NAME_CUE_WORDS))
+        seen = self._terms(statement) | self._terms(" ".join(heading_path))
+        return bool(cues & seen)
 
     @staticmethod
     def _min_matches_required(query_terms: frozenset[str]) -> int:
-        return 2 if len(query_terms) >= 3 else 1
+        count = len(query_terms)
+        if count >= 9:
+            return 4
+        if count >= 7:
+            return 3
+        if count >= 3:
+            return 2
+        return 1
+
+    @staticmethod
+    def _distinctive_terms(query_terms: frozenset[str]) -> frozenset[str]:
+        return frozenset(
+            term
+            for term in query_terms
+            if len(term) >= 3 or any(ch.isdigit() or ch == "_" for ch in term)
+        )
+
+    def _content_terms(self, query_terms: frozenset[str]) -> frozenset[str]:
+        generic = frozenset(
+            self._normalize_term(w)
+            for w in (
+                *_GENERIC_QUERY_WORDS,
+                *_AUXILIARY_QUERY_WORDS,
+                *_QUESTION_SCAFFOLD_WORDS,
+            )
+        )
+        return frozenset(query_terms - generic)
+
+    def _content_match_count(
+        self,
+        candidate: tuple[int, int, int, RetrievedChunk, str],
+        content_terms: frozenset[str],
+    ) -> int:
+        evidence_terms = self._terms(candidate[4]) | self._terms(
+            " ".join(candidate[3].heading_path)
+        )
+        return len(content_terms & evidence_terms)
+
+    def _has_distinctive_match(
+        self,
+        statement: str,
+        heading_path: tuple[str, ...],
+        distinctive_terms: frozenset[str],
+    ) -> bool:
+        if not distinctive_terms:
+            return True
+        evidence_terms = self._terms(statement) | self._terms(" ".join(heading_path))
+        return bool(distinctive_terms & evidence_terms)
+
+    @staticmethod
+    def _is_heading_line(line: str) -> bool:
+        if "|" in line and re.search(r"[A-Za-z0-9]", line):
+            return False
+        body = re.sub(r"^\d+(?:\.\d+)*[.)]?\s+", "", line)
+        numbered = body != line
+        words = body.split()
+        if not words or len(words) > 6 or body[-1] in ".!?:;":
+            return False
+        return numbered or all(w[0].isupper() for w in words if w[0].isalpha())
+
+    _ROW_RE = re.compile(r"^[\u2022*\-\s]*([^|]{1,60}?)\s*\|\s*\S")
+
+    def _row_label_bonus(
+        self, statement: str, content_terms: frozenset[str]
+    ) -> int:
+        match = self._ROW_RE.match(statement)
+        if not match:
+            return 0
+        return int(bool(self._terms(match.group(1)) & content_terms))
+
+    _CODE_LINE_RE = re.compile(
+        r"^(?:>>>|\.\.\.(?:\s|$)|Traceback\b|File \"|"
+        r"(?:def|class|import)\s+\w|"
+        r"raise\s+[A-Z]\w*(?:\(|\s*$|\s+#|\s+from\b)|"
+        r"(?:try|finally):\s*$|except\b.*:\s*$)"
+    )
+
+    @classmethod
+    def _is_code_line(cls, raw_line: str, stripped: str) -> bool:
+        if raw_line.startswith(("\t", "    ")) and not re.match(
+            r"^(?:[-*\u2022]|\d+[.)])\s", stripped
+        ):
+            return True
+        return bool(cls._CODE_LINE_RE.match(stripped))
+
+    def _entity_terms(self, query: str) -> frozenset[str]:
+        tokens = re.findall(r"\w+", query)
+        tail = tokens[1:]
+        capitalized = [t for t in tail if t[0].isupper()]
+        if tail and len(capitalized) * 2 > len(tail):
+            return frozenset()
+        return frozenset(
+            self._normalize_term(t)
+            for t in capitalized
+            if not t.isupper() and not any(ch.isdigit() for ch in t)
+        )
+
+    def _has_entity_terms(
+        self,
+        statement: str,
+        heading_path: tuple[str, ...],
+        entities: frozenset[str],
+    ) -> bool:
+        if not entities:
+            return True
+        evidence = self._terms(statement) | self._terms(" ".join(heading_path))
+        return entities <= evidence
+
+    @staticmethod
+    def _is_fenced_prose(stripped: str) -> bool:
+        words = stripped.split()
+        if len(words) < 8 or stripped[-1] not in ".!?":
+            return False
+        wordlike = sum(
+            1
+            for word in words
+            if re.fullmatch(r"[A-Za-z][A-Za-z'’-]*[,.;:!?]?", word)
+        )
+        return wordlike / len(words) >= 0.6
 
     def _candidate_statements(self, text: str) -> list[str]:
-        statements: list[str] = []
+        blocks: list[str] = []
+        buffer: list[str] = []
 
-        for line in text.splitlines():
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
+        def flush() -> None:
+            if buffer:
+                blocks.append("\n".join(buffer))
+                buffer.clear()
+
+        lines = text.splitlines()
+        spans = fence_blocks(lines)
+        marker_lines = {i for start, end in spans for i in (start, end)}
+        fenced_lines = {i for start, end in spans for i in range(start + 1, end)}
+        for index, raw_line in enumerate(lines):
+            stripped = raw_line.strip()
+            if index in marker_lines:
+                flush()
                 continue
+            in_fence = index in fenced_lines
+            if (
+                (in_fence and not self._is_fenced_prose(stripped))
+                or not stripped
+                or stripped.startswith("#")
+                or self._is_heading_line(stripped)
+                or self._is_code_line(raw_line, stripped)
+            ):
+                flush()
+                continue
+            if buffer and (
+                buffer[-1][-1] in ".!?:;"
+                or re.match(r"^(?:[-*\u2022]|\d+[.)])\s", stripped)
+            ):
+                flush()
+            buffer.append(stripped)
+        flush()
 
+        statements: list[str] = []
+        for block in blocks:
             statements.extend(
                 statement.strip()
-                for statement in re.split(r"(?<=[.!?])\s+|;\s+", stripped)
+                for statement in re.split(r"(?<=[.!?])\s+|;\s+", block)
                 if statement.strip()
             )
-
         return statements
+
+    _LEADING_PRONOUN_RE = re.compile(
+        r"^(?:it|this|that|these|those|they|he|she)\b", re.IGNORECASE
+    )
+
+    def _term_weights(
+        self,
+        terms: frozenset[str],
+        candidates: list[tuple[int, int, int, RetrievedChunk, str]],
+    ) -> dict[str, float]:
+        total = len(candidates)
+        weights: dict[str, float] = {}
+        for term in terms:
+            frequency = sum(
+                1
+                for candidate in candidates
+                if term
+                in self._terms(candidate[4])
+                | self._terms(" ".join(candidate[3].heading_path))
+            )
+            weights[term] = math.log((total + 1) / (frequency + 1)) + 1.0
+        return weights
+
+    def _weighted_score(
+        self,
+        candidate: tuple[int, int, int, RetrievedChunk, str],
+        terms: frozenset[str],
+        weights: dict[str, float],
+    ) -> float:
+        body_terms = self._terms(candidate[4])
+        heading_terms = self._terms(" ".join(candidate[3].heading_path))
+        body_matches = terms & body_terms
+        heading_only = (terms & heading_terms) - body_matches
+        if body_matches:
+            score = sum(weights.get(term, 1.0) for term in body_matches | heading_only)
+        else:
+            score = 0.25 * sum(weights.get(term, 1.0) for term in heading_only)
+        if self._LEADING_PRONOUN_RE.match(candidate[4].strip()):
+            score *= 0.6
+        return score
+
+    def _is_ambiguous_reference(self, query: str) -> bool:
+        """True when a pronoun points at nothing the question names."""
+        if not _DEICTIC_RE.search(query):
+            return False
+        informative = self._content_terms(self._query_terms(query))
+        return len(informative) < 2
 
     def _query_terms(self, query: str) -> frozenset[str]:
         return frozenset(
             term
             for term in self._terms(query)
-            if term not in _STOPWORDS
+            if term and term not in _STOPWORDS
         )
 
     def _query_clauses(self, query: str) -> tuple[frozenset[str], ...]:
@@ -357,7 +904,9 @@ class RagAnswerService:
 
         if normalized.endswith("ies") and len(normalized) > 4:
             normalized = normalized[:-3] + "y"
-        elif normalized.endswith("es") and len(normalized) > 4:
+        elif normalized.endswith(("ches", "shes", "sses", "xes", "zes")) and len(
+            normalized
+        ) > 4:
             normalized = normalized[:-2]
         elif normalized.endswith("s") and not normalized.endswith("ss"):
             normalized = normalized[:-1]
@@ -371,28 +920,113 @@ class RagAnswerService:
 
         return normalized
 
-    def _to_citation(self, chunk: RetrievedChunk) -> RagCitation:
-        char_start = chunk.char_start
-        char_end = chunk.char_end
+    _VERIFICATION_STATUS_BY_INTERNAL_STATUS: ClassVar[dict[str, VerificationStatus]] = {
+        "verified_exact_source_span": "verified",
+        "verified_chunk_evidence": "verified",
+        "verified_bounded_excerpt": "verified",
+        "source_unavailable": "source_unavailable",
+        "quote_mismatch": "unverified",
+        "invalid_offsets": "unverified",
+    }
+
+    _MAX_FOCUSED_QUOTE_CHARS = 600
+
+    @staticmethod
+    def _focus_quote(text: str, statements: tuple[str, ...]) -> str | None:
+        spans = []
+        for statement in statements:
+            start = text.find(statement)
+            if start >= 0:
+                spans.append((start, start + len(statement)))
+        if not spans:
+            return None
+        start = min(a for a, _ in spans)
+        end = max(b for _, b in spans)
+        if end - start > RagAnswerService._MAX_FOCUSED_QUOTE_CHARS:
+            start, end = spans[0]
+        return text[start:end].strip() or None
+
+    async def _to_citation(
+        self,
+        chunk: RetrievedChunk,
+        *,
+        access_context: AccessContext,
+        statements: tuple[str, ...] = (),
+    ) -> RagCitation | None:
+        source_text: str | None = None
 
         if (
             chunk.citation_origin == "exact_source_span"
-            and isinstance(char_start, int)
-            and isinstance(char_end, int)
-            and char_start >= 0
-            and char_end > char_start
-            and chunk.quote
+            and self._revision_source_repository is not None
         ):
-            citation_origin = "exact_source_span"
-            quote = chunk.quote
-        elif chunk.citation_origin == "chunk_evidence":
-            citation_origin = "chunk_evidence"
-            quote = chunk.text
-        else:
-            citation_origin = "bounded_excerpt"
+            source_text = await self._revision_source_repository.get_revision_source_text(
+                access_context=access_context,
+                revision_id=chunk.revision_id,
+            )
+
+        effective_origin = chunk.citation_origin
+        quote = chunk.quote
+        char_start = chunk.char_start
+        char_end = chunk.char_end
+
+        if chunk.citation_origin == "bounded_excerpt":
             char_start = 0
             char_end = min(len(chunk.text), 240)
             quote = chunk.text[:char_end]
+        elif chunk.citation_origin in {"chunk_evidence", "exact_source_span"} and not quote:
+            quote = chunk.text
+
+        if chunk.citation_origin == "chunk_evidence" and statements:
+            quote = self._focus_quote(chunk.text, statements) or quote
+
+        if (
+            chunk.citation_origin == "exact_source_span"
+            and statements
+            and isinstance(chunk.char_start, int)
+            and chunk.quote == chunk.text
+        ):
+            focused = self._focus_quote(chunk.text, statements)
+            offset = chunk.text.find(focused) if focused else -1
+            if offset >= 0:
+                quote = focused
+                char_start = chunk.char_start + offset
+                char_end = char_start + len(focused)
+
+        verification = verify_citation(
+            citation_origin=effective_origin,
+            chunk_text=chunk.text,
+            source_text=source_text,
+            char_start=char_start,
+            char_end=char_end,
+            quote=quote,
+        )
+
+        if not verification.verified_quote:
+            return None
+
+        if verification.citation_origin == "bounded_excerpt" or verification.exact_source_span:
+            final_char_start = char_start
+            final_char_end = char_end
+        elif verification.status == "source_unavailable":
+            final_char_start = None
+            final_char_end = None
+        else:
+            final_char_start = None
+            final_char_end = None
+            if (
+                verification.status == "verified_chunk_evidence"
+                and isinstance(chunk.char_start, int)
+                and isinstance(chunk.char_end, int)
+                and chunk.char_end - chunk.char_start == len(chunk.text)
+            ):
+                offset = chunk.text.find(verification.verified_quote)
+                if offset >= 0:
+                    final_char_start = chunk.char_start + offset
+                    final_char_end = final_char_start + len(
+                        verification.verified_quote
+                    )
+
+        final_citation_origin = verification.citation_origin
 
         return RagCitation(
             chunk_id=chunk.chunk_id,
@@ -401,10 +1035,13 @@ class RagAnswerService:
             source_url=chunk.source_url,
             final_url=chunk.final_url,
             heading_path=chunk.heading_path,
-            char_start=char_start,
-            char_end=char_end,
-            quote=quote,
-            citation_origin=citation_origin,
+            char_start=final_char_start,
+            char_end=final_char_end,
+            quote=verification.verified_quote,
+            citation_origin=final_citation_origin,
+            verification_status=self._VERIFICATION_STATUS_BY_INTERNAL_STATUS[
+                verification.status
+            ],
         )
 
     def _record(
@@ -432,6 +1069,8 @@ class RagAnswerService:
 
         if not answer.insufficient_evidence:
             abstention_reason: str | None = None
+        elif answer.abstention_reason:
+            abstention_reason = answer.abstention_reason
         elif not answer.retrieved_chunks:
             abstention_reason = "no_chunks"
         else:

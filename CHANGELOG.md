@@ -10,6 +10,28 @@ All notable changes to the Bintu Data Extraction API will be documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Internal hostnames are now rejected with `invalid_or_unsafe_url` before
+  any DNS lookup: `localhost`, `metadata`, `metadata.google.internal`,
+  `instance-data`, and names ending in `.internal`, `.local`, `.localhost`,
+  `.localdomain`, or `.home.arpa` (#296).
+- Persistent-cache hits no longer replay a stored extractive summary.
+  Summaries are rebuilt from the cached Markdown for each request and
+  scoped to the requested sections (#288).
+- `<br>` line breaks inside table cells are preserved in extracted text:
+  a single-cell row gets a line break and a multi-cell row gets a space
+  (#290).
+- Extractive summaries no longer treat Markdown table separator rows such
+  as `--- | ---` as candidate sentences (#292).
+
+### Changed
+
+- Summary sentence offsets now point to each sentence's own position.
+  Repeated lines are kept at distinct positions instead of collapsing onto
+  the first occurrence, and fence and heading context are computed in one
+  pass instead of being rescanned for every line (#291).
+
 ## [1.4.0] - 2026-10-31
 
 ### Added

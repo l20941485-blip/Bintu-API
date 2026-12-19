@@ -8,9 +8,14 @@ operations are scoped to the authenticated Supabase user.
 from __future__ import annotations
 
 import json
+import logging
+import re
+import uuid
+from types import SimpleNamespace
 from typing import Any, Literal
 
 from fastapi import HTTPException, Request
+from postgrest.exceptions import APIError
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bintu.access.models import AccessContext
@@ -21,6 +26,9 @@ from bintu.api.dependencies import (
 )
 from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result, retry_policy_for_code
 from bintu.mcp.schemas import TOOL_NAME
+from bintu.metering.enforcement import enforce_entitlement
+from bintu.metering.models import UsageEvent
+from bintu.metering.service import queue_usage_event
 from bintu.rag.answer import RagAnswerService
 from bintu.rag.ingestion_workflow import ingest_public_knowledge
 from bintu.rag.refresh_workflow import refresh_user_knowledge
@@ -39,7 +47,9 @@ CHAT_TOOL_TITLE = "Bintu Assist"
 CHAT_TOOL_DESCRIPTION = (
     "Conversational assistant for public web research and user-owned "
     "document Q&A. Accepts a natural-language request and determines whether "
-    "to scrape, ingest, list, inspect, or answer from a document."
+    "to scrape, add, list, inspect, refresh, or delete a knowledge-base "
+    "document, or answer a question from one. Deletion requires explicit "
+    "confirmation."
 )
 
 CHAT_TOOL_ANNOTATIONS = {
@@ -136,8 +146,17 @@ class AssistantArguments(BaseModel):
             self.url = self.url.strip()
         if self.query is not None:
             self.query = self.query.strip()
-        if self.document_id is not None:
-            self.document_id = self.document_id.strip()
+        for _field in ("document_id", "organization_id", "collection_id"):
+            _value = getattr(self, _field)
+            if _value is None:
+                continue
+            _value = _value.strip()
+            setattr(self, _field, _value)
+            if _value:
+                try:
+                    uuid.UUID(_value)
+                except ValueError:
+                    raise ValueError(f"{_field} must be a valid UUID") from None
 
         if self.domain == "extraction":
             if self.action != "scrape":
@@ -443,6 +462,243 @@ async def call_chat_tool(
             answer_params,
         )
 
+    wants_ingestion = any(
+        phrase in lowered
+        for phrase in (
+            "add to my knowledge base",
+            "add to knowledge base",
+            "add this to my knowledge base",
+            "ingest into my knowledge base",
+            "ingest to my knowledge base",
+            "save to my knowledge base",
+            "store in my knowledge base",
+        )
+    )
+
+    if url and wants_ingestion:
+        assistant_params = {
+            "arguments": {
+                "domain": "knowledge",
+                "action": "add_knowledge",
+                "url": url,
+            }
+        }
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            assistant_params,
+        )
+
+    wants_ingestion = any(
+        phrase in lowered
+        for phrase in (
+            "add to my knowledge base",
+            "add to knowledge base",
+            "add this to my knowledge base",
+            "ingest into my knowledge base",
+            "ingest to my knowledge base",
+            "save to my knowledge base",
+            "store in my knowledge base",
+        )
+    ) or bool(
+        re.search(
+            r"\b(?:add|ingest|save|store)\b.*\bto\s+(?:my\s+)?knowledge\s+base\b",
+            lowered,
+            flags=re.IGNORECASE,
+        )
+    )
+
+    if wants_ingestion:
+        url = _extract_url(message)
+        if not url:
+            return _tool_result(
+                {
+                    "message": (
+                        "Provide an absolute public HTTP or HTTPS URL to add "
+                        "to your knowledge base."
+                    ),
+                    "requires_user_action": True,
+                }
+            )
+
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "add_knowledge",
+                    "url": url,
+                }
+            },
+        )
+
+    if any(
+        phrase in lowered
+        for phrase in (
+            "list my knowledge base",
+            "list my documents",
+            "show my knowledge base",
+            "show my documents",
+            "what documents do i have",
+        )
+    ):
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "manage_knowledge",
+                    "operation": "list",
+                }
+            },
+        )
+
+    document_id = _extract_document_id(message)
+
+    wants_inspect = any(
+        phrase in lowered
+        for phrase in (
+            "inspect document",
+            "show document details",
+            "document details for",
+            "inspect knowledge document",
+        )
+    )
+
+    if wants_inspect:
+        if not document_id:
+            return _tool_result(
+                {
+                    "message": "Provide the document ID to inspect.",
+                    "requires_user_action": True,
+                }
+            )
+
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "manage_knowledge",
+                    "operation": "inspect",
+                    "document_id": document_id,
+                }
+            },
+        )
+
+    wants_refresh = any(
+        phrase in lowered
+        for phrase in (
+            "refresh document",
+            "refresh knowledge document",
+            "update document from source",
+            "re-fetch document",
+        )
+    )
+
+    if wants_refresh:
+        if not document_id:
+            return _tool_result(
+                {
+                    "message": "Provide the document ID to refresh.",
+                    "requires_user_action": True,
+                }
+            )
+
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "manage_knowledge",
+                    "operation": "refresh",
+                    "document_id": document_id,
+                }
+            },
+        )
+
+    wants_delete = any(
+        phrase in lowered
+        for phrase in (
+            "delete document",
+            "remove document",
+            "delete from my knowledge base",
+            "remove from my knowledge base",
+        )
+    )
+
+    if wants_delete:
+        if not document_id:
+            return _tool_result(
+                {
+                    "message": (
+                        "Provide the document ID to delete. Deletion requires "
+                        "explicit confirmation."
+                    ),
+                    "requires_user_action": True,
+                }
+            )
+
+        if "confirm" not in lowered:
+            return _tool_result(
+                {
+                    "message": (
+                        "To permanently delete this document, reply: "
+                        f"'Delete document {document_id} and confirm.'"
+                    ),
+                    "document_id": document_id,
+                    "requires_user_action": True,
+                }
+            )
+
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "manage_knowledge",
+                    "operation": "delete",
+                    "document_id": document_id,
+                    "confirm": True,
+                }
+            },
+        )
+
+    if document_id and any(
+        phrase in lowered
+        for phrase in (
+            "what does document",
+            "answer from document",
+            "ask about document",
+            "query document",
+        )
+    ):
+        query = message
+        return await call_assistant_tool(
+            request,
+            settings,
+            request_id,
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "ask_knowledge",
+                    "document_id": document_id,
+                    "query": query,
+                }
+            },
+        )
+
     return _tool_result(
         {
             "message": (
@@ -452,6 +708,30 @@ async def call_chat_tool(
             "requires_user_action": True,
         }
     )
+
+
+def _extract_url(message: str) -> str | None:
+    markdown_match = re.search(
+        r"\[([^\]]+)\]\((https?://[^\s)]+)\)",
+        message,
+        flags=re.IGNORECASE,
+    )
+    if markdown_match:
+        return markdown_match.group(2).rstrip(".,;:!?")
+
+    match = re.search(r"https?://[^\s<>()\"']+", message, flags=re.IGNORECASE)
+    if not match:
+        return None
+    return match.group(0).rstrip(".,;:!?)]}")
+
+
+def _extract_document_id(message: str) -> str | None:
+    match = re.search(
+        r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+        message,
+        flags=re.IGNORECASE,
+    )
+    return match.group(0) if match else None
 
 
 def _tool_result(payload: dict[str, Any]) -> dict[str, Any]:
@@ -467,16 +747,26 @@ def _tool_result(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_MANAGE_WRITE_ACTIONS = {"delete": "delete", "refresh": "refresh"}
+
+
+def _manage_access_action(operation: str | None) -> str:
+    """Map a manage_knowledge operation to its access action (write ops are gated)."""
+    return _MANAGE_WRITE_ACTIONS.get(operation or "", "access")
+
+
 async def _resolve_knowledge_access_context(
     request: Request,
     *,
     organization_id: str | None,
     collection_id: str | None,
+    action: str = "access",
 ) -> AccessContext:
     principal = await authenticate_principal(request)
     decision = await authorize_access(
         request,
         principal,
+        action=action,
         organization_id=organization_id,
         collection_id=collection_id,
     )
@@ -504,7 +794,7 @@ def _tool_error(code: str, message: str, hint: str = "") -> dict[str, Any]:
     )
 
 
-async def call_assistant_tool(
+async def _call_assistant_tool_impl(
     request: Request,
     settings: Settings,
     request_id: Any,
@@ -540,6 +830,7 @@ async def call_assistant_tool(
                 request,
                 organization_id=arguments.organization_id,
                 collection_id=arguments.collection_id,
+                action=_manage_access_action(arguments.operation),
             )
         except TimeoutError:
             return _timeout_tool_error("authentication")
@@ -710,6 +1001,7 @@ async def call_assistant_tool(
                 request,
                 organization_id=arguments.organization_id,
                 collection_id=arguments.collection_id,
+                action="ingest",
             )
         except TimeoutError:
             return _timeout_tool_error("authentication")
@@ -791,6 +1083,21 @@ async def call_assistant_tool(
             str(detail.get("message", "A valid sign-in session is required.")),
         )
 
+    state = getattr(request, "state", None)
+    principal = getattr(state, "bintu_principal", None) or SimpleNamespace(
+        user_id=access_context.user_id,
+        organization_id=access_context.organization_id,
+    )
+    try:
+        await enforce_entitlement(request, principal, "rag.answer")
+    except HTTPException as error:
+        detail = error.detail if isinstance(error.detail, dict) else {}
+        return _tool_error(
+            str(detail.get("code", "quota_exceeded")),
+            str(detail.get("message", "Plan quota exhausted or subscription missing.")),
+            "Upgrade your plan or wait for the next billing period.",
+        )
+
     repository = SupabaseRetrievalRepository(supabase_client)
     retrieval = RagRetrievalService(repository)
     answer_service = RagAnswerService(retrieval)
@@ -805,6 +1112,17 @@ async def call_assistant_tool(
         )
     except TimeoutError:
         return _timeout_tool_error("retrieval")
+
+    queue_usage_event(
+        request,
+        UsageEvent.now(
+            identity=access_context.user_id,
+            organization_id=access_context.organization_id,
+            source="mcp",
+            feature="rag.answer",
+            quantity=1,
+        ),
+    )
 
     return _tool_result(
         {
@@ -831,3 +1149,35 @@ async def call_assistant_tool(
             ],
         }
     )
+
+
+_db_logger = logging.getLogger("bintu.mcp.assistant")
+
+
+# Map database errors from any knowledge operation to typed tool errors.
+async def call_assistant_tool(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    try:
+        return await _call_assistant_tool_impl(*args, **kwargs)
+    except APIError as error:
+        code = str(getattr(error, "code", "") or "")
+        _db_logger.warning(
+            "knowledge_database_error code=%s message=%s",
+            code,
+            getattr(error, "message", ""),
+        )
+        if code == "22P02":
+            return _tool_error(
+                "invalid_arguments",
+                "An identifier in the request has an invalid format.",
+                "Check document_id, organization_id and collection_id.",
+            )
+        if code == "PGRST116":
+            return _tool_error(
+                "document_not_found",
+                "The requested knowledge document was not found.",
+            )
+        return _tool_error(
+            "knowledge_core_error",
+            "The knowledge store could not complete the request.",
+            "Retry shortly. If the problem persists, contact support.",
+        )

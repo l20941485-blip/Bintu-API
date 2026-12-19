@@ -16,3 +16,6 @@ ignore = [
   "SIM103",
   "SIM105",
 ]
+
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.File", "fastapi.Form", "fastapi.Depends", "fastapi.Query"]

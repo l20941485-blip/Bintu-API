@@ -14,6 +14,8 @@ from __future__ import annotations
 import math
 import re
 
+from bintu.extraction.fences import fence_blocks, fence_open
+
 
 def estimate_tokens(text: str) -> int:
     """Estimate tokens using Bintu's canonical approximation: ceil(chars /4)."""
@@ -38,9 +40,11 @@ def truncate_to_token_budget(text: str, max_tokens: int | None) -> tuple[str, bo
     if estimate_tokens(text) <= max_tokens:
         return text, False
 
-    max_chars = max_tokens * 4
-    if "```" in text:
-        max_chars -= 4  # Reserve room to close a fence cut by truncation.
+    lines = text.split("\n")
+    blocks = fence_blocks(lines)
+    longest = max((len(_closer_for(lines[start])) for start, _ in blocks), default=0)
+    reserve = longest + 1 if blocks else 0
+    max_chars = max(max_tokens * 4 - reserve, 0)
 
     window = text[:max_chars]
 
@@ -54,8 +58,9 @@ def truncate_to_token_budget(text: str, max_tokens: int | None) -> tuple[str, bo
     window = window.rstrip()
     window = re.sub(r"\((?:https?://)?[^\s)]*$", "", window).rstrip()
 
-    if _open_fence(window):
-        window = window + "\n```"
+    closer = _closer_for_cut(lines, blocks, window)
+    if closer is not None:
+        window = f"{window}\n{closer}"
 
     from bintu.extraction.cleaner import drop_empty_fences
 
@@ -65,6 +70,33 @@ def truncate_to_token_budget(text: str, max_tokens: int | None) -> tuple[str, bo
     return window, True
 
 
-def _open_fence(text: str) -> bool:
-    """True when text contains an unclosed Markdown code fence."""
-    return sum(1 for line in text.split("\n") if line.startswith("```")) % 2 == 1
+def _closer_for(line: str) -> str:
+    """Return the closing marker that matches an opener line."""
+    opened = fence_open(line.strip())
+    if opened is None:
+        return "\x60" * 3
+    return opened[0] * opened[1]
+
+
+def _closer_for_cut(
+    lines: list[str], blocks: list[tuple[int, int]], window: str
+) -> str | None:
+    """Return the closer for the closed block that the window cuts through.
+
+    The window is always a prefix of the source text. An opener that is
+    unclosed in the source is plain text and never gets a closer.
+    """
+    window_lines = window.split("\n")
+    last = len(window_lines) - 1
+    for start, end in blocks:
+        if start > last:
+            return None
+        cut_inside = end > last or (
+            end == last and window_lines[last] != lines[last].rstrip()
+        )
+        if not cut_inside:
+            continue
+        if fence_open(window_lines[start].strip()) is None:
+            return None
+        return _closer_for(window_lines[start])
+    return None

@@ -12,25 +12,36 @@ from bintu.extraction.chunker import (
     count_tokens,
     sentence_pieces,
 )
+from bintu.extraction.fences import (
+    fence_blocks,
+    fence_open,
+    fence_protected_flags,
+)
 
 
 def _units(text: str) -> list[str]:
-    """Lines, except that a fenced block is one atomic unit."""
+    """Lines, except that a properly closed fenced block is one atomic unit.
+
+    An opener without a closer is plain text, so no closing fence is invented.
+    """
+    lines = text.split("\n")
+    closers = dict(fence_blocks(lines))
     units: list[str] = []
-    buffer: list[str] | None = None
-    for line in text.split("\n"):
-        if buffer is not None:
-            buffer.append(line)
-            if line.startswith("```"):
-                units.append("\n".join(buffer))
-                buffer = None
-        elif line.startswith("```"):
-            buffer = [line]
+    index = 0
+    while index < len(lines):
+        close = closers.get(index)
+        if close is None:
+            units.append(lines[index])
+            index += 1
         else:
-            units.append(line)
-    if buffer:
-        units.append("\n".join(buffer) + "\n```")
+            units.append("\n".join(lines[index : close + 1]))
+            index = close + 1
     return [unit for unit in units if unit.strip()]
+
+
+def _is_fenced_unit(unit: str) -> bool:
+    first, separator, _ = unit.partition("\n")
+    return bool(separator) and fence_open(first.strip()) is not None
 
 
 def _hard_cut(text: str, max_tokens: int) -> str:
@@ -58,7 +69,7 @@ def summarize_text(text: str, max_tokens: int) -> tuple[str, bool]:
         if count_tokens("\n".join(selected + [unit])) <= max_tokens:
             selected.append(unit)
             continue
-        if not unit.startswith("```") and not _HEADING_LINE.match(unit):
+        if not _is_fenced_unit(unit) and not _HEADING_LINE.match(unit):
             partial: list[str] = []
             for sentence in sentence_pieces(unit):
                 candidate = "\n".join(selected + [" ".join(partial + [sentence])])
@@ -110,7 +121,7 @@ class ExtractiveSummary:
     diagnostics: SelectionDiagnostics
 
 
-EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v3-grounded-mmr-link-filter"
+EXTRACTIVE_SUMMARY_ALGORITHM_VERSION = "v4-grounded-mmr-link-filter"
 
 
 def _source_fingerprint(markdown: str) -> str:
@@ -118,7 +129,6 @@ def _source_fingerprint(markdown: str) -> str:
 
 
 _EXTRACTIVE_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
-_FENCE_RE = re.compile(r"^```")
 _LATIN_SENTENCE_BOUNDARY_RE = re.compile(
     r"(?<=[.!?…])"
     r"(?=[\"')\]]*\s+(?=[^\s])|$)"
@@ -170,11 +180,6 @@ def _split_line_sentences(stripped: str) -> list[str]:
     return [item for item in merged if item.strip()]
 
 
-def _is_inside_fence(lines: list[str], index: int) -> bool:
-    fence_count = sum(1 for line in lines[: index + 1] if _FENCE_RE.match(line.strip()))
-    return fence_count % 2 == 1
-
-
 def _looks_like_comment_heading(level: int, title: str) -> bool:
     cleaned = title.strip()
     if not cleaned:
@@ -195,18 +200,14 @@ def _looks_like_comment_heading(level: int, title: str) -> bool:
 
 
 def _active_heading(lines: list[str], index: int) -> tuple[str, ...]:
+    protected = fence_protected_flags(lines)
     path: list[str] = []
-    in_fence = False
 
-    for line in lines[:index]:
-        stripped = line.strip()
-        if _FENCE_RE.match(stripped):
-            in_fence = not in_fence
-            continue
-        if in_fence:
+    for position in range(min(index, len(lines))):
+        if protected[position]:
             continue
 
-        match = _EXTRACTIVE_HEADING_RE.match(stripped)
+        match = _EXTRACTIVE_HEADING_RE.match(lines[position].strip())
         if match is None:
             continue
 
@@ -221,26 +222,66 @@ def _active_heading(lines: list[str], index: int) -> tuple[str, ...]:
     return tuple(path)
 
 
+def _line_contexts(lines: list[str]) -> tuple[list[bool], list[tuple[str, ...]]]:
+    """Compute fence state and active heading path for every line in one pass."""
+    protected = fence_protected_flags(lines)
+    paths: list[tuple[str, ...]] = []
+    path: list[str] = []
+
+    for line, inside in zip(lines, protected, strict=True):
+        paths.append(tuple(path))
+        if inside:
+            continue
+
+        match = _EXTRACTIVE_HEADING_RE.match(line.strip())
+        if match is None:
+            continue
+
+        level = len(match.group(1))
+        title = match.group(2).strip()
+        if _looks_like_comment_heading(level, title):
+            continue
+
+        path = path[: level - 1]
+        path.append(title)
+
+    return protected, paths
+
+
+# Markdown table separator rows such as `--- | ---` or `| :--- | ---: |`.
+_TABLE_SEPARATOR_RE = re.compile(
+    r"^\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?$"
+)
+
+
 def _split_extractive_sentences(
     markdown: str,
 ) -> list[tuple[str, int, int, tuple[str, ...]]]:
     lines = markdown.split("\n")
+    inside_flags, paths = _line_contexts(lines)
     candidates: list[tuple[str, int, int, tuple[str, ...]]] = []
+    next_line_start = 0
 
     for line_index, line in enumerate(lines):
+        line_start = next_line_start
+        line_end = line_start + len(line)
+        next_line_start = line_end + 1
         stripped = line.strip()
 
         if not stripped or _EXTRACTIVE_HEADING_RE.match(stripped):
             continue
 
-        if _is_inside_fence(lines, line_index):
+        if inside_flags[line_index]:
             continue
 
-        heading_path = _active_heading(lines, line_index)
-        cursor = 0
+        if _TABLE_SEPARATOR_RE.match(stripped):
+            continue
+
+        heading_path = paths[line_index]
+        cursor = line_start
 
         for sentence in _split_line_sentences(stripped):
-            start = markdown.find(sentence, cursor)
+            start = markdown.find(sentence, cursor, line_end)
             if start == -1:
                 continue
 
@@ -507,13 +548,29 @@ def _select_key_sentences(
     return [item[1] for item in sorted(selected, key=lambda item: item[0])]
 
 
+def _scope_key(value: str) -> str:
+    normalized = " ".join(value.split()).casefold()
+    return re.sub(r"\s*\[edit\]\s*$", "", normalized).strip()
+
+
+def _in_heading_scope(
+    heading_path: tuple[str, ...],
+    scope_keys: frozenset[str] | None,
+) -> bool:
+    if scope_keys is None:
+        return True
+    return any(_scope_key(title) in scope_keys for title in heading_path)
+
+
 def build_extractive_summary(
     markdown: str,
     *,
     mode: Literal["leading", "key_sentences"],
     sentence_count: int,
+    heading_scope: tuple[str, ...] | None = None,
 ) -> ExtractiveSummary:
     """Build a deterministic, source-grounded extractive summary."""
+    scope_keys = None if heading_scope is None else frozenset(_scope_key(title) for title in heading_scope)
     if sentence_count < 1:
         raise ValueError("sentence_count must be at least 1")
 
@@ -524,6 +581,7 @@ def build_extractive_summary(
             if (
                 _is_eligible_summary_sentence(text)
                 and not _contains_link_noise(" > ".join(heading_path))
+                and _in_heading_scope(heading_path, scope_keys)
             )
         )
     )
@@ -592,3 +650,10 @@ def build_extractive_summary(
             redundancy_threshold=0.85,
         ),
     )
+
+
+def summary_text_from_payload(payload: dict | None) -> str:
+    """Join an extractive-summary payload's sentences, matching ExtractiveSummary.text."""
+    if not payload:
+        return ""
+    return "\n\n".join(sentence["text"] for sentence in payload.get("sentences", ()))

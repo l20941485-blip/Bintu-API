@@ -19,6 +19,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Security
 
 from bintu.api import scrape_adapter as routes_common
+from bintu.api.dependencies import authenticate_scrape_caller
 from bintu.api.schemas import (
     ErrorResponse,
     MobileScrapeTextRequest,
@@ -27,9 +28,14 @@ from bintu.api.schemas import (
 )
 from bintu.errors.upstream import translate_upstream_error
 from bintu.extraction.cache_store import CachedMarkdown
+from bintu.extraction.chunk_location import annotate_chunk_locations
 from bintu.extraction.context import split_into_chunks
 from bintu.extraction.output import TOKEN_METHOD, sanitize_url
 from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.metering.billing import classify_usage
+from bintu.metering.enforcement import enforce_entitlement
+from bintu.metering.extraction import queue_extraction_usage
+from bintu.metering.request_log import set_request_target
 from bintu.observability import get_or_create_trace_id, log_extraction_completed, record_stage_trace
 from bintu.scraper.fetcher import FetchedHTML, _compute_approx_tokens
 from bintu.security.auth import api_key_scheme
@@ -101,7 +107,11 @@ async def scrape_chunks(
     settings = request.app.state.settings
     request_id = getattr(getattr(request, "state", None), "request_id", None) or uuid.uuid4().hex
     trace_id = get_or_create_trace_id(request_id)
-    routes_common.verify_api_access(request, settings)
+    principal = await authenticate_scrape_caller(
+        request, settings, routes_common.verify_api_access
+    )
+    if principal is not None:
+        await enforce_entitlement(request, principal, "chunk_tokens")
 
     resolved_max_tokens = (
         _resolve_int_override(max_tokens)
@@ -183,6 +193,10 @@ async def scrape_chunks(
                 content_sha256=result.content_hash,
                 extracted_at=result.extracted_at,
             )
+            located = annotate_chunk_locations(
+                [{"text": chunk.text} for chunk in semantic_chunks],
+                source_text=result.markdown,
+            )
             chunks = [
                 RestChunk(
                     index=chunk.index,
@@ -197,6 +211,9 @@ async def scrape_chunks(
                     contains_table=chunk.contains_table if return_metadata else None,
                     contains_links=chunk.contains_links if return_metadata else None,
                     link_count=chunk.link_count if return_metadata else None,
+                    char_start=loc["char_start"] if return_metadata else None,
+                    char_end=loc["char_end"] if return_metadata else None,
+                    reassembled=loc["reassembled"] if return_metadata else None,
                     source_url=None if compact_chunks else chunk.source_url,
                     final_url=None if compact_chunks else chunk.final_url,
                     content_sha256=None if compact_chunks else result.content_hash,
@@ -220,7 +237,7 @@ async def scrape_chunks(
                         else None
                     ),
                 )
-                for chunk in semantic_chunks
+                for chunk, loc in zip(semantic_chunks, located, strict=True)
             ]
             chunking_tokens = sum(chunk.approx_tokens for chunk in chunks)
         except Exception:
@@ -235,6 +252,10 @@ async def scrape_chunks(
             raise
     else:
         chunk_strings = split_into_chunks(result.markdown, resolved_max_tokens)
+        located = annotate_chunk_locations(
+            [{"text": chunk} for chunk in chunk_strings],
+            source_text=result.markdown,
+        )
         chunks = [
             RestChunk(
                 index=index,
@@ -243,13 +264,16 @@ async def scrape_chunks(
                 tokens=_compute_approx_tokens(chunk),
                 chunk_strategy="sequential",
                 heading_path=None if not include_heading_path else [],
+                char_start=loc["char_start"] if return_metadata else None,
+                char_end=loc["char_end"] if return_metadata else None,
+                reassembled=loc["reassembled"] if return_metadata else None,
                 page_context=(
                     (f"Page: {result.page_title}" if result.page_title else "No additional page context available.")
                     if (include_page_context and not compact_chunks)
                     else None
                 ),
             )
-            for index, chunk in enumerate(chunk_strings)
+            for index, (chunk, loc) in enumerate(zip(chunk_strings, located, strict=True))
         ]
 
     approx_tokens = sum(chunk.approx_tokens for chunk in chunks)
@@ -275,7 +299,7 @@ async def scrape_chunks(
         tokens_returned=approx_tokens,
     )
 
-    return ScrapeChunksResponse(
+    response = ScrapeChunksResponse(
         url=payload.url,
         mode="chunk",
         max_tokens=resolved_max_tokens,
@@ -298,6 +322,24 @@ async def scrape_chunks(
         split=len(chunks) > 1,
         chunks=chunks,
     )
+    if principal is not None:
+        billing = classify_usage(
+            tokens=approx_tokens,
+            mode="chunk",
+            cache_hit=cache_layer != "none",
+        )
+        queue_extraction_usage(
+            request,
+            {
+                "billable_units": billing.billable_units,
+                "unit": billing.unit,
+                "cache_credit_applied": billing.cache_credit_applied,
+            },
+            identity=principal.user_id,
+            organization_id=principal.organization_id,
+            source="rest",
+        )
+    return response
 
 
 async def _scrape_chunks(
@@ -317,6 +359,7 @@ async def _scrape_chunks(
 ) -> tuple[FetchedHTML | None, CachedMarkdown, str, bool]:
     settings = request.app.state.settings
     request_id = getattr(getattr(request, "state", None), "request_id", None) or uuid.uuid4().hex
+    set_request_target(request, url)
 
     try:
         await asyncio.to_thread(

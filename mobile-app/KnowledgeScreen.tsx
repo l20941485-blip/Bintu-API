@@ -43,6 +43,18 @@ type DocumentDetails = {
   chunks: DocumentChunk[];
 };
 
+type VerificationStatus = "verified" | "source_unavailable" | "unverified";
+
+const VERIFICATION_NOTES: Record<VerificationStatus, string> = {
+  verified: "Verified",
+  source_unavailable: "Source unavailable for verification",
+  unverified: "Unverified quote",
+};
+
+function readVerification(value: unknown): VerificationStatus {
+  return value === "verified" || value === "source_unavailable" ? value : "unverified";
+}
+
 type RagCitation = {
   chunk_id: string;
   document_id: string;
@@ -50,11 +62,14 @@ type RagCitation = {
   final_url: string | null;
   heading_path: string[];
   quote: string;
+  verification_status: VerificationStatus;
+  citation_origin: string;
 };
 
 type RagAnswer = {
   answer: string;
   insufficient_evidence: boolean;
+  abstention_reason: string | null;
   citations: RagCitation[];
 };
 
@@ -169,11 +184,14 @@ function readRagAnswer(value: unknown): RagAnswer {
       final_url: item.final_url,
       heading_path: item.heading_path,
       quote: item.quote,
+      verification_status: readVerification(item.verification_status),
+      citation_origin: typeof item.citation_origin === "string" ? item.citation_origin : "chunk_evidence",
     };
   });
   return {
     answer: value.answer,
     insufficient_evidence: value.insufficient_evidence,
+    abstention_reason: typeof value.abstention_reason === "string" ? value.abstention_reason : null,
     citations,
   };
 }
@@ -372,8 +390,6 @@ export function KnowledgeScreen({
         "POST",
         {
           query,
-          limit: 5,
-          access_labels: [],
           ...(selectedDocumentId ? { document_id: selectedDocumentId } : {}),
         },
       );
@@ -616,9 +632,14 @@ export function KnowledgeScreen({
           {answer ? (
             <View style={styles.answerCard}>
               {answer.insufficient_evidence ? (
+                <>
                 <Text style={styles.muted}>
                   I couldn’t find enough evidence in the selected knowledge to answer that. Try a more specific question or add a source page.
                 </Text>
+                {answer.abstention_reason ? (
+                  <Text style={styles.muted}>Reason: {answer.abstention_reason}</Text>
+                ) : null}
+                </>
               ) : (
                 <>
                   <Text style={styles.eyebrow}>ANSWER</Text>
@@ -630,6 +651,9 @@ export function KnowledgeScreen({
                         {citation.heading_path.join(" › ") || "Source section"}
                       </Text>
                       <Text selectable style={styles.quote}>{citation.quote}</Text>
+                      {citation.verification_status !== "verified" ? (
+                        <Text style={styles.muted}>{VERIFICATION_NOTES[citation.verification_status]}</Text>
+                      ) : null}
                       <Pressable
                         accessibilityRole="link"
                         onPress={() => void openSource(citation.final_url || citation.source_url)}

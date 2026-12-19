@@ -1,6 +1,11 @@
 services:
   api:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-${SUPABASE_URL:-}}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-${SUPABASE_ANON_KEY:-}}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
     ports:
       - "127.0.0.1:8000:8000"
     environment:
@@ -10,6 +15,7 @@ services:
       - SUPABASE_URL=${SUPABASE_URL:-}
       - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}
       - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+      - BINTU_ENFORCE_QUOTAS=${BINTU_ENFORCE_QUOTAS:-false}
       - REDIS_URL=${REDIS_URL:-}
       - CACHE_TTL_SECONDS=${CACHE_TTL_SECONDS:-300}
     restart: unless-stopped

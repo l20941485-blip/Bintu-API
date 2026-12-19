@@ -1,0 +1,570 @@
+{
+  "documents": [
+    {
+      "document_id": "d-err",
+      "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+      "title": "Fault Handling",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "err-c0",
+          "heading_path": [
+            "Fault Handling"
+          ],
+          "text": "Harbor Scheduler reports two distinguishable kinds of faults: validation faults and runtime faults. Validation faults appear before a job starts, while runtime faults appear while it is running."
+        },
+        {
+          "chunk_id": "err-c1",
+          "heading_path": [
+            "Fault Handling",
+            "Validation Faults"
+          ],
+          "text": "Validation faults, also known as preflight rejections, are the most common complaint from new operators."
+        },
+        {
+          "chunk_id": "err-c2",
+          "heading_path": [
+            "Fault Handling",
+            "Runtime Faults"
+          ],
+          "text": "A runtime fault does not always stop the schedule: the scheduler marks the job as degraded and keeps the remaining jobs running. Runtime faults are detected during execution."
+        }
+      ]
+    },
+    {
+      "document_id": "d-banjul",
+      "source_url": "https://gazetteer.invalid/places/otterby",
+      "title": "Otterby - Gazetteer",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "ban-c0",
+          "heading_path": [
+            "Otterby - Gazetteer"
+          ],
+          "text": "Otterby. Harbor town. Not to be confused with Otterburn or Ottery."
+        },
+        {
+          "chunk_id": "ban-c1",
+          "heading_path": [
+            "Otterby - Gazetteer",
+            "Etymology"
+          ],
+          "text": "There are several etymologies for Otterby. One traditional history recounts that Hallvard, son of Brenna, came to the bay after fleeing the floods of the Vell valley. His name became attached to the bay, and over time changed to Hallbyr. Another theory claims that Otterby takes its name from Vael sund, the old word for reed bed."
+        }
+      ]
+    },
+    {
+      "document_id": "d-iana",
+      "source_url": "https://registry.invalid/namespaces/reserved",
+      "title": "Reserved Namespaces",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "iana-c0",
+          "heading_path": [
+            "Reserved Namespaces"
+          ],
+          "text": "Certain namespaces are set aside, and nominally held by the registry office, for specific policy or technical purposes."
+        },
+        {
+          "chunk_id": "iana-c1",
+          "heading_path": [
+            "Reserved Namespaces",
+            "Demonstration namespaces"
+          ],
+          "text": "As described in Registry Notes 14 and 22, a number of namespaces such as demo.alpha and demo.beta are maintained for training purposes. These namespaces may be used as illustrative examples in documents without prior coordination with us. They are not available for registration or transfer."
+        },
+        {
+          "chunk_id": "iana-c2",
+          "heading_path": [
+            "Reserved Namespaces",
+            "Pilot namespaces"
+          ],
+          "text": "These namespaces were temporarily delegated by the registry office for the pilot evaluation conducted by the standards board."
+        }
+      ]
+    },
+    {
+      "document_id": "d-bintu",
+      "source_url": "https://github.com/l20941485-blip/Bintu-API",
+      "title": "Bintu-API",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "bintu-c0",
+          "heading_path": [
+            "Bintu-API"
+          ],
+          "text": "A FastAPI service that extracts readable text from public HTML pages. It limits upstream responses to 1 MiB, accepts HTML/XHTML only, pins outbound connections to validated public IPs, and applies a 60-request per-minute process-local burst limit."
+        },
+        {
+          "chunk_id": "bintu-c1",
+          "heading_path": [
+            "Bintu Data Extraction API"
+          ],
+          "text": "Bintu turns public web pages into retrieval-ready context: clean Markdown, semantic section boundaries, stable chunk metadata, and source provenance for RAG pipelines."
+        }
+      ]
+    },
+    {
+      "document_id": "d-compound",
+      "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+      "title": "Workflow Rules",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "cmp-c0",
+          "heading_path": [
+            "8. Workflow rules",
+            "8.1. The branch rule"
+          ],
+          "text": "The branch rule is used for conditional routing."
+        },
+        {
+          "chunk_id": "cmp-c1",
+          "heading_path": [
+            "8. Workflow rules",
+            "8.2. The loop rule"
+          ],
+          "text": "The loop rule is used for repeated routing as long as a condition is true."
+        },
+        {
+          "chunk_id": "cmp-c2",
+          "heading_path": [
+            "8. Workflow rules",
+            "8.4. The fallback rule"
+          ],
+          "text": "If a fallback is present, it specifies a 'recovery' handler."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-01",
+      "title": "Workspace profiles",
+      "source_url": "https://docs.northstar.invalid/workspaces/profiles",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d01-c01",
+          "heading_path": [
+            "Workspaces",
+            "Profiles"
+          ],
+          "text": "Workspace profiles display the member name, verified email, and active account region."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-02",
+      "title": "Authentication",
+      "source_url": "https://docs.northstar.invalid/security/authentication",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d02-c01",
+          "heading_path": [
+            "Security",
+            "Authentication"
+          ],
+          "text": "Single sign-on (SSO) lets a workspace authenticate through its configured identity provider. Multi-factor authentication is required for owner accounts."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-03",
+      "title": "API keys",
+      "source_url": "https://docs.northstar.invalid/security/api-keys",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d03-c01",
+          "heading_path": [
+            "Security",
+            "API keys"
+          ],
+          "text": "Project API keys rotate every 90 days. Store keys in the project secret manager; never place them in client-side code."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-04",
+      "title": "API rate limits",
+      "source_url": "https://docs.northstar.invalid/api/rate-limits",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d04-c01",
+          "heading_path": [
+            "API",
+            "Rate limits"
+          ],
+          "text": "Each project is limited to 120 API requests per minute. Throttled responses include a Retry-After header."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-05",
+      "title": "Projects",
+      "source_url": "https://docs.northstar.invalid/workspaces/projects",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d05-c01",
+          "heading_path": [
+            "Workspaces",
+            "Projects"
+          ],
+          "text": "Projects isolate data and API keys. Each project has one owner and optional collaborators."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-06",
+      "title": "Webhook delivery",
+      "source_url": "https://docs.northstar.invalid/integrations/webhook-delivery",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d06-c01",
+          "heading_path": [
+            "Integrations",
+            "Webhook delivery"
+          ],
+          "text": "Webhook deliveries retry HTTP 5xx failures three times at one-minute intervals. Sign webhook payloads with HMAC-SHA256."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-07",
+      "title": "Audit records",
+      "source_url": "https://docs.northstar.invalid/security/audit-records",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d07-c01",
+          "heading_path": [
+            "Security",
+            "Audit records"
+          ],
+          "text": "Audit records are retained for 365 days. Workspace owners can export audit records as CSV."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-08",
+      "title": "Data regions",
+      "source_url": "https://docs.northstar.invalid/workspaces/data-regions",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d08-c01",
+          "heading_path": [
+            "Workspaces",
+            "Data regions"
+          ],
+          "text": "Data residency is selected per workspace at creation. The default region is eu-west."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-09",
+      "title": "Backups",
+      "source_url": "https://docs.northstar.invalid/recovery/backups",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d09-c01",
+          "heading_path": [
+            "Recovery",
+            "Backups"
+          ],
+          "text": "Backups run daily and are retained for 30 days. The recovery point objective (RPO) is 24 hours."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-10",
+      "title": "Data exports",
+      "source_url": "https://docs.northstar.invalid/data/exports",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d10-c01",
+          "heading_path": [
+            "Data",
+            "Exports"
+          ],
+          "text": "CSV exports include the document ID, source URL, and ingestion timestamp."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-11",
+      "title": "Subscriptions",
+      "source_url": "https://docs.northstar.invalid/billing/subscriptions",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d11-c01",
+          "heading_path": [
+            "Billing",
+            "Subscriptions"
+          ],
+          "text": "Subscriptions renew monthly. Usage is measured in successful document ingestions."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-12",
+      "title": "Workspace roles",
+      "source_url": "https://docs.northstar.invalid/workspaces/roles",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d12-c01",
+          "heading_path": [
+            "Workspaces",
+            "Roles"
+          ],
+          "text": "Workspace roles are owner, editor, and viewer. Only owners can change billing."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-13",
+      "title": "Document retention",
+      "source_url": "https://docs.northstar.invalid/data/retention",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d13-c01",
+          "heading_path": [
+            "Data",
+            "Retention"
+          ],
+          "text": "Deleted documents remain recoverable for 30 days before permanent purge."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-14",
+      "title": "Incident updates",
+      "source_url": "https://docs.northstar.invalid/operations/incidents",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d14-c01",
+          "heading_path": [
+            "Operations",
+            "Incidents"
+          ],
+          "text": "The status page updates every 15 minutes during an incident. Subscribe to incident notices by email or webhook."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-15",
+      "title": "Python integration",
+      "source_url": "https://docs.northstar.invalid/integrations/python",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d15-c01",
+          "heading_path": [
+            "Integrations",
+            "Python"
+          ],
+          "text": "Python integration uses an API key in the X-API-Key header. The client retries only when Retry-After is present."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-16",
+      "title": "Mobile offline access",
+      "source_url": "https://docs.northstar.invalid/mobile/offline-access",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d16-c01",
+          "heading_path": [
+            "Mobile",
+            "Offline access"
+          ],
+          "text": "The mobile app encrypts cached notes with AES-256 and stores at most 20 documents for offline access."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-17",
+      "title": "Search indexing",
+      "source_url": "https://docs.northstar.invalid/knowledge/search-indexing",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d17-c01",
+          "heading_path": [
+            "Knowledge",
+            "Search indexing"
+          ],
+          "text": "Search indexes document titles and headings. Reindexing completes within five minutes after ingestion."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-18",
+      "title": "Notifications",
+      "source_url": "https://docs.northstar.invalid/workspaces/notifications",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d18-c01",
+          "heading_path": [
+            "Workspaces",
+            "Notifications"
+          ],
+          "text": "Email notifications are sent for ingestion completion and failures. Quiet hours run from 22:00 to 07:00 local time."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-19",
+      "title": "Callback security",
+      "source_url": "https://docs.northstar.invalid/security/callbacks",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d19-c01",
+          "heading_path": [
+            "Security",
+            "Callbacks"
+          ],
+          "text": "Callback URLs must use HTTPS. Signature validation compares HMAC-SHA256 in constant time."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-20",
+      "title": "Operations and recovery manual",
+      "source_url": "https://docs.northstar.invalid/operations/recovery-manual",
+      "owner_identity": null,
+      "access_labels": [
+        "public"
+      ],
+      "chunks": [
+        {
+          "chunk_id": "d20-c01",
+          "heading_path": [
+            "Operations manual",
+            "Incident preparation"
+          ],
+          "text": "A recovery operator first checks the service status page and confirms the workspace region. Incident updates appear every 15 minutes; the selected region is shown in workspace settings."
+        },
+        {
+          "chunk_id": "d20-c02",
+          "heading_path": [
+            "Operations manual",
+            "Backup verification"
+          ],
+          "text": "Before restoring, verify the daily backup identifier and last successful backup timestamp. Backups are retained for 30 days and are encrypted at rest."
+        },
+        {
+          "chunk_id": "d20-c03",
+          "heading_path": [
+            "Operations manual",
+            "Restore authorization"
+          ],
+          "text": "A restore changes the document revision but preserves the canonical source URL and original ingestion timestamp. Owners must authorize destructive restore operations."
+        },
+        {
+          "chunk_id": "d20-c04",
+          "heading_path": [
+            "Operations manual",
+            "Post-restore checks"
+          ],
+          "text": "After recovery, run a knowledge search for the restored document and compare its content hash with the recorded revision. Reindexing completes within five minutes."
+        },
+        {
+          "chunk_id": "d20-c05",
+          "heading_path": [
+            "Operations manual",
+            "Multi-region incidents"
+          ],
+          "text": "If an incident spans multiple regions, restore the latest eligible backup in the original region first. The recovery point objective is 24 hours; escalate unresolved checksum mismatches to support."
+        }
+      ]
+    }
+  ]
+}

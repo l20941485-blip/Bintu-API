@@ -61,7 +61,8 @@ class _FakeRpc:
                 {"data": {"document": {}, "revision": {}, "chunks": []}},
             )()
 
-        if self._name == "search_rag_chunks":
+        if self._name == "search_authorized_rag_chunks":
+            assert self._params["p_user_id"] == "user-1"
             assert self._params["p_document_id"] == self._client.ingested_document_id
             return type("Response", (), {"data": []})()
 

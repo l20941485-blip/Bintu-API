@@ -236,6 +236,100 @@ class RagAnswerServiceTests(unittest.IsolatedAsyncioTestCase):
             await service.answer(query="   ")
 
 
+    async def test_retains_complete_try_except_workflow(self) -> None:
+        repository = FakeAnswerRepository(
+            [
+                make_chunk(
+                    "chunk-try-workflow",
+                    (
+                        "The try statement works as follows.\n\n"
+                        "First, the try clause is executed, and Python begins "
+                        "running the statements inside that clause.\n\n"
+                        "If no exception occurs, the except clause is skipped "
+                        "and execution of the try statement is finished.\n\n"
+                        "If an exception occurs during execution of the try "
+                        "clause, the rest of the clause is skipped.\n\n"
+                        "If an exception occurs and its type matches the "
+                        "exception named after the except keyword, the except "
+                        "clause is executed.\n\n"
+                        "If an exception occurs and no except clause matches, "
+                        "the exception is re-raised after the try statement."
+                    ),
+                    1.0,
+                    heading_path=("Tutorial", "Errors and Exceptions"),
+                )
+            ]
+        )
+        service = RagAnswerService(RagRetrievalService(repository))
+
+        result = await service.answer(
+            query="How does try except handle exceptions in Python?"
+        )
+
+        self.assertFalse(result.insufficient_evidence)
+        self.assertIn("First, the try clause is executed", result.answer)
+        self.assertIn("the except clause is skipped", result.answer)
+        self.assertIn("the except clause is executed", result.answer)
+        self.assertIn("the exception is re-raised", result.answer)
+        self.assertEqual(
+            [citation.chunk_id for citation in result.citations],
+            ["chunk-try-workflow"],
+        )
+
+
+    def test_min_matches_required_scales_with_clause_size(self) -> None:
+        self.assertEqual(RagAnswerService._min_matches_required(frozenset({"api"})), 1)
+        self.assertEqual(RagAnswerService._min_matches_required(frozenset({"api", "key"})), 1)
+        self.assertEqual(
+            RagAnswerService._min_matches_required(
+                frozenset({"find", "document", "where", "can", "api", "key"})
+            ),
+            2,
+        )
+        self.assertEqual(
+            RagAnswerService._min_matches_required(
+                frozenset({"t1", "t2", "t3", "t4", "t5", "t6", "t7"})
+            ),
+            3,
+        )
+        self.assertEqual(
+            RagAnswerService._min_matches_required(
+                frozenset({"t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9"})
+            ),
+            4,
+        )
+
+    def test_has_distinctive_match_accepts_three_char_terms_and_gates_long_clauses(self) -> None:
+        short_distinctive = RagAnswerService._distinctive_terms(frozenset({"api", "key"}))
+        self.assertIn("api", short_distinctive)
+        self.assertIn("key", short_distinctive)
+
+        service = RagAnswerService(RagRetrievalService(FakeAnswerRepository(())))
+        self.assertTrue(
+            service._has_distinctive_match(
+                "Use an API key.",
+                ("Guide", "Authentication"),
+                frozenset({"api", "key", "document"}),
+            )
+        )
+
+        long_clause_terms = frozenset({"rate", "limit", "per", "minute"})
+        distinctive = RagAnswerService._distinctive_terms(long_clause_terms)
+        self.assertTrue(
+            service._has_distinctive_match(
+                "Requests are limited to 100 per minute.",
+                ("Guide", "Rate limits"),
+                distinctive,
+            )
+        )
+        self.assertFalse(
+            service._has_distinctive_match(
+                "Use an API key.",
+                ("Guide", "Authentication"),
+                distinctive,
+            )
+        )
+
 class OwnerIdentityAnswerRepository:
     def __init__(self) -> None:
         self.search_chunks = AsyncMock(return_value=[])

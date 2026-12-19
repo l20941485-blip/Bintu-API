@@ -1,0 +1,41 @@
+{
+  "name": "sandbox-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm run test && npm run build",
+    "sync:api": "node --input-type=module -e \"import fs from 'fs'; import path from 'path'; import openapiTS, { astToString } from 'openapi-typescript'; fs.mkdirSync(path.join('src','generated'), { recursive: true }); const ast = await openapiTS(new URL('../openapi.json', import.meta.url)); fs.writeFileSync(path.join('src','generated','openapi.d.ts'), astToString(ast));\"",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.1.0",
+    "@dnd-kit/sortable": "^8.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@supabase/supabase-js": "^2.98.0",
+    "@tanstack/react-query": "^5.108.6",
+    "canvas-confetti": "^1.9.3",
+    "date-fns": "^2.30.0",
+    "framer-motion": "^11.16.1",
+    "lucide-react": "^0.294.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.8.0",
+    "recharts": "^2.10.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.7",
+    "@types/canvas-confetti": "^1.6.4",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "openapi-typescript": "^7.13.0",
+    "tailwindcss": "^4.1.7",
+    "typescript": "^5.7.0",
+    "vite": "^6.3.5",
+    "vitest": "^4.1.12"
+  }
+}

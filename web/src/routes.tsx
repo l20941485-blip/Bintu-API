@@ -1,0 +1,157 @@
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
+import type { Session } from '@supabase/supabase-js';
+import { AppShell } from './components/layout/AppShell';
+import { WorkspacePage } from './pages/WorkspacePage';
+import { HelpLayout } from './pages/help/HelpLayout';
+import { HelpCenterPage } from './pages/help/HelpCenterPage';
+import { GettingStartedPage } from './pages/help/GettingStartedPage';
+import { DataPage } from './pages/data/DataPage';
+import { getStoredBearerToken, persistAuthSession } from './api/client';
+import { supabase } from './lib/supabase';
+import { resolveAuthGate } from './lib/authGate';
+
+const SourceDetailPage = lazy(() =>
+  import('./pages/SourceDetailPage').then((m) => ({ default: m.SourceDetailPage }))
+);
+
+function hasStoredBearerToken(): boolean {
+  return Boolean(getStoredBearerToken());
+}
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[240px] items-center justify-center p-6 text-sm text-slate-500">
+      Loading Bintu…
+    </div>
+  );
+}
+
+function RequireAuth({
+  children,
+  requireSignIn = false,
+}: {
+  children: React.ReactNode;
+  requireSignIn?: boolean;
+}) {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [hasToken, setHasToken] = useState<boolean>(() => hasStoredBearerToken());
+
+  useEffect(() => {
+    let active = true;
+
+    const syncToken = () => {
+      if (active) {
+        setHasToken(hasStoredBearerToken());
+      }
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) {
+        setSession(data.session ?? null);
+        if (data.session?.access_token) {
+          try {
+            persistAuthSession(data.session.access_token);
+          } catch {
+            // ignore storage errors
+          }
+        }
+        syncToken();
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession ?? null);
+      if (nextSession?.access_token) {
+        try {
+          persistAuthSession(nextSession.access_token);
+        } catch {
+          // ignore storage errors
+        }
+      }
+      syncToken();
+    });
+
+    window.addEventListener('storage', syncToken);
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+      window.removeEventListener('storage', syncToken);
+    };
+  }, []);
+
+  const gate = resolveAuthGate({ requireSignIn, session, hasToken });
+
+  if (gate === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white text-sm text-slate-500 dark:bg-slate-950">
+        Loading Bintu session…
+      </div>
+    );
+  }
+
+  if (gate === 'redirect') {
+    return <Navigate to="/" replace />;
+  }
+
+  return <>{children}</>;
+}
+
+function ProtectedAppShell() {
+  return (
+    <RequireAuth requireSignIn>
+      <AppShell />
+    </RequireAuth>
+  );
+}
+
+export const router = createBrowserRouter([
+  {
+    path: '/login',
+    element: <Navigate to="/" replace />,
+  },
+  {
+    path: '/settings',
+    element: <Navigate to="/" replace />,
+  },
+  {
+    path: '/',
+    element: <WorkspacePage />,
+  },
+  {
+    path: '/help',
+    element: <HelpLayout />,
+    children: [
+      { index: true, element: <HelpCenterPage /> },
+      { path: 'getting-started', element: <GettingStartedPage /> },
+    ],
+  },
+  {
+    path: '/data',
+    element: (
+      <RequireAuth requireSignIn>
+        <DataPage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/workspace',
+    element: <Navigate to="/" replace />,
+  },
+  {
+    element: <ProtectedAppShell />,
+    children: [
+      {
+        path: '/sources/:sourceId',
+        element: (
+          <Suspense fallback={<RouteFallback />}>
+            <SourceDetailPage />
+          </Suspense>
+        ),
+      },
+    ],
+  },
+]);

@@ -23,6 +23,7 @@ from bintu.extraction.cleaner import (
     should_drop_title,
     strip_permalinks,
 )
+from bintu.extraction.fences import fence_blocks, fence_open, open_fence_at_end
 
 from .encoding import resolve_html_encoding
 
@@ -73,36 +74,64 @@ BLOCK_TAGS = {
 }
 
 
+def _format_footnote_line(
+    index: int,
+    destination: str,
+    footnote_url_policy: str,
+    max_footnote_url_length: int,
+) -> str:
+    """Format a numbered markdown footnote entry with truncation policy support."""
+    display_label = _footnote_display_label(
+        destination,
+        max_footnote_url_length,
+    )
+    escaped_label = (
+        display_label.replace("\\", "\\\\")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+    )
+    if footnote_url_policy == "truncated" and len(destination) > max_footnote_url_length:
+        return f"{index}. {escaped_label} [URL truncated]"
+    return f"{index}. [{escaped_label}](<{destination}>)"
+
+
 def _unwrap_inline_with_space(node) -> None:
-    """Unwrap an inline node while preserving word boundaries."""
-    parent = node.parent
-    if parent is None:
+    """Unwrap an inline node while preserving word boundaries around the node."""
+    if node.parent is None:
         return
 
     previous = node.previous_sibling
     next_sibling = node.next_sibling
 
-    needs_leading_space = (
-        previous is not None
-        and isinstance(previous, NavigableString)
-        and previous.string
-        and not previous.string[-1:].isspace()
+    prev_tail = (
+        previous.string[-1:]
+        if isinstance(previous, NavigableString) and previous.string
+        else ""
+    )
+    next_head = (
+        next_sibling.string[:1]
+        if isinstance(next_sibling, NavigableString) and next_sibling.string
+        else ""
     )
 
-    needs_trailing_space = (
-        next_sibling is not None
-        and isinstance(next_sibling, NavigableString)
-        and next_sibling.string
-        and not next_sibling.string[:1].isspace()
+    needs_leading_space = bool(
+        prev_tail
+        and not prev_tail.isspace()
+        and prev_tail not in "([{\'"
     )
+    needs_trailing_space = bool(
+        next_head
+        and not next_head.isspace()
+        and next_head not in ".,;:!?)]}\'"
+    )
+
+    if needs_leading_space:
+        node.insert_before(NavigableString(" "))
+    if needs_trailing_space:
+        node.insert_after(NavigableString(" "))
 
     node.unwrap()
 
-    if needs_leading_space:
-        parent.insert(0, NavigableString(" "))
-
-    if needs_trailing_space:
-        parent.append(NavigableString(" "))
 
 
 def extract_text(
@@ -185,7 +214,7 @@ def _pick_content_root(soup, *, min_ratio: float = 0.3):
             continue
 
         candidate_text = len(candidate.get_text(" ", strip=True))
-        if candidate_text >= total * min_ratio:
+        if candidate_text > 0 and candidate_text >= total * min_ratio:
             return candidate
 
     return soup
@@ -276,7 +305,12 @@ def protect_pre_blocks(root, boundary: str) -> int:
             pre.decompose()
             continue
         shielded = code.replace("\u00a0", " ").replace("\n", PRE_NL).replace(" ", PRE_SP).replace("\t", PRE_TAB)
-        fence = f"```{_fence_language(pre)}{PRE_NL}{shielded}{PRE_NL}```"
+        longest = max(
+            (len(m.group(1)) for m in re.finditer(r"^[ \t]*(\x60+)", code, re.M)),
+            default=0,
+        )
+        marker = "\x60" * max(3, longest + 1)
+        fence = f"{marker}{_fence_language(pre)}{PRE_NL}{shielded}{PRE_NL}{marker}"
         pre.replace_with(NavigableString(f"{boundary}{fence}{boundary}"))
         replaced += 1
     return replaced
@@ -287,10 +321,21 @@ def restore_pre_placeholders(text: str) -> str:
     return text.replace(PRE_NL, "\n").replace(PRE_SP, " ").replace(PRE_TAB, "\t")
 
 
-def close_open_fence(text: str) -> str:
-    """Close a Markdown code fence left open by truncation."""
-    open_fences = sum(1 for line in text.split("\n") if line.startswith("```")) % 2
-    return f"{text}\n```" if open_fences else text
+def close_open_fence(text: str, source: str | None = None) -> str:
+    """Close a Markdown code fence left open by truncation.
+
+    When source is given, only fences the source itself closes are closed; an
+    opener that is plain text in the source stays plain text.
+    """
+    unclosed = open_fence_at_end(text.split("\n"))
+    if unclosed is None:
+        return text
+    index, fence_char, fence_len = unclosed
+    if source is not None:
+        source_openers = {start for start, _ in fence_blocks(source.split("\n"))}
+        if index not in source_openers:
+            return text
+    return f"{text}\n{fence_char * fence_len}"
 
 
 def _truncate_extracted_text(
@@ -303,7 +348,11 @@ def _truncate_extracted_text(
             truncated=False,
         )
 
-    limit = max_characters - 4 if "```" in text else max_characters
+    longest_fence = max(
+        (opened[1] for line in text.split("\n") if (opened := fence_open(line.strip()))),
+        default=0,
+    )
+    limit = max(0, max_characters - (longest_fence + 1 if longest_fence else 0))
     truncated_text = text[:limit]
 
     last_boundary = max(
@@ -315,7 +364,7 @@ def _truncate_extracted_text(
         # Include the delimiter for cleaner output (World-Class fix)
         truncated_text = truncated_text[: last_boundary + 1]
 
-    truncated_text = drop_empty_fences(close_open_fence(truncated_text))
+    truncated_text = drop_empty_fences(close_open_fence(truncated_text, text))
 
     return ExtractedText(
         text=truncated_text,
@@ -445,26 +494,6 @@ def extract_main_content(
         footnote_map: dict[str, int] = {}
         footnote_lines: list[str] = []
 
-        def _collect_footnote(match: re.Match[str]) -> str:
-            label_text = match.group(1).strip()
-            destination = match.group(2).strip()
-            if not destination:
-                return label_text
-            if destination not in footnote_map:
-                idx = len(footnote_map) + 1
-                footnote_map[destination] = idx
-                display_label = _footnote_display_label(
-                    destination,
-                    max_footnote_url_length,
-                )
-                escaped_label = display_label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-                if footnote_url_policy == "truncated" and len(destination) > max_footnote_url_length:
-                    footnote_lines.append(f"{idx}. {escaped_label} [URL truncated]")
-                else:
-                    footnote_lines.append(f"{idx}. [{escaped_label}](<{destination}>)")
-            ref_num = footnote_map[destination]
-            return f"{label_text} [{ref_num}]"
-
         # Replace markdown links [label](url) without raw character-class brackets
         parts = cleaned.split("[")
         if len(parts) > 1:
@@ -480,17 +509,14 @@ def extract_main_content(
                             if dest_clean not in footnote_map:
                                 idx = len(footnote_map) + 1
                                 footnote_map[dest_clean] = idx
-                                display_label = _footnote_display_label(
-                                    dest_clean,
-                                    max_footnote_url_length,
+                                footnote_lines.append(
+                                    _format_footnote_line(
+                                        idx,
+                                        dest_clean,
+                                        footnote_url_policy,
+                                        max_footnote_url_length,
+                                    )
                                 )
-                                escaped_label = (
-                                    display_label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-                                )
-                                if footnote_url_policy == "truncated" and len(dest_clean) > max_footnote_url_length:
-                                    footnote_lines.append(f"{idx}. {escaped_label} [URL truncated]")
-                                else:
-                                    footnote_lines.append(f"{idx}. [{escaped_label}](<{dest_clean}>)")
                             ref_num = footnote_map[dest_clean]
                             rebuilt.append(f"{lbl_clean} [{ref_num}]{after}")
                             continue
@@ -775,6 +801,9 @@ def extract_text_result(
             )
 
             if cells:
+                br_replacement = boundary if len(cells) == 1 else " "
+                for br in row.find_all("br"):
+                    br.replace_with(NavigableString(br_replacement))
                 cell_text = [
                     re.sub(
                         r"\s+",
@@ -830,15 +859,14 @@ def extract_text_result(
     if links == "footnotes" and footnotes:
         footnote_lines = []
         for index, destination in enumerate(footnotes, start=1):
-            display_label = _footnote_display_label(
-                destination,
-                max_footnote_url_length,
+            footnote_lines.append(
+                _format_footnote_line(
+                    index,
+                    destination,
+                    footnote_url_policy,
+                    max_footnote_url_length,
+                )
             )
-            escaped_label = display_label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-            if footnote_url_policy == "truncated" and len(destination) > max_footnote_url_length:
-                footnote_lines.append(f"{index}. {escaped_label} [URL truncated]")
-            else:
-                footnote_lines.append(f"{index}. [{escaped_label}](<{destination}>)")
         footnote_block = "\n\n## Links\n" + "\n".join(footnote_lines)
 
     text = "\n".join(lines)

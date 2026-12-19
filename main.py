@@ -1,14 +1,19 @@
 import asyncio
 import logging
+import os
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from bintu.api.discovery import router as discovery_router
 from bintu.api.routes import router
+from bintu.api.routes.auth import router as auth_router
 from bintu.control.health import router as control_health_router
 from bintu.extraction.cache_store import verify_scrape_cache_schema
 from bintu.integrations.supabase import DATABASE_TIMEOUT_SECONDS, close_supabase_client, create_supabase_client
@@ -39,8 +44,12 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, strict_startup: bool = False) -> FastAPI:
     app_settings = settings or Settings.from_env()
+    if strict_startup:
+        problems = app_settings.startup_problems()
+        if problems:
+            raise RuntimeError("Invalid configuration: " + "; ".join(problems))
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -129,14 +138,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.add_middleware(UsageMeteringMiddleware)
     application.add_middleware(RequestObservabilityMiddleware)
 
+    security_headers = {
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    }
+
     @application.middleware("http")
     async def add_security_headers(request: Request, call_next):
         response = await call_next(request)
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        for name, value in security_headers.items():
+            response.headers.setdefault(name, value)
         return response
 
     application.include_router(discovery_router)
     application.include_router(router)
+    application.include_router(auth_router)
+    from bintu.api.routes.admin import router as admin_router
+
+    application.include_router(admin_router)
     application.include_router(reader_router)
     application.include_router(control_health_router)
     application.include_router(mcp_router)
@@ -158,7 +180,49 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # that probe OPTIONS / before connecting; no auth required.
         return {"status": "ok", "supported_methods": ["GET", "POST", "OPTIONS"]}
 
+    web_dist_dir = Path(__file__).resolve().parent / "web" / "dist"
+    if web_dist_dir.is_dir():
+        assets_dir = web_dist_dir / "assets"
+        if assets_dir.is_dir():
+            application.mount(
+                "/assets",
+                StaticFiles(directory=assets_dir),
+                name="web-assets",
+            )
+
+        reserved_prefixes = (
+            "api/",
+            "mcp",
+            "docs",
+            "redoc",
+            "openapi.json",
+            "metrics",
+            "health",
+            "version",
+        )
+        resolved_dist = web_dist_dir.resolve()
+
+        @application.get("/{full_path:path}", include_in_schema=False)
+        async def serve_spa(full_path: str):
+            normalized = full_path.lstrip("/")
+            if normalized == "mcp" or normalized.startswith(reserved_prefixes):
+                raise HTTPException(status_code=404, detail="Not found")
+
+            if normalized:
+                candidate = (resolved_dist / normalized).resolve()
+                if (
+                    candidate.is_file()
+                    and resolved_dist in candidate.parents
+                ):
+                    return FileResponse(candidate)
+
+            index_file = resolved_dist / "index.html"
+            if index_file.is_file():
+                return FileResponse(index_file)
+
+            raise HTTPException(status_code=404, detail="Not found")
+
     return application
 
 
-app = create_app()
+app = create_app(strict_startup=os.getenv("BINTU_STRICT_STARTUP", "").strip().lower() == "true")

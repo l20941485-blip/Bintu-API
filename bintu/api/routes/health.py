@@ -14,23 +14,12 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 
 from bintu.api.schemas import (
-    GatewayResponse,
     HealthResponse,
     VersionResponse,
 )
 from bintu.settings import Settings
 
 router = APIRouter(tags=["Health"])
-
-
-@router.get("/", response_model=GatewayResponse)
-def gateway_check(request: Request) -> GatewayResponse:
-    settings = request.app.state.settings
-    return GatewayResponse(
-        status="ok",
-        service=settings.service_title,
-        docs="/docs",
-    )
 
 
 @router.get("/healthz", response_model=HealthResponse, include_in_schema=False)

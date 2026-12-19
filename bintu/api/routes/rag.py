@@ -6,6 +6,7 @@ import asyncio
 
 from fastapi import APIRouter, HTTPException, Request, Security
 
+from bintu.access.docs import docs_access_context
 from bintu.access.models import AccessContext
 from bintu.api import scrape_adapter as routes_common
 from bintu.api.dependencies import (
@@ -34,7 +35,14 @@ from bintu.api.schemas import (
     RagDocsIngestRequest,
 )
 from bintu.api.scrape_adapter import fetch_and_extract
+from bintu.audit.hooks import (
+    record_answer_audit,
+    record_ingest_audit,
+    record_public_answer_audit,
+    record_service_ingest_audit,
+)
 from bintu.extraction.rag_chunking import split_semantic_chunks
+from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
 from bintu.rag.answer import RagAnswerService
@@ -47,6 +55,7 @@ from bintu.rag.supabase import (
     SupabaseDocumentDeletionRepository,
     SupabaseDocumentDetailRepository,
     SupabaseDocumentRepository,
+    SupabaseRevisionSourceRepository,
 )
 from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 from bintu.security.auth import (
@@ -96,6 +105,7 @@ async def answer_question(
         await authorize_access(
             request,
             principal,
+            action="answer",
             organization_id=payload.organization_id,
             collection_id=payload.collection_id,
         )
@@ -118,10 +128,13 @@ async def answer_question(
         identity,
     )
 
+    await enforce_entitlement(request, principal, "rag.answer")
+
     repository = SupabaseRetrievalRepository(supabase_client)
     retrieval = RagRetrievalService(repository)
     answer_service = RagAnswerService(
         retrieval,
+        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
         observer=LoggingRagAnswerObserver(),
     )
 
@@ -132,6 +145,12 @@ async def answer_question(
         document_id=payload.document_id,
     )
     _queue_usage(request, access_context, feature="rag.answer")
+    await record_answer_audit(
+        getattr(request.app.state, "supabase_client", None),
+        principal,
+        access_context,
+        answer,
+    )
 
     return RagAnswerResponse(
         answer=answer.answer,
@@ -149,6 +168,7 @@ async def answer_question(
                 char_end=citation.char_end,
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
+                verification_status=citation.verification_status,
             )
             for citation in answer.citations
         ],
@@ -199,10 +219,13 @@ async def mobile_answer_question(
         identity,
     )
 
+    await enforce_entitlement(request, principal, "rag.answer")
+
     repository = SupabaseRetrievalRepository(supabase_client)
     retrieval = RagRetrievalService(repository)
     answer_service = RagAnswerService(
         retrieval,
+        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
         observer=LoggingRagAnswerObserver(),
     )
 
@@ -213,6 +236,12 @@ async def mobile_answer_question(
         document_id=payload.document_id,
     )
     _queue_usage(request, access_context, feature="rag.answer")
+    await record_answer_audit(
+        getattr(request.app.state, "supabase_client", None),
+        principal,
+        access_context,
+        answer,
+    )
 
     return RagAnswerResponse(
         answer=answer.answer,
@@ -230,6 +259,7 @@ async def mobile_answer_question(
                 char_end=citation.char_end,
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
+                verification_status=citation.verification_status,
             )
             for citation in answer.citations
         ],
@@ -257,6 +287,7 @@ async def mobile_ingest_knowledge(
         await authorize_access(
             request,
             principal,
+            action="ingest",
             organization_id=payload.organization_id,
             collection_id=payload.collection_id,
         )
@@ -286,6 +317,18 @@ async def mobile_ingest_knowledge(
         chunk_fn=split_semantic_chunks,
         chunk_repository_cls=SupabaseChunkRepository,
         ingestion_service_cls=RagIngestionService,
+    )
+    await record_ingest_audit(
+        supabase_client,
+        principal,
+        access_context,
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        detail={
+            "source": "url",
+            "route": "mobile_ingest",
+            "chunk_count": len(ingested.chunks),
+        },
     )
     _queue_usage(request, access_context, feature="rag.ingest")
 
@@ -343,19 +386,21 @@ async def answer_documentation_question(
     retrieval = RagRetrievalService(repository)
     answer_service = RagAnswerService(
         retrieval,
+        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
         observer=LoggingRagAnswerObserver(),
     )
 
     answer = await answer_service.answer(
         query=payload.query,
         limit=payload.limit,
-        access_context=AccessContext(
-            user_id="00000000-0000-0000-0000-000000000000",
-            organization_id=None,
-            role="service",
-            permitted_collection_ids=(),
-            permitted_access_labels=("docs",),
-        ),
+        access_context=docs_access_context(),
+    )
+    await record_public_answer_audit(
+        supabase_client,
+        identity,
+        docs_access_context(),
+        answer,
+        action="docs.answer",
     )
 
     return RagAnswerResponse(
@@ -374,6 +419,7 @@ async def answer_documentation_question(
                 char_end=citation.char_end,
                 quote=citation.quote,
                 citation_origin=citation.citation_origin,
+                verification_status=citation.verification_status,
             )
             for citation in answer.citations
         ],
@@ -414,13 +460,7 @@ async def ingest_documentation(
         request,
         settings,
         payload.url,
-        access_context=AccessContext(
-            user_id="00000000-0000-0000-0000-000000000000",
-            organization_id=None,
-            role="service",
-            permitted_collection_ids=(),
-            permitted_access_labels=("docs",),
-        ),
+        access_context=docs_access_context(),
         max_tokens=payload.max_tokens,
         overlap_tokens=payload.overlap_tokens,
         skip_cache=False,
@@ -428,6 +468,17 @@ async def ingest_documentation(
         chunk_fn=split_semantic_chunks,
         chunk_repository_cls=SupabaseChunkRepository,
         ingestion_service_cls=RagIngestionService,
+    )
+    await record_service_ingest_audit(
+        supabase_client,
+        docs_access_context(),
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        detail={
+            "source": "url",
+            "route": "docs_ingest",
+            "chunk_count": len(ingested.chunks),
+        },
     )
 
     return MobileRagIngestResponse(
@@ -525,6 +576,7 @@ async def list_mobile_rag_documents(
                 created_at=document.created_at,
                 updated_at=document.updated_at,
                 revision_count=document.revision_count,
+                chunk_count=document.chunk_count,
             )
             for document in documents
         ],
@@ -556,6 +608,7 @@ async def delete_mobile_rag_document(
         await authorize_access(
             request,
             principal,
+            action="delete",
             organization_id=organization_id,
             collection_id=collection_id,
         )
@@ -715,6 +768,7 @@ async def refresh_mobile_rag_document(
         await authorize_access(
             request,
             principal,
+            action="refresh",
             organization_id=payload.organization_id,
             collection_id=payload.collection_id,
         )
@@ -778,6 +832,19 @@ async def refresh_mobile_rag_document(
         chunk_fn=split_semantic_chunks,
         chunk_repository_cls=SupabaseChunkRepository,
         ingestion_service_cls=RagIngestionService,
+    )
+    await record_ingest_audit(
+        supabase_client,
+        principal,
+        access_context,
+        document_id=ingested.document.document_id,
+        revision_id=ingested.revision_id,
+        detail={
+            "source": "url",
+            "route": "mobile_refresh",
+            "chunk_count": len(ingested.chunks),
+            "refreshed_document_id": document_id,
+        },
     )
 
     return MobileRagIngestResponse(

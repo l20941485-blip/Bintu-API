@@ -3,7 +3,7 @@ services:
     name: bintu-api
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python -m playwright install --with-deps chromium
+    buildCommand: pip install -r requirements.txt && python -m playwright install --with-deps chromium && npm --prefix web ci && npm --prefix web run build
     # Trust X-Forwarded-For only from Render's own proxy range; '*' would let any
     # caller spoof the client IP and bypass the burst guard entirely.
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='100.64.0.0/10' --no-access-log
@@ -16,11 +16,17 @@ services:
         generateValue: true
       - key: BINTU_MCP_API_KEY
         sync: false
-      # Fail closed in production: if both secrets above are ever empty
+      - key: BINTU_AUDIT_HASH_KEY
+        sync: false
+      # Fail closed in production: if both API keys above are ever empty
       # (cleared env vars), requests are rejected with 500
       # auth_misconfiguration instead of the service silently running open.
       - key: REQUIRE_AUTH
         value: "true"
+      - key: BINTU_STRICT_STARTUP
+        value: "true"
+      - key: FORWARDED_ALLOW_IPS
+        value: "100.64.0.0/10"
       - key: REDIS_URL
         sync: false
       - key: SUPABASE_URL
@@ -29,7 +35,15 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      - key: BINTU_ENFORCE_QUOTAS
+        value: "false"
       # Keep disabled until browser security hardening is complete.
       # Paid infrastructure does not resolve the risk; see SECURITY.md.
       - key: RENDER_JS_ENABLED
         value: "false"
+      - key: VITE_API_BASE_URL
+        value: ""
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false

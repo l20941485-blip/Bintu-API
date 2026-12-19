@@ -1,0 +1,32 @@
+{
+  "v1": {
+    "answerable_questions": 18,
+    "complete_rate": 0.6667,
+    "correct_abstention_rate": 1.0,
+    "missed_rate": 0.3333,
+    "partial_rate": 0.0,
+    "refusal_questions": 4,
+    "retrieved_expected_rate": 1.0,
+    "wrong_answer_rate": 0.0
+  },
+  "v2": {
+    "answerable_questions": 26,
+    "complete_rate": 0.6538,
+    "correct_abstention_rate": 0.7857,
+    "missed_rate": 0.3077,
+    "partial_rate": 0.0,
+    "refusal_questions": 14,
+    "retrieved_expected_rate": 0.8462,
+    "wrong_answer_rate": 0.0385
+  },
+  "v3": {
+    "answerable_questions": 17,
+    "complete_rate": 0.6471,
+    "correct_abstention_rate": 0.9286,
+    "missed_rate": 0.3529,
+    "partial_rate": 0.0,
+    "refusal_questions": 14,
+    "retrieved_expected_rate": 0.8824,
+    "wrong_answer_rate": 0.0
+  }
+}

@@ -1,3 +1,19 @@
+FROM node:22-alpine AS web-builder
+WORKDIR /app/web
+
+COPY web/package*.json ./
+RUN npm ci
+
+COPY web/ ./
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+ARG VITE_API_BASE_URL=
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+
+RUN npm run build
+
 # Use a fixed Debian release instead of the volatile Debian testing image.
 # This avoids Playwright install failures caused by deprecated font packages in the trixie default.
 FROM python:3.12-slim-bookworm
@@ -5,7 +21,8 @@ FROM python:3.12-slim-bookworm
 # Keep Python output unbuffered and avoid interactive apt prompts in production builds.
 ENV PYTHONUNBUFFERED=1 \
     DEBIAN_FRONTEND=noninteractive \
-    PORT=10000
+    PORT=10000 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /app
 
@@ -48,6 +65,11 @@ RUN python -m playwright install chromium
 
 # Copy the application source after the dependency and browser steps are complete.
 COPY . .
+COPY --from=web-builder /app/web/dist ./web/dist
+
+# Run as an unprivileged user; the app only reads from /app at runtime.
+RUN useradd --system --uid 10001 --create-home bintu
+USER bintu
 
 # Document the default HTTP port; runtime PORT controls the listener.
 EXPOSE 10000

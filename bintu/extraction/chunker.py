@@ -11,6 +11,8 @@ import math
 import re
 from urllib.parse import urljoin
 
+from bintu.extraction.fences import fence_blocks, fence_open
+
 try:  # same estimator as the rest of the service
     from bintu.common.fetch import compute_approx_tokens as count_tokens
 except ImportError:  # standalone use and tests
@@ -22,7 +24,6 @@ except ImportError:  # standalone use and tests
 
 
 _HEADING_LINE = re.compile(r"^#{1,6}\s+\S")
-_FENCE_SPLIT = re.compile(r"(```.*?(?:```|\Z))", re.DOTALL)
 _BOUNDARY = re.compile(r"""[.!?]+["')\]]*\s+""")
 _ABBREVIATIONS = {
     "mr",
@@ -47,16 +48,16 @@ _ABBREVIATIONS = {
 
 
 _MARKDOWN_LINK = re.compile(r"(?<!\!)\[([^\]\n]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-_FENCED_BLOCK = re.compile(r"```.*?```", re.DOTALL)
 
 
-def _apply_link_policy(text: str, links: str, base_url: str | None) -> str:
-    """Apply link policy to Markdown prose outside fenced code."""
-    if links == "inline":
-        return text
-
-    footnote_lines: list[str] = []
-    footnote_numbers: dict[str, int] = {}
+def _rewrite_links(
+    text: str,
+    links: str,
+    base_url: str | None,
+    footnote_numbers: dict[str, int],
+    footnote_lines: list[str],
+) -> str:
+    """Rewrite Markdown links in prose; the caller owns the footnote state."""
 
     def replace(match: re.Match[str]) -> str:
         label = match.group(1).strip()
@@ -77,12 +78,61 @@ def _apply_link_policy(text: str, links: str, base_url: str | None) -> str:
 
         return f"{label} [{footnote_numbers[url]}]"
 
-    transformed = _MARKDOWN_LINK.sub(replace, text)
+    return _MARKDOWN_LINK.sub(replace, text)
 
-    if links == "footnotes" and footnote_lines:
-        transformed = transformed.rstrip() + "\n\n## Links\n\n" + "\n".join(footnote_lines)
 
+def _append_footnotes(text: str, footnote_lines: list[str]) -> str:
+    if not footnote_lines:
+        return text
+    return text.rstrip() + "\n\n## Links\n\n" + "\n".join(footnote_lines)
+
+
+def _apply_link_policy(text: str, links: str, base_url: str | None) -> str:
+    """Apply link policy to Markdown prose outside fenced code."""
+    if links == "inline":
+        return text
+
+    footnote_numbers: dict[str, int] = {}
+    footnote_lines: list[str] = []
+    transformed = _rewrite_links(text, links, base_url, footnote_numbers, footnote_lines)
+    if links == "footnotes":
+        transformed = _append_footnotes(transformed, footnote_lines)
     return transformed
+
+
+def _fence_spans(text: str) -> list[tuple[int, int]]:
+    """Character spans of closed fenced blocks, from the shared fence parser."""
+    lines = text.split("\n")
+    starts: list[int] = []
+    position = 0
+    for line in lines:
+        starts.append(position)
+        position += len(line) + 1
+    return [(starts[first], starts[last] + len(lines[last])) for first, last in fence_blocks(lines)]
+
+
+def _fence_split(text: str) -> list[str]:
+    """Alternate prose and fenced segments; odd indexes are fenced blocks."""
+    parts: list[str] = []
+    last_end = 0
+    for start, end in _fence_spans(text):
+        parts.append(text[last_end:start])
+        parts.append(text[start:end])
+        last_end = end
+    parts.append(text[last_end:])
+    return parts
+
+
+def _starts_with_fence(chunk: str) -> bool:
+    blocks = fence_blocks(chunk.split("\n"))
+    return bool(blocks) and blocks[0][0] == 0
+
+
+def _fence_marker(opener: str) -> str:
+    opened = fence_open(opener.strip())
+    if opened is None:
+        return "\x60" * 3
+    return opened[0] * opened[1]
 
 
 def apply_link_policy(
@@ -90,21 +140,29 @@ def apply_link_policy(
     links: str,
     base_url: str | None = None,
 ) -> str:
-    """Apply link policy outside fenced code blocks only."""
+    """Apply link policy outside fenced code blocks only.
+
+    Footnotes are numbered across the whole document and emitted once at the end.
+    """
     if links == "inline":
         return text
 
+    footnote_numbers: dict[str, int] = {}
+    footnote_lines: list[str] = []
     rebuilt: list[str] = []
     last_end = 0
 
-    for match in _FENCED_BLOCK.finditer(text):
-        prose = text[last_end : match.start()]
-        rebuilt.append(_apply_link_policy(prose, links, base_url))
-        rebuilt.append(match.group(0))
-        last_end = match.end()
+    for start, end in _fence_spans(text):
+        prose = text[last_end:start]
+        rebuilt.append(_rewrite_links(prose, links, base_url, footnote_numbers, footnote_lines))
+        rebuilt.append(text[start:end])
+        last_end = end
 
-    rebuilt.append(_apply_link_policy(text[last_end:], links, base_url))
-    return "".join(rebuilt)
+    rebuilt.append(_rewrite_links(text[last_end:], links, base_url, footnote_numbers, footnote_lines))
+    result = "".join(rebuilt)
+    if links == "footnotes":
+        result = _append_footnotes(result, footnote_lines)
+    return result
 
 
 # --------------------------------------------------------------------------
@@ -239,12 +297,12 @@ def _split_fence(segment: str, max_tokens: int) -> list[str]:
     fence = segment.strip()
     if count_tokens(fence) <= max_tokens:
         return [fence]
-    fence_lines = fence.splitlines()
+    fence_lines = fence.split("\n")
     opener = fence_lines[0]
-    body_lines = fence_lines[1:-1] if len(fence_lines) > 1 and fence_lines[-1].startswith("```") else fence_lines[1:]
-    body = "\n".join(body_lines)
-    body_budget = max(1, max_tokens - count_tokens(f"{opener}\n```\n"))
-    return [f"{opener}\n{part}\n```" for part in split_code_body(body, body_budget)]
+    closer = _fence_marker(opener)
+    body = "\n".join(fence_lines[1:-1])
+    body_budget = max(1, max_tokens - count_tokens(f"{opener}\n{closer}\n"))
+    return [f"{opener}\n{part}\n{closer}" for part in split_code_body(body, body_budget)]
 
 
 def _split_oversized_table_like_block(block: str, max_tokens: int) -> list[str] | None:
@@ -357,7 +415,7 @@ def _keep_lead_ins(chunks: list[str], max_tokens: int) -> list[str]:
             if len(lines) < 2:
                 continue
             last = lines[-1]
-            introduces_fence = last.rstrip().endswith(":") and chunks[index + 1].startswith("```")
+            introduces_fence = last.rstrip().endswith(":") and _starts_with_fence(chunks[index + 1])
             if _HEADING_LINE.match(last) or introduces_fence:
                 moved = f"{last}\n{chunks[index + 1]}"
                 if count_tokens(moved) <= max_tokens:
@@ -407,7 +465,7 @@ def split_into_chunks(text: str, max_tokens: int, *, keep_lead_ins: bool = True)
         return [text]
 
     pieces: list[str] = []
-    for index, segment in enumerate(_FENCE_SPLIT.split(text)):
+    for index, segment in enumerate(_fence_split(text)):
         if index % 2 == 1:
             pieces.extend(_split_fence(segment, max_tokens))
             continue

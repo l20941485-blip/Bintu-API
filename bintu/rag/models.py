@@ -32,6 +32,7 @@ class DocumentRevision:
     chunk_strategy: str | None = None
     chunk_max_tokens: int | None = None
     chunk_overlap_tokens: int | None = None
+    source_text: str | None = None
 
 
 @dataclass(frozen=True)

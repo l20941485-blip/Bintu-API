@@ -1,0 +1,158 @@
+{
+  "documents": [
+    {
+      "document_id": "d-err",
+      "source_url": "https://docs.harbor.invalid/operations/fault-handling",
+      "title": "Fault Handling",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "err-c0",
+          "heading_path": [
+            "Fault Handling"
+          ],
+          "text": "Harbor Scheduler reports two distinguishable kinds of faults: validation faults and runtime faults. Validation faults appear before a job starts, while runtime faults appear while it is running."
+        },
+        {
+          "chunk_id": "err-c1",
+          "heading_path": [
+            "Fault Handling",
+            "Validation Faults"
+          ],
+          "text": "Validation faults, also known as preflight rejections, are the most common complaint from new operators."
+        },
+        {
+          "chunk_id": "err-c2",
+          "heading_path": [
+            "Fault Handling",
+            "Runtime Faults"
+          ],
+          "text": "A runtime fault does not always stop the schedule: the scheduler marks the job as degraded and keeps the remaining jobs running. Runtime faults are detected during execution."
+        }
+      ]
+    },
+    {
+      "document_id": "d-banjul",
+      "source_url": "https://gazetteer.invalid/places/otterby",
+      "title": "Otterby - Gazetteer",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "ban-c0",
+          "heading_path": [
+            "Otterby - Gazetteer"
+          ],
+          "text": "Otterby. Harbor town. Not to be confused with Otterburn or Ottery."
+        },
+        {
+          "chunk_id": "ban-c1",
+          "heading_path": [
+            "Otterby - Gazetteer",
+            "Etymology"
+          ],
+          "text": "There are several etymologies for Otterby. One traditional history recounts that Hallvard, son of Brenna, came to the bay after fleeing the floods of the Vell valley. His name became attached to the bay, and over time changed to Hallbyr. Another theory claims that Otterby takes its name from Vael sund, the old word for reed bed."
+        }
+      ]
+    },
+    {
+      "document_id": "d-iana",
+      "source_url": "https://registry.invalid/namespaces/reserved",
+      "title": "Reserved Namespaces",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "iana-c0",
+          "heading_path": [
+            "Reserved Namespaces"
+          ],
+          "text": "Certain namespaces are set aside, and nominally held by the registry office, for specific policy or technical purposes."
+        },
+        {
+          "chunk_id": "iana-c1",
+          "heading_path": [
+            "Reserved Namespaces",
+            "Demonstration namespaces"
+          ],
+          "text": "As described in Registry Notes 14 and 22, a number of namespaces such as demo.alpha and demo.beta are maintained for training purposes. These namespaces may be used as illustrative examples in documents without prior coordination with us. They are not available for registration or transfer."
+        },
+        {
+          "chunk_id": "iana-c2",
+          "heading_path": [
+            "Reserved Namespaces",
+            "Pilot namespaces"
+          ],
+          "text": "These namespaces were temporarily delegated by the registry office for the pilot evaluation conducted by the standards board."
+        }
+      ]
+    },
+    {
+      "document_id": "d-bintu",
+      "source_url": "https://github.com/l20941485-blip/Bintu-API",
+      "title": "Bintu-API",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "bintu-c0",
+          "heading_path": [
+            "Bintu-API"
+          ],
+          "text": "A FastAPI service that extracts readable text from public HTML pages. It limits upstream responses to 1 MiB, accepts HTML/XHTML only, pins outbound connections to validated public IPs, and applies a 60-request per-minute process-local burst limit."
+        },
+        {
+          "chunk_id": "bintu-c1",
+          "heading_path": [
+            "Bintu Data Extraction API"
+          ],
+          "text": "Bintu turns public web pages into retrieval-ready context: clean Markdown, semantic section boundaries, stable chunk metadata, and source provenance for RAG pipelines."
+        }
+      ]
+    },
+    {
+      "document_id": "d-compound",
+      "source_url": "https://docs.harbor.invalid/reference/workflow-rules",
+      "title": "Workflow Rules",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "cmp-c0",
+          "heading_path": [
+            "8. Workflow rules",
+            "8.1. The branch rule"
+          ],
+          "text": "The branch rule is used for conditional routing."
+        },
+        {
+          "chunk_id": "cmp-c1",
+          "heading_path": [
+            "8. Workflow rules",
+            "8.2. The loop rule"
+          ],
+          "text": "The loop rule is used for repeated routing as long as a condition is true."
+        },
+        {
+          "chunk_id": "cmp-c2",
+          "heading_path": [
+            "8. Workflow rules",
+            "8.4. The fallback rule"
+          ],
+          "text": "If a fallback is present, it specifies a 'recovery' handler."
+        }
+      ]
+    }
+  ]
+}

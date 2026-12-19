@@ -38,10 +38,19 @@ UNREACHABLE_TTL_SECONDS = 60
 MAX_CACHE_ENTRIES = 512
 VALID_MODES = ("enforce", "warn", "off")
 ROBOTS_TIMEOUT_SECONDS = 8.0
+ROBOTS_FETCH_ATTEMPTS = 2
 
 
 class RobotsUnreachable(Exception):
-    """robots.txt could not be retrieved."""
+    """robots.txt could not be retrieved.
+
+    transient marks failures worth one retry (timeouts, connection
+    problems, HTTP 5xx). Deterministic failures leave it False.
+    """
+
+    def __init__(self, message: str = "", *, transient: bool = False):
+        super().__init__(message)
+        self.transient = transient
 
 
 @dataclass(frozen=True)
@@ -174,7 +183,10 @@ def robots_mode(settings) -> str:
 def _remaining_budget(deadline: float) -> float:
     remaining = deadline - time.monotonic()
     if remaining <= 0:
-        raise RobotsUnreachable("robots.txt retrieval budget exhausted (TimeoutError)")
+        raise RobotsUnreachable(
+            "robots.txt retrieval budget exhausted (TimeoutError)",
+            transient=True,
+        )
     return remaining
 
 
@@ -300,7 +312,8 @@ def _fetch_robots_text(
 
         if connection is None or response is None:
             raise RobotsUnreachable(
-                f"connection problem ({type(last_error).__name__})"
+                f"connection problem ({type(last_error).__name__})",
+                transient=True,
             ) from last_error
 
         try:
@@ -318,7 +331,7 @@ def _fetch_robots_text(
                 return None
 
             if not 200 <= status < 300:
-                raise RobotsUnreachable(f"HTTP {status}")
+                raise RobotsUnreachable(f"HTTP {status}", transient=status >= 500)
 
             _apply_remaining_timeout(connection, deadline)
             text = _read_robots_body(response)
@@ -329,7 +342,8 @@ def _fetch_robots_text(
             raise
         except (OSError, http.client.HTTPException, TimeoutError) as error:
             raise RobotsUnreachable(
-                f"connection problem ({type(error).__name__})"
+                f"connection problem ({type(error).__name__})",
+                transient=True,
             ) from error
         finally:
             if connection is not None:
@@ -362,6 +376,17 @@ def _cache_ttl(settings) -> int:
     return max(0, min(ttl, 86400))
 
 
+def _fetch_with_retry(origin: str, settings: Settings) -> str | None:
+    """Fetch robots.txt, retrying transient failures with a fresh budget."""
+    for attempt in range(ROBOTS_FETCH_ATTEMPTS):
+        try:
+            return _fetch_robots_text(origin, settings)
+        except RobotsUnreachable as error:
+            if not error.transient or attempt == ROBOTS_FETCH_ATTEMPTS - 1:
+                raise
+    return None
+
+
 def _rules_for_origin(origin: str, settings: Settings):
     now = time.monotonic()
 
@@ -372,7 +397,7 @@ def _rules_for_origin(origin: str, settings: Settings):
         return entry[1], entry[2]
 
     try:
-        text = _fetch_robots_text(origin, settings)
+        text = _fetch_with_retry(origin, settings)
         rules = parse_robots_rules(text) if text is not None else RobotsRules(rules=(), matched_group="none")
         entry = (now + _cache_ttl(settings), rules, None)
     except RobotsUnreachable as error:

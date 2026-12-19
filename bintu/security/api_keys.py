@@ -16,6 +16,8 @@ class APIKeyLookup(Protocol):
 class VerifiedAPIKey:
     user_id: str
     scopes: tuple[str, ...]
+    organization_id: str | None = None
+    api_key_id: str | None = None
 
 
 async def verify_bintu_api_key(
@@ -42,4 +44,27 @@ async def verify_bintu_api_key(
         isinstance(scope, str) for scope in scopes
     ):
         scopes = []
-    return VerifiedAPIKey(user_id=user_id, scopes=tuple(scopes))
+    organization_id = row.get("organization_id")
+    if not isinstance(organization_id, str) or not organization_id:
+        organization_id = None
+    api_key_id = row.get("id")
+    if not isinstance(api_key_id, str) or not api_key_id:
+        api_key_id = None
+    return VerifiedAPIKey(
+        user_id=user_id,
+        scopes=tuple(scopes),
+        organization_id=organization_id,
+        api_key_id=api_key_id,
+    )
+
+
+def bintu_api_key_from_headers(headers) -> str:
+    """Return a Bintu database key from X-API-Key or a bintu_ Bearer token."""
+    secret = headers.get("X-API-Key", "").strip()
+    if secret:
+        return secret
+    scheme, separator, token = headers.get("Authorization", "").partition(" ")
+    token = token.strip()
+    if separator and scheme.lower() == "bearer" and token.startswith("bintu_"):
+        return token
+    return ""

@@ -43,7 +43,10 @@ from bintu.extraction.quality import (
 )
 from bintu.extraction.rag_chunking import make_chunk_id, split_semantic_chunks
 from bintu.extraction.sections import select_sections
-from bintu.extraction.summarizer import summarize_text
+from bintu.extraction.summarizer import (
+    summarize_text,
+    summary_text_from_payload,
+)
 from bintu.observability import (
     get_or_create_trace_id,
     log_cache_lookup_completed,
@@ -558,7 +561,10 @@ async def extract_context(
                     content_sha256=hashlib.sha256(policy_text.encode("utf-8")).hexdigest(),
                     extracted_at=resolved_extracted_at,
                 )
-                chunks = [asdict(chunk) for chunk in semantic_chunks]
+                chunks = annotate_chunk_locations(
+                    [asdict(chunk) for chunk in semantic_chunks],
+                    source_text=policy_text,
+                )
                 chunk_strings = [chunk.text for chunk in semantic_chunks]
             else:
                 chunk_strings = split_into_chunks(policy_text, max_tokens)
@@ -598,7 +604,12 @@ async def extract_context(
                 chunks = []
             else:
                 source_text = section_selection.text if section_selection is not None else raw_text
-                final_text, was_truncated = summarize_text(source_text, max_tokens)
+                summary_source = summary_text_from_payload(
+                    (content_cleaning or {}).get("extractive_summary")
+                )
+                final_text, was_truncated = summarize_text(
+                    summary_source or source_text, max_tokens
+                )
                 chunks = [
                     {
                         "index": 0,
@@ -881,14 +892,15 @@ def attach_chunk_provenance(
     }
     enriched: list[dict[str, Any]] = []
 
-    for index, chunk in enumerate(chunks):
+    for chunk in chunks:
         chunk_text = str(chunk.get("text", ""))
         chunk_digest = hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()
+        occurrence = sum(1 for prev in enriched if prev["chunk_sha256"] == chunk_digest)
         chunk_id = chunk.get("chunk_id") or make_chunk_id(
             source_url=sanitize_url(source_url),
-            content_sha256=content_sha256 or "",
+            content_sha256=chunk_digest,
             chunk_strategy="sequential",
-            chunk_index=index,
+            occurrence=occurrence,
             max_tokens=max_tokens,
             overlap_tokens=overlap_tokens,
         )
