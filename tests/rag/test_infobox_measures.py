@@ -83,3 +83,62 @@ def test_area_query_selects_an_area_row():
     picked = _picked("what is the area of Dakar")
     assert AREA_ROW in picked or METRO_AREA_ROW in picked
     assert POP_ROW not in picked and METRO_POP_ROW not in picked
+
+
+import asyncio
+
+from bintu.rag.retrieval import RagRetrievalService
+
+SOURCE_PREFIX = "Intro paragraph.\n\n"
+SOURCE = SOURCE_PREFIX + INFOBOX
+
+
+class _Repo:
+    def __init__(self, chunks):
+        self._chunks = chunks
+
+    async def search_chunks(self, *, query, limit, access_labels, owner_identity, document_id=None):
+        return self._chunks[:limit]
+
+
+class _Source:
+    async def get_revision_source_text(self, *, access_context, revision_id):
+        return SOURCE
+
+
+def _exact_chunk():
+    return RetrievedChunk(
+        chunk_id="c1", revision_id="r", document_id="d", text=INFOBOX,
+        score=1.0, source_url="https://en.wikipedia.org/wiki/Dakar",
+        final_url=None, heading_path=("Dakar - Wikipedia",),
+        access_labels=("public",), quote=INFOBOX,
+        char_start=len(SOURCE_PREFIX), char_end=len(SOURCE),
+        citation_origin="exact_source_span",
+    )
+
+
+def _answer(query):
+    service = RagAnswerService(
+        RagRetrievalService(_Repo([_exact_chunk()])),
+        revision_source_repository=_Source(),
+    )
+    return asyncio.run(service.answer(query=query))
+
+
+def test_population_citation_is_the_population_row_with_exact_offsets():
+    result = _answer("what is the population of Dakar")
+    assert result.citations
+    for c in result.citations:
+        assert SOURCE[c.char_start : c.char_end] == c.quote
+        assert "79.83" not in c.quote and "535 km" not in c.quote
+        assert "1,278,469" in c.quote or "4,004,427" in c.quote
+        assert c.verification_status == "verified"
+
+
+def test_area_citation_is_the_area_row_with_exact_offsets():
+    result = _answer("what is the area of Dakar")
+    assert result.citations
+    for c in result.citations:
+        assert SOURCE[c.char_start : c.char_end] == c.quote
+        assert "1,278,469" not in c.quote and "4,004,427" not in c.quote
+        assert "79.83" in c.quote or "535 km" in c.quote
