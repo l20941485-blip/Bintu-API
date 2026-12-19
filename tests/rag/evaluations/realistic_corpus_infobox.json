@@ -1,0 +1,22 @@
+{
+  "documents": [
+    {
+      "document_id": "d-brindle",
+      "source_url": "https://atlas.invalid/towns/brindle-cove",
+      "title": "Brindle Cove",
+      "access_labels": [
+        "public"
+      ],
+      "owner_identity": null,
+      "chunks": [
+        {
+          "chunk_id": "brindle-c0",
+          "heading_path": [
+            "Brindle Cove"
+          ],
+          "text": "# Brindle Cove\nGovernment\n--- | ---\n• Mayor | Ada Quill\n--- | ---\nArea\n--- | ---\n• Town | 12.4 km^2^ (4.8 sq mi)\n• Metro | 88 km^2^ (34 sq mi)\n--- | ---\nPopulation (2023 Census)\n--- | ---\n• Town | 31,301\n• Metro | 412,550\n• Density | 2,524/km^2^ (6,537/sq mi)\n"
+        }
+      ]
+    }
+  ]
+}

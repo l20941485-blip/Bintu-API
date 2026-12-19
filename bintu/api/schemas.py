@@ -146,6 +146,14 @@ class RagAnswerCitation(BaseModel):
             "link-policy-filtered source text."
         ),
     )
+    chunk_char_start: int | None = Field(
+        default=None,
+        description="Start offset of the cited chunk in the same text as char_start.",
+    )
+    chunk_char_end: int | None = Field(
+        default=None,
+        description="Exclusive end offset of the cited chunk in the same text as char_start.",
+    )
     verification_status: Literal[
         "verified",
         "source_unavailable",
