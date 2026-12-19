@@ -44,6 +44,12 @@ def require_access_context(decision: AccessDecision) -> AccessContext:
 
 
 async def authenticate_principal(request: Request) -> Principal:
+    principal = await _resolve_principal(request)
+    request.state.bintu_principal = principal
+    return principal
+
+
+async def _resolve_principal(request: Request) -> Principal:
     settings = request.app.state.settings
     authorization = request.headers.get("Authorization", "")
     scheme, separator, token = authorization.partition(" ")
