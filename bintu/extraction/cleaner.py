@@ -296,6 +296,32 @@ _TERMINAL_SECTION_HEADINGS = frozenset(
     }
 )
 
+_TERMINAL_START_PREFIXES = ("release files", "release history")
+_TERMINAL_FOLLOWER_PREFIXES = (
+    "security for",
+    "provenance",
+    "no provenance",
+    "a note on package security",
+    "source distribution",
+    "built distribution",
+)
+_VERSION_HEADING_RE = re.compile(r"\d+(?:\.\w+)+(?:\s|$)")
+
+
+def _is_terminal_start(heading: str) -> bool:
+    return heading in _TERMINAL_SECTION_HEADINGS or heading.startswith(
+        _TERMINAL_START_PREFIXES
+    )
+
+
+def _is_terminal_follower(heading: str) -> bool:
+    return (
+        _is_terminal_start(heading)
+        or heading.startswith(_TERMINAL_FOLLOWER_PREFIXES)
+        or _VERSION_HEADING_RE.match(heading) is not None
+    )
+
+
 def remove_terminal_sections(text: str) -> tuple[str, int]:
     """Remove a trailing cluster of recognized terminal non-body sections.
 
@@ -318,12 +344,12 @@ def remove_terminal_sections(text: str) -> tuple[str, int]:
         headings.append((index, heading))
 
     for position, (index, heading) in enumerate(headings):
-        if heading not in _TERMINAL_SECTION_HEADINGS:
+        if not _is_terminal_start(heading):
             continue
 
         following = headings[position + 1 :]
         if any(
-            following_heading not in _TERMINAL_SECTION_HEADINGS
+            not _is_terminal_follower(following_heading)
             for _, following_heading in following
         ):
             continue
@@ -336,3 +362,51 @@ def remove_terminal_sections(text: str) -> tuple[str, int]:
         return cleaned, removed
 
     return text, 0
+
+
+_BARE_NUMBER_RE = re.compile(r"\s*\d{1,3}\.\s*")
+_ATX_HEADING_RE = re.compile(r"(#{1,6})\s+\S")
+
+
+def drop_empty_structure(text: str) -> tuple[str, int]:
+    """Remove bare list numerals and headings that introduce no content."""
+    entries: list[tuple[str, bool]] = []
+    in_fence = False
+    removed = 0
+
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            entries.append((line, False))
+            continue
+        if not in_fence and _BARE_NUMBER_RE.fullmatch(line):
+            removed += 1
+            continue
+        entries.append((line, not in_fence))
+
+    changed = True
+    while changed:
+        changed = False
+        result: list[tuple[str, bool]] = []
+        for index, (line, prose) in enumerate(entries):
+            match = _ATX_HEADING_RE.match(line) if prose else None
+            if match is not None:
+                level = len(match.group(1))
+                following = next(
+                    (l for l, _ in entries[index + 1 :] if l.strip()), None
+                )
+                next_match = _ATX_HEADING_RE.match(following) if following else None
+                empty = following is None or (
+                    next_match is not None and len(next_match.group(1)) <= level
+                )
+                if empty:
+                    removed += 1
+                    changed = True
+                    continue
+            result.append((line, prose))
+        entries = result
+
+    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(l for l, _ in entries)).strip()
+    if not cleaned:
+        return text, 0
+    return cleaned, removed

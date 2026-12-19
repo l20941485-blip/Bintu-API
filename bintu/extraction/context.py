@@ -94,6 +94,7 @@ def resolve_effective_char_cap(
 # while the canonical protocol stays "chunk" / "max_tokens" so existing
 # Claude connectors never break. Normalization is case/whitespace tolerant.
 from bintu.extraction.cleaner import (
+    drop_empty_structure,
     normalize_markdown,
     strip_noise_lines,
     suppress_boilerplate_lines,
@@ -443,6 +444,7 @@ async def extract_context(
     raw_text = normalize_markdown(raw_text)
     raw_text, deduplicated_count = dedupe_blocks(raw_text)
     raw_text, boilerplate_lines_removed = suppress_boilerplate_lines(raw_text)
+    raw_text, _empty_structure_removed = drop_empty_structure(raw_text)
 
     if content_cleaning is None:
         content_cleaning = {}
