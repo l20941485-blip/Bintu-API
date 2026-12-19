@@ -46,18 +46,21 @@ describe('citation export with source metadata', () => {
   it('writes RIS journal records with authors, year, container and DOI', () => {
     const ris = toRIS([paper, page], when);
     expect(ris).toContain('TY  - JOUR');
-    expect(ris).toContain('AU  - Jane Smith');
-    expect(ris).toContain('AU  - Li Wei');
+    expect(ris).toContain('AU  - Smith, Jane');
+    expect(ris).toContain('AU  - Wei, Li');
     expect(ris).toContain('PY  - 2021');
     expect(ris).toContain('T2  - Journal of Rivers');
     expect(ris).toContain('DO  - 10.1000/xyz123');
     expect(ris).toContain('TY  - ELEC');
   });
 
-  it('writes CSL-JSON with literal authors, issued year, container and DOI', () => {
+  it('writes CSL-JSON with split authors, issued year, container and DOI', () => {
     const items = JSON.parse(toCSLJSON([paper, page], when));
     expect(items[0].type).toBe('article-journal');
-    expect(items[0].author).toEqual([{ literal: 'Jane Smith' }, { literal: 'Li Wei' }]);
+    expect(items[0].author).toEqual([
+      { family: 'Smith', given: 'Jane' },
+      { family: 'Wei', given: 'Li' },
+    ]);
     expect(items[0].issued).toEqual({ 'date-parts': [[2021]] });
     expect(items[0]['container-title']).toBe('Journal of Rivers');
     expect(items[0].DOI).toBe('10.1000/xyz123');
