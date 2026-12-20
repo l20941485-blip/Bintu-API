@@ -1,0 +1,103 @@
+import { z } from 'zod';
+import { ApiError, apiRequest } from './client';
+
+const BASE = '/admin/v1';
+
+const keyRowSchema = z.object({
+  id: z.string().nullish(),
+  api_key_id: z.string().nullish(),
+  name: z.string(),
+  scopes: z.array(z.string()).nullish(),
+  organization_id: z.string().nullish(),
+  created_at: z.string().nullish(),
+  last_used_at: z.string().nullish(),
+  revoked_at: z.string().nullish(),
+});
+const keyListSchema = z.object({ keys: z.array(keyRowSchema) });
+const createdKeySchema = z.object({
+  api_key_id: z.string(),
+  name: z.string(),
+  scopes: z.array(z.string()),
+  organization_id: z.string().nullable(),
+  secret: z.string(),
+});
+
+export interface AdminKey {
+  id: string;
+  name: string;
+  scopes: string[];
+  organizationId: string | null;
+  createdAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+export type CreatedAdminKey = z.infer<typeof createdKeySchema>;
+
+function parse<T>(schema: z.ZodType<T>, payload: unknown, label: string): T {
+  const result = schema.safeParse(payload);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    throw new Error(`Invalid ${label} response at ${issue?.path.join('.') || 'root'}: ${issue?.message}`);
+  }
+  return result.data;
+}
+
+function withOrg(path: string, organizationId?: string | null): string {
+  return organizationId ? `${path}?${new URLSearchParams({ organization_id: organizationId })}` : path;
+}
+
+export async function listAdminKeys(organizationId?: string | null): Promise<AdminKey[]> {
+  const raw = await apiRequest<unknown>(withOrg(`${BASE}/keys`, organizationId), { auth: 'session' });
+  return parse(keyListSchema, raw, 'key list').keys.map((row) => {
+    const id = row.api_key_id ?? row.id;
+    if (!id) throw new Error('Invalid key list response: key has no id');
+    return {
+      id,
+      name: row.name,
+      scopes: row.scopes ?? [],
+      organizationId: row.organization_id ?? null,
+      createdAt: row.created_at ?? null,
+      lastUsedAt: row.last_used_at ?? null,
+      revokedAt: row.revoked_at ?? null,
+    };
+  });
+}
+
+export async function createAdminKey(input: {
+  name: string;
+  scopes: string[];
+  organizationId?: string | null;
+}): Promise<CreatedAdminKey> {
+  const raw = await apiRequest<unknown>(`${BASE}/keys`, {
+    method: 'POST',
+    auth: 'session',
+    body: JSON.stringify({
+      name: input.name,
+      scopes: input.scopes,
+      organization_id: input.organizationId || null,
+    }),
+  });
+  return parse(createdKeySchema, raw, 'create key');
+}
+
+export async function revokeAdminKey(id: string, organizationId?: string | null): Promise<void> {
+  await apiRequest<void>(withOrg(`${BASE}/keys/${encodeURIComponent(id)}`, organizationId), {
+    method: 'DELETE',
+    auth: 'session',
+  });
+}
+
+const ADMIN_ERRORS: Record<string, string> = {
+  key_limit_reached: 'You have reached the limit of 20 active keys. Revoke one first.',
+  insufficient_role: 'Your role does not allow this action.',
+  organization_not_found: 'Organization not found.',
+  session_required: 'Sign in again to use the admin panel.',
+  key_not_found: 'That key was already revoked or does not exist.',
+};
+
+export function describeAdminError(error: unknown): string {
+  if (error instanceof ApiError) {
+    return (error.code && ADMIN_ERRORS[error.code]) || error.message;
+  }
+  return error instanceof Error ? error.message : 'Something went wrong.';
+}

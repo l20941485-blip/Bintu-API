@@ -16,6 +16,8 @@ export class ApiError extends Error {
 
 export interface ApiRequestOptions extends RequestInit {
   apiKey?: string;
+  /** Skip any stored API key and use the signed-in session only (admin endpoints). */
+  auth?: 'session';
 }
 
 const BEARER_TOKEN_STORAGE_KEY = 'bintu_rag_bearer_token';
@@ -89,8 +91,11 @@ export function setStoredApiKey(apiKey: string | null): void {
   }
 }
 
-async function resolveAuthHeaders(explicitApiKey?: string): Promise<Record<string, string>> {
-  const apiKey = explicitApiKey?.trim() || getStoredApiKey();
+async function resolveAuthHeaders(
+  explicitApiKey?: string,
+  sessionOnly = false
+): Promise<Record<string, string>> {
+  const apiKey = sessionOnly ? '' : explicitApiKey?.trim() || getStoredApiKey();
   if (apiKey) {
     return { 'X-API-Key': apiKey };
   }
@@ -116,8 +121,8 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {}
 ): Promise<T> {
-  const { apiKey, headers, ...fetchOptions } = options;
-  const authHeaders = await resolveAuthHeaders(apiKey);
+  const { apiKey, auth, headers, ...fetchOptions } = options;
+  const authHeaders = await resolveAuthHeaders(apiKey, auth === 'session');
   const url = path.startsWith('http') ? path : `${getApiBaseUrl()}${path}`;
 
   const isFormData =
