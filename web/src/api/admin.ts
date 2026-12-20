@@ -161,3 +161,51 @@ export function totalsByFeature(rows: UsageRow[]): FeatureTotal[] {
   }
   return [...map.values()].sort((a, b) => b.quantity - a.quantity);
 }
+
+const planFeatureSchema = z.object({
+  feature: z.string(),
+  limit: z.coerce.number().nullish(),
+  used: z.coerce.number().nullish(),
+  remaining: z.coerce.number().nullish(),
+});
+const planSchema = z.object({
+  plan: z.string().nullish(),
+  status: z.string().nullish(),
+  source: z.string().nullish(),
+  period_start: z.string().nullish(),
+  period_end: z.string().nullish(),
+  features: z.array(planFeatureSchema).nullish(),
+});
+
+export interface PlanFeature {
+  feature: string;
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+}
+export interface AdminPlan {
+  plan: string;
+  status: string;
+  isFallback: boolean;
+  periodStart: string | null;
+  periodEnd: string | null;
+  features: PlanFeature[];
+}
+
+export async function getAdminPlan(organizationId?: string | null): Promise<AdminPlan> {
+  const raw = await apiRequest<unknown>(withOrg(`${BASE}/plan`, organizationId), { auth: 'session' });
+  const data = parse(planSchema, raw, 'plan');
+  return {
+    plan: data.plan ?? 'free',
+    status: data.status ?? 'active',
+    isFallback: data.source === 'fallback',
+    periodStart: data.period_start ?? null,
+    periodEnd: data.period_end ?? null,
+    features: (data.features ?? []).map((f) => ({
+      feature: f.feature,
+      limit: f.limit ?? null,
+      used: f.used ?? 0,
+      remaining: f.remaining ?? null,
+    })),
+  };
+}
