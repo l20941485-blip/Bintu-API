@@ -3,12 +3,12 @@ import { ContactLink, LegalLayout, Section } from './LegalLayout';
 const PROVIDERS = [
   {
     name: 'Render',
-    purpose: 'Hosts the Bintu API and web application',
+    purpose: 'Hosts the Bintu API and web application, including its network edge',
     data: 'Requests and responses in transit, application logs',
   },
   {
     name: 'Supabase',
-    purpose: 'Database and authentication',
+    purpose: 'Database, authentication and document search embeddings',
     data: 'Account, organization, usage, request, document and audit data',
   },
 ] as const;
