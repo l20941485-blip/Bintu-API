@@ -40,14 +40,16 @@ api_key_scheme = APIKeyHeader(
 bearer_scheme = HTTPBearer(scheme_name="BearerAuth", description="Supabase session token.", auto_error=False)
 
 
-
 def _bearer_challenge_header(request: Request, fallback_scheme: str = "Bearer") -> str:
-    configured = (getattr(getattr(request.app.state, "settings", None), "oauth_resource_url", "") or "").strip().rstrip("/")
+    configured = (
+        (getattr(getattr(request.app.state, "settings", None), "oauth_resource_url", "") or "").strip().rstrip("/")
+    )
     base = configured or str(request.base_url).rstrip("/")
     metadata_url = f"{base}/.well-known/oauth-protected-resource"
     if fallback_scheme == "Bearer":
         return f'Bearer resource_metadata="{metadata_url}"'
     return f'Bearer realm="bintu", resource_metadata="{metadata_url}", {fallback_scheme}'
+
 
 def _secret_matches(provided: str, expected: str) -> bool:
     return bool(expected) and hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
@@ -59,10 +61,7 @@ def verify_api_access(request: Request, settings: Settings) -> None:
             status_code=500,
             detail={
                 "code": "auth_misconfiguration",
-                "message": (
-                    "Strict authentication is required but BINTU_API_KEY "
-                    "is not configured on this service."
-                ),
+                "message": ("Strict authentication is required but BINTU_API_KEY is not configured on this service."),
             },
         )
     if not settings.api_key:
@@ -360,6 +359,45 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
     return user_id
 
 
+def verify_supabase_email(request: Request, settings: Settings) -> str:
+    """Confirmed email of the signed-in user, read from Supabase itself."""
+    _scheme, _separator, token = request.headers.get("Authorization", "").partition(" ")
+    unavailable = HTTPException(
+        status_code=503,
+        detail={
+            "code": "mobile_auth_unavailable",
+            "message": "Sign-in verification is temporarily unavailable.",
+        },
+    )
+    try:
+        auth_request = URLRequest(
+            f"{settings.supabase_url}/auth/v1/user",
+            headers={
+                "apikey": settings.supabase_anon_key,
+                "Authorization": f"Bearer {token.strip()}",
+                "Accept": "application/json",
+            },
+        )
+        with urlopen(auth_request, timeout=5) as response:
+            body = response.read(65537)
+        user = json.loads(body) if len(body) <= 65536 else None
+    except (ValueError, OSError) as error:
+        logger.warning("supabase_email_lookup_failed error_type=%s", type(error).__name__)
+        raise unavailable from error
+    if not isinstance(user, dict):
+        raise unavailable
+    email = user.get("email")
+    if not isinstance(email, str) or not email or not user.get("email_confirmed_at"):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "email_not_verified",
+                "message": "Verify your email address before accepting an invite.",
+            },
+        )
+    return email
+
+
 def rate_limit_identity(request: Request, settings: Settings) -> str:
     credential = _presented_credential(request)
     if credential:
@@ -393,8 +431,7 @@ def mcp_rate_limit_identity(request: Request, settings: Settings) -> str:
 
     for credential in (bearer, header_key):
         if credential and (
-            _secret_matches(credential, settings.bintu_mcp_api_key)
-            or _secret_matches(credential, settings.api_key)
+            _secret_matches(credential, settings.bintu_mcp_api_key) or _secret_matches(credential, settings.api_key)
         ):
             fingerprint = hashlib.sha256(credential.encode("utf-8")).hexdigest()[:16]
             return f"mcp:{fingerprint}"
