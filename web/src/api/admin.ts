@@ -494,3 +494,17 @@ export async function acceptAdminInvite(token: string): Promise<string> {
   });
   return parse(acceptedSchema, raw, 'accept invite').organization_id;
 }
+
+export async function changeAdminPlan(input: {
+  plan: string;
+  organizationId?: string | null;
+}): Promise<void> {
+  await apiRequest<unknown>(`${BASE}/plan`, {
+    method: 'PUT',
+    auth: 'session',
+    body: JSON.stringify({
+      plan: input.plan,
+      organization_id: input.organizationId || null,
+    }),
+  });
+}
