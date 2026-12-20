@@ -258,3 +258,74 @@ export async function removeAdminMember(organizationId: string, userId: string):
     auth: 'session',
   });
 }
+
+const requestRowSchema = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  occurred_at: z.string(),
+  request_id: z.string().nullish(),
+  api_key_id: z.string().nullish(),
+  source: z.string().nullish(),
+  method: z.string().nullish(),
+  endpoint: z.string().nullish(),
+  status_code: z.coerce.number().nullish(),
+  latency_ms: z.coerce.number().nullish(),
+  feature: z.string().nullish(),
+  quantity: z.coerce.number().nullish(),
+  cache_hit: z.boolean().nullish(),
+  target_host: z.string().nullish(),
+});
+const requestListSchema = z.object({
+  requests: z.array(requestRowSchema),
+  next_before: z.string().nullish(),
+});
+
+export type StatusClass = '2xx' | '4xx' | '5xx';
+
+export interface RequestRow {
+  id: string;
+  occurredAt: string;
+  method: string;
+  endpoint: string;
+  statusCode: number | null;
+  latencyMs: number | null;
+  feature: string | null;
+  cacheHit: boolean | null;
+  source: string | null;
+  apiKeyId: string | null;
+}
+export interface RequestPage {
+  rows: RequestRow[];
+  nextBefore: string | null;
+}
+export interface RequestFilters {
+  organizationId?: string | null;
+  statusClass?: StatusClass | null;
+  endpoint?: string | null;
+  before?: string | null;
+  limit?: number;
+}
+
+export async function getAdminRequests(filters: RequestFilters = {}): Promise<RequestPage> {
+  const params = new URLSearchParams({ limit: String(filters.limit ?? 50) });
+  if (filters.organizationId) params.set('organization_id', filters.organizationId);
+  if (filters.statusClass) params.set('status_class', filters.statusClass);
+  if (filters.endpoint) params.set('endpoint', filters.endpoint);
+  if (filters.before) params.set('before', filters.before);
+  const raw = await apiRequest<unknown>(`${BASE}/requests?${params}`, { auth: 'session' });
+  const data = parse(requestListSchema, raw, 'request list');
+  return {
+    rows: data.requests.map((r) => ({
+      id: r.id,
+      occurredAt: r.occurred_at,
+      method: r.method ?? '',
+      endpoint: r.endpoint ?? '',
+      statusCode: r.status_code ?? null,
+      latencyMs: r.latency_ms ?? null,
+      feature: r.feature ?? null,
+      cacheHit: r.cache_hit ?? null,
+      source: r.source ?? null,
+      apiKeyId: r.api_key_id ?? null,
+    })),
+    nextBefore: data.next_before ?? null,
+  };
+}
