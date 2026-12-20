@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { AdminNav } from './AdminNav';
+import { OrgSelect } from './OrgSelect';
 import { describeAdminError, type FeedbackCategory } from '../../api/admin';
 import { useAdminFeedback } from '../../hooks/useAdminFeedback';
 
@@ -64,14 +65,12 @@ export function FeedbackPage() {
               <option value="other">Other</option>
             </select>
           </label>
-          <label className="min-w-[14rem] flex-1 text-xs">
-            Organization ID (optional)
-            <input
-              className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-slate-900"
-              value={orgId}
-              onChange={(e) => setOrgId(e.target.value)}
-            />
-          </label>
+          <OrgSelect
+            value={orgId}
+            onChange={setOrgId}
+            label="Organization (optional)"
+            personalLabel="None"
+          />
         </div>
         <label className="block text-xs">
           Message

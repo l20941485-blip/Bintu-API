@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AdminNav } from './AdminNav';
+import { OrgSelect } from './OrgSelect';
 import { describeAdminError } from '../../api/admin';
 import { useAdminKeys, useCreateAdminKey, useRevokeAdminKey } from '../../hooks/useAdminKeys';
 
@@ -46,14 +47,12 @@ export function KeysPage() {
       <AdminNav />
       <h1 className="text-xl font-semibold">API keys</h1>
 
-      <label className="block text-xs">
-        Organization ID (leave empty for personal keys)
-        <input
-          className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-slate-900"
-          value={orgId}
-          onChange={(e) => setOrgId(e.target.value)}
-        />
-      </label>
+      <OrgSelect
+        value={orgId}
+        onChange={setOrgId}
+        label="Organization"
+        personalLabel="Personal keys"
+      />
 
       {error ? (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
