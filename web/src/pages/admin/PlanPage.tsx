@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AdminNav } from './AdminNav';
+import { OrgSelect } from './OrgSelect';
 import { describeAdminError } from '../../api/admin';
 import { useAdminPlan } from '../../hooks/useAdminPlan';
 
@@ -29,14 +30,12 @@ export function PlanPage() {
       <AdminNav />
       <h1 className="text-xl font-semibold">Plan</h1>
 
-      <label className="block text-xs">
-        Organization ID (leave empty for your personal plan)
-        <input
-          className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-slate-900"
-          value={orgId}
-          onChange={(e) => setOrgId(e.target.value)}
-        />
-      </label>
+      <OrgSelect
+        value={orgId}
+        onChange={setOrgId}
+        label="Organization"
+        personalLabel="Personal plan"
+      />
 
       {plan.error ? (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">

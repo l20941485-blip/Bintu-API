@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AdminNav } from './AdminNav';
+import { OrgSelect } from './OrgSelect';
 import { describeAdminError, MEMBER_ROLES, type MemberRole } from '../../api/admin';
 import {
   useAdminMembers,
@@ -25,15 +26,12 @@ export function MembersPage() {
       <AdminNav />
       <h1 className="text-xl font-semibold">Members</h1>
 
-      <label className="block text-xs">
-        Organization ID
-        <input
-          className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-slate-900"
-          value={orgId}
-          onChange={(e) => setOrgId(e.target.value)}
-          placeholder="00000000-0000-0000-0000-000000000000"
-        />
-      </label>
+      <OrgSelect
+        value={orgId}
+        onChange={setOrgId}
+        label="Organization"
+        personalLabel="Select an organization"
+      />
 
       {!org ? (
         <p className="text-sm text-slate-500">

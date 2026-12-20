@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AdminNav } from './AdminNav';
+import { OrgSelect } from './OrgSelect';
 import { describeAdminError, totalsByFeature } from '../../api/admin';
 import { useAdminUsage } from '../../hooks/useAdminUsage';
 
@@ -36,14 +37,12 @@ export function UsagePage() {
             ))}
           </select>
         </label>
-        <label className="min-w-[16rem] flex-1 text-xs">
-          Organization ID (leave empty for personal usage)
-          <input
-            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-slate-900"
-            value={orgId}
-            onChange={(e) => setOrgId(e.target.value)}
-          />
-        </label>
+        <OrgSelect
+          value={orgId}
+          onChange={setOrgId}
+          label="Organization"
+          personalLabel="Personal usage"
+        />
       </div>
 
       {usage.error ? (

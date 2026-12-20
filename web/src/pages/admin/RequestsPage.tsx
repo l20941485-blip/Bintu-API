@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AdminNav } from './AdminNav';
+import { OrgSelect } from './OrgSelect';
 import { describeAdminError, type StatusClass } from '../../api/admin';
 import { useAdminRequests } from '../../hooks/useAdminRequests';
 
@@ -36,17 +37,15 @@ export function RequestsPage() {
       <h1 className="text-xl font-semibold">Requests</h1>
 
       <div className="flex flex-wrap items-end gap-3">
-        <label className="min-w-[14rem] flex-1 text-xs">
-          Organization ID (leave empty for personal requests)
-          <input
-            className="mt-1 w-full rounded-lg border px-3 py-2 text-sm dark:bg-slate-900"
-            value={orgId}
-            onChange={(e) => {
-              setOrgId(e.target.value);
-              resetPaging();
-            }}
-          />
-        </label>
+        <OrgSelect
+          value={orgId}
+          onChange={(id) => {
+      setOrgId(id);
+      resetPaging();
+    }}
+          label="Organization"
+          personalLabel="Personal requests"
+        />
         <label className="text-xs">
           Status
           <select

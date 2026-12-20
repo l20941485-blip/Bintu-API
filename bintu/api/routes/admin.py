@@ -274,6 +274,34 @@ async def _owner_count(request: Request, organization_id: UUID) -> int:
     return len(response.data or [])
 
 
+@router.get("/organizations")
+async def list_my_organizations(
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+) -> dict[str, Any]:
+    client = _client(request)
+    memberships = await _exec(
+        client.table("organization_members")
+        .select("organization_id,role")
+        .eq("user_id", principal.user_id)
+    )
+    rows = memberships.data or []
+    ids = [str(row["organization_id"]) for row in rows]
+    names: dict[str, str] = {}
+    if ids:
+        try:
+            found = await _exec(client.table("organizations").select("id,name").in_("id", ids))
+            names = {str(org["id"]): org.get("name") or "" for org in found.data or []}
+        except Exception:
+            logger.warning("organization name lookup failed", exc_info=True)
+    organizations = [
+        {"id": org_id, "name": names.get(org_id) or org_id, "role": row.get("role")}
+        for org_id, row in zip(ids, rows, strict=True)
+    ]
+    organizations.sort(key=lambda org: org["name"].lower())
+    return {"organizations": organizations}
+
+
 @router.get("/organizations/{organization_id}/members")
 async def list_members(
     organization_id: UUID,
