@@ -15,6 +15,22 @@ const SourceDetailPage = lazy(() =>
   import('./pages/SourceDetailPage').then((m) => ({ default: m.SourceDetailPage }))
 );
 
+const KeysPage = lazy(() =>
+  import('./pages/admin/KeysPage').then((m) => ({ default: m.KeysPage }))
+);
+const UsagePage = lazy(() =>
+  import('./pages/admin/UsagePage').then((m) => ({ default: m.UsagePage }))
+);
+const PlanPage = lazy(() =>
+  import('./pages/admin/PlanPage').then((m) => ({ default: m.PlanPage }))
+);
+const MembersPage = lazy(() =>
+  import('./pages/admin/MembersPage').then((m) => ({ default: m.MembersPage }))
+);
+const RequestsPage = lazy(() =>
+  import('./pages/admin/RequestsPage').then((m) => ({ default: m.RequestsPage }))
+);
+
 function hasStoredBearerToken(): boolean {
   return Boolean(getStoredBearerToken());
 }
@@ -140,6 +156,56 @@ export const router = createBrowserRouter([
   {
     path: '/workspace',
     element: <Navigate to="/" replace />,
+  },
+  {
+    path: '/admin/keys',
+    element: (
+      <RequireAuth requireSignIn>
+        <Suspense fallback={<RouteFallback />}>
+          <KeysPage />
+        </Suspense>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/admin/usage',
+    element: (
+      <RequireAuth requireSignIn>
+        <Suspense fallback={<RouteFallback />}>
+          <UsagePage />
+        </Suspense>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/admin/plan',
+    element: (
+      <RequireAuth requireSignIn>
+        <Suspense fallback={<RouteFallback />}>
+          <PlanPage />
+        </Suspense>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/admin/members',
+    element: (
+      <RequireAuth requireSignIn>
+        <Suspense fallback={<RouteFallback />}>
+          <MembersPage />
+        </Suspense>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/admin/requests',
+    element: (
+      <RequireAuth requireSignIn>
+        <Suspense fallback={<RouteFallback />}>
+          <RequestsPage />
+        </Suspense>
+      </RequireAuth>
+    ),
   },
   {
     element: <ProtectedAppShell />,

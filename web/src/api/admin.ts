@@ -1,0 +1,331 @@
+import { z } from 'zod';
+import { ApiError, apiRequest } from './client';
+
+const BASE = '/admin/v1';
+
+const keyRowSchema = z.object({
+  id: z.string().nullish(),
+  api_key_id: z.string().nullish(),
+  name: z.string(),
+  scopes: z.array(z.string()).nullish(),
+  organization_id: z.string().nullish(),
+  created_at: z.string().nullish(),
+  last_used_at: z.string().nullish(),
+  revoked_at: z.string().nullish(),
+});
+const keyListSchema = z.object({ keys: z.array(keyRowSchema) });
+const createdKeySchema = z.object({
+  api_key_id: z.string(),
+  name: z.string(),
+  scopes: z.array(z.string()),
+  organization_id: z.string().nullable(),
+  secret: z.string(),
+});
+
+export interface AdminKey {
+  id: string;
+  name: string;
+  scopes: string[];
+  organizationId: string | null;
+  createdAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+export type CreatedAdminKey = z.infer<typeof createdKeySchema>;
+
+function parse<T>(schema: z.ZodType<T>, payload: unknown, label: string): T {
+  const result = schema.safeParse(payload);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    throw new Error(`Invalid ${label} response at ${issue?.path.join('.') || 'root'}: ${issue?.message}`);
+  }
+  return result.data;
+}
+
+function withOrg(path: string, organizationId?: string | null): string {
+  return organizationId ? `${path}?${new URLSearchParams({ organization_id: organizationId })}` : path;
+}
+
+export async function listAdminKeys(organizationId?: string | null): Promise<AdminKey[]> {
+  const raw = await apiRequest<unknown>(withOrg(`${BASE}/keys`, organizationId), { auth: 'session' });
+  return parse(keyListSchema, raw, 'key list').keys.map((row) => {
+    const id = row.api_key_id ?? row.id;
+    if (!id) throw new Error('Invalid key list response: key has no id');
+    return {
+      id,
+      name: row.name,
+      scopes: row.scopes ?? [],
+      organizationId: row.organization_id ?? null,
+      createdAt: row.created_at ?? null,
+      lastUsedAt: row.last_used_at ?? null,
+      revokedAt: row.revoked_at ?? null,
+    };
+  });
+}
+
+export async function createAdminKey(input: {
+  name: string;
+  scopes: string[];
+  organizationId?: string | null;
+}): Promise<CreatedAdminKey> {
+  const raw = await apiRequest<unknown>(`${BASE}/keys`, {
+    method: 'POST',
+    auth: 'session',
+    body: JSON.stringify({
+      name: input.name,
+      scopes: input.scopes,
+      organization_id: input.organizationId || null,
+    }),
+  });
+  return parse(createdKeySchema, raw, 'create key');
+}
+
+export async function revokeAdminKey(id: string, organizationId?: string | null): Promise<void> {
+  await apiRequest<void>(withOrg(`${BASE}/keys/${encodeURIComponent(id)}`, organizationId), {
+    method: 'DELETE',
+    auth: 'session',
+  });
+}
+
+const ADMIN_ERRORS: Record<string, string> = {
+  key_limit_reached: 'You have reached the limit of 20 active keys. Revoke one first.',
+  insufficient_role: 'Your role does not allow this action.',
+  organization_not_found: 'Organization not found.',
+  session_required: 'Sign in again to use the admin panel.',
+  key_not_found: 'That key was already revoked or does not exist.',
+  member_not_found: 'That member no longer belongs to this organization.',
+  last_owner: 'An organization must keep at least one owner.',
+};
+
+export function describeAdminError(error: unknown): string {
+  if (error instanceof ApiError) {
+    return (error.code && ADMIN_ERRORS[error.code]) || error.message;
+  }
+  return error instanceof Error ? error.message : 'Something went wrong.';
+}
+
+const usageRowSchema = z.object({
+  day: z.string(),
+  source: z.string().nullish(),
+  feature: z.string().nullish(),
+  quantity: z.coerce.number(),
+  events: z.coerce.number(),
+});
+const usageSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  rows: z.array(usageRowSchema),
+});
+
+export interface UsageRow {
+  day: string;
+  source: string;
+  feature: string;
+  quantity: number;
+  events: number;
+}
+export interface AdminUsage {
+  from: string;
+  to: string;
+  rows: UsageRow[];
+}
+export interface FeatureTotal {
+  feature: string;
+  quantity: number;
+  events: number;
+}
+
+export async function getAdminUsage(days = 30, organizationId?: string | null): Promise<AdminUsage> {
+  const params = new URLSearchParams({ days: String(days) });
+  if (organizationId) params.set('organization_id', organizationId);
+  const raw = await apiRequest<unknown>(`${BASE}/usage?${params}`, { auth: 'session' });
+  const data = parse(usageSchema, raw, 'usage');
+  return {
+    from: data.from,
+    to: data.to,
+    rows: data.rows.map((r) => ({
+      day: r.day,
+      source: r.source ?? 'unknown',
+      feature: r.feature ?? 'unknown',
+      quantity: r.quantity,
+      events: r.events,
+    })),
+  };
+}
+
+export function totalsByFeature(rows: UsageRow[]): FeatureTotal[] {
+  const map = new Map<string, FeatureTotal>();
+  for (const r of rows) {
+    const t = map.get(r.feature) ?? { feature: r.feature, quantity: 0, events: 0 };
+    t.quantity += r.quantity;
+    t.events += r.events;
+    map.set(r.feature, t);
+  }
+  return [...map.values()].sort((a, b) => b.quantity - a.quantity);
+}
+
+const planFeatureSchema = z.object({
+  feature: z.string(),
+  limit: z.coerce.number().nullish(),
+  used: z.coerce.number().nullish(),
+  remaining: z.coerce.number().nullish(),
+});
+const planSchema = z.object({
+  plan: z.string().nullish(),
+  status: z.string().nullish(),
+  source: z.string().nullish(),
+  period_start: z.string().nullish(),
+  period_end: z.string().nullish(),
+  features: z.array(planFeatureSchema).nullish(),
+});
+
+export interface PlanFeature {
+  feature: string;
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+}
+export interface AdminPlan {
+  plan: string;
+  status: string;
+  isFallback: boolean;
+  periodStart: string | null;
+  periodEnd: string | null;
+  features: PlanFeature[];
+}
+
+export async function getAdminPlan(organizationId?: string | null): Promise<AdminPlan> {
+  const raw = await apiRequest<unknown>(withOrg(`${BASE}/plan`, organizationId), { auth: 'session' });
+  const data = parse(planSchema, raw, 'plan');
+  return {
+    plan: data.plan ?? 'free',
+    status: data.status ?? 'active',
+    isFallback: data.source === 'fallback',
+    periodStart: data.period_start ?? null,
+    periodEnd: data.period_end ?? null,
+    features: (data.features ?? []).map((f) => ({
+      feature: f.feature,
+      limit: f.limit ?? null,
+      used: f.used ?? 0,
+      remaining: f.remaining ?? null,
+    })),
+  };
+}
+
+export const MEMBER_ROLES = ['owner', 'admin', 'member', 'viewer'] as const;
+export type MemberRole = (typeof MEMBER_ROLES)[number];
+
+const memberSchema = z.object({
+  user_id: z.string(),
+  role: z.string(),
+  created_at: z.string().nullish(),
+});
+const memberListSchema = z.object({ members: z.array(memberSchema) });
+
+export interface AdminMember {
+  userId: string;
+  role: string;
+  createdAt: string | null;
+}
+
+const membersPath = (organizationId: string) =>
+  `${BASE}/organizations/${encodeURIComponent(organizationId)}/members`;
+
+export async function listAdminMembers(organizationId: string): Promise<AdminMember[]> {
+  const raw = await apiRequest<unknown>(membersPath(organizationId), { auth: 'session' });
+  return parse(memberListSchema, raw, 'member list').members.map((m) => ({
+    userId: m.user_id,
+    role: m.role,
+    createdAt: m.created_at ?? null,
+  }));
+}
+
+export async function changeMemberRole(
+  organizationId: string,
+  userId: string,
+  role: MemberRole
+): Promise<void> {
+  await apiRequest<unknown>(`${membersPath(organizationId)}/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    auth: 'session',
+    body: JSON.stringify({ role }),
+  });
+}
+
+export async function removeAdminMember(organizationId: string, userId: string): Promise<void> {
+  await apiRequest<void>(`${membersPath(organizationId)}/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    auth: 'session',
+  });
+}
+
+const requestRowSchema = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  occurred_at: z.string(),
+  request_id: z.string().nullish(),
+  api_key_id: z.string().nullish(),
+  source: z.string().nullish(),
+  method: z.string().nullish(),
+  endpoint: z.string().nullish(),
+  status_code: z.coerce.number().nullish(),
+  latency_ms: z.coerce.number().nullish(),
+  feature: z.string().nullish(),
+  quantity: z.coerce.number().nullish(),
+  cache_hit: z.boolean().nullish(),
+  target_host: z.string().nullish(),
+});
+const requestListSchema = z.object({
+  requests: z.array(requestRowSchema),
+  next_before: z.string().nullish(),
+});
+
+export type StatusClass = '2xx' | '4xx' | '5xx';
+
+export interface RequestRow {
+  id: string;
+  occurredAt: string;
+  method: string;
+  endpoint: string;
+  statusCode: number | null;
+  latencyMs: number | null;
+  feature: string | null;
+  cacheHit: boolean | null;
+  source: string | null;
+  apiKeyId: string | null;
+}
+export interface RequestPage {
+  rows: RequestRow[];
+  nextBefore: string | null;
+}
+export interface RequestFilters {
+  organizationId?: string | null;
+  statusClass?: StatusClass | null;
+  endpoint?: string | null;
+  before?: string | null;
+  limit?: number;
+}
+
+export async function getAdminRequests(filters: RequestFilters = {}): Promise<RequestPage> {
+  const params = new URLSearchParams({ limit: String(filters.limit ?? 50) });
+  if (filters.organizationId) params.set('organization_id', filters.organizationId);
+  if (filters.statusClass) params.set('status_class', filters.statusClass);
+  if (filters.endpoint) params.set('endpoint', filters.endpoint);
+  if (filters.before) params.set('before', filters.before);
+  const raw = await apiRequest<unknown>(`${BASE}/requests?${params}`, { auth: 'session' });
+  const data = parse(requestListSchema, raw, 'request list');
+  return {
+    rows: data.requests.map((r) => ({
+      id: r.id,
+      occurredAt: r.occurred_at,
+      method: r.method ?? '',
+      endpoint: r.endpoint ?? '',
+      statusCode: r.status_code ?? null,
+      latencyMs: r.latency_ms ?? null,
+      feature: r.feature ?? null,
+      cacheHit: r.cache_hit ?? null,
+      source: r.source ?? null,
+      apiKeyId: r.api_key_id ?? null,
+    })),
+    nextBefore: data.next_before ?? null,
+  };
+}
