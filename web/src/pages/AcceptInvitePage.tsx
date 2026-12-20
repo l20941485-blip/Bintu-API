@@ -1,10 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { acceptAdminInvite, describeAdminError } from '../api/admin';
+import { ApiError } from '../api/client';
 
 const PENDING_KEY = 'bintu_pending_invite';
-const readHash = () => window.location.hash.replace(/^#/, '').trim();
+const TOKEN_RE = /^[A-Za-z0-9_-]{20,200}$/;
+const readHash = () => {
+  const h = window.location.hash.replace(/^#/, '').trim();
+  return TOKEN_RE.test(h) ? h : '';
+};
 
 export function CaptureInviteToken({ children }: { children: ReactNode }) {
   const hash = readHash();
@@ -24,9 +29,10 @@ export function AcceptInvitePage() {
   const [token] = useState(() => readHash() || window.sessionStorage.getItem(PENDING_KEY) || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [spent, setSpent] = useState(false);
 
   useEffect(() => {
-    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
+    if (readHash()) window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
   async function accept() {
@@ -38,6 +44,10 @@ export function AcceptInvitePage() {
       await qc.invalidateQueries({ queryKey: ['admin', 'organizations'] });
       navigate('/admin/members', { replace: true });
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'invite_invalid') {
+        window.sessionStorage.removeItem(PENDING_KEY);
+        setSpent(true);
+      }
       setError(describeAdminError(e));
       setBusy(false);
     }
@@ -46,8 +56,15 @@ export function AcceptInvitePage() {
   return (
     <main className="mx-auto max-w-md space-y-4 p-6 text-slate-900 dark:text-slate-100">
       <h1 className="text-xl font-semibold">Join organization</h1>
-      {token.length < 20 ? (
-        <p className="text-sm text-slate-500">This invite link is incomplete. Ask for a new one.</p>
+      {token.length < 20 || spent ? (
+        <p className="text-sm text-slate-500">
+          {spent
+            ? 'This invite was already used or has expired. If you already joined, open Members.'
+            : 'This invite link is incomplete. Ask for a new one.'}{' '}
+          <Link to="/admin/members" className="text-blue-600 hover:underline">
+            Go to Members
+          </Link>
+        </p>
       ) : (
         <>
           <p className="text-sm">
