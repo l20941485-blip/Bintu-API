@@ -329,3 +329,57 @@ export async function getAdminRequests(filters: RequestFilters = {}): Promise<Re
     nextBefore: data.next_before ?? null,
   };
 }
+
+export type FeedbackCategory = 'bug' | 'idea' | 'question' | 'other';
+
+const feedbackItemSchema = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  category: z.string(),
+  message: z.string(),
+  page: z.string().nullish(),
+  status: z.string().nullish(),
+  created_at: z.string(),
+});
+const feedbackListSchema = z.object({ feedback: z.array(feedbackItemSchema) });
+
+export interface FeedbackItem {
+  id: string;
+  category: string;
+  message: string;
+  page: string | null;
+  status: string;
+  createdAt: string;
+}
+export interface FeedbackInput {
+  category: FeedbackCategory;
+  message: string;
+  page?: string | null;
+  organizationId?: string | null;
+}
+
+export async function getAdminFeedback(): Promise<FeedbackItem[]> {
+  const raw = await apiRequest<unknown>(`${BASE}/feedback`, { auth: 'session' });
+  const data = parse(feedbackListSchema, raw, 'feedback list');
+  return data.feedback.map((f) => ({
+    id: f.id,
+    category: f.category,
+    message: f.message,
+    page: f.page ?? null,
+    status: f.status ?? 'new',
+    createdAt: f.created_at,
+  }));
+}
+
+export async function submitAdminFeedback(input: FeedbackInput): Promise<void> {
+  const body: Record<string, string> = {
+    category: input.category,
+    message: input.message.trim(),
+  };
+  if (input.page) body.page = input.page;
+  if (input.organizationId) body.organization_id = input.organizationId;
+  await apiRequest<unknown>(`${BASE}/feedback`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    auth: 'session',
+  });
+}
