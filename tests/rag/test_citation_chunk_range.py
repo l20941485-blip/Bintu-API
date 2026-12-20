@@ -92,7 +92,11 @@ class CitationChunkRangeTests(unittest.IsolatedAsyncioTestCase):
 
         citation = result.citations[0]
         self.assertEqual(citation.verification_status, "source_unavailable")
-        self.assertIsNone(citation.char_start)
+        self.assertIsNotNone(citation.char_start)
+        self.assertIsNotNone(citation.char_end)
+        self.assertEqual(
+            DOC[citation.char_start : citation.char_end], citation.quote
+        )
         self.assertEqual(citation.chunk_char_start, 19)
         self.assertEqual(citation.chunk_char_end, len(DOC))
 
