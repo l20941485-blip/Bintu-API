@@ -24,6 +24,12 @@ export function PrivacyPolicyPage() {
             feature, quantity, whether the cache was used, the target host of any page fetched, and
             which API key and organization were used.
           </li>
+          <li>
+            Rate limiting: to enforce request limits, we keep a short-lived counter for each caller. The
+            counter is keyed by a one-way fingerprint of your API key or token or, if you send no
+            credential, by your IP address. Counters expire when the rate-limit window ends and are held
+            by our rate-limiting provider.
+          </li>
           <li>Usage counters: feature and quantity per event, used for plan limits and the usage dashboard.</li>
           <li>
             Gateway identity: if you reach Bintu through RapidAPI, we receive a user identifier from that

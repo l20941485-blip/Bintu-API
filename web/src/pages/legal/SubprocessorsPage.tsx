@@ -11,6 +11,11 @@ const PROVIDERS = [
     purpose: 'Database, authentication and document search embeddings',
     data: 'Account, organization, usage, request, document and audit data',
   },
+  {
+    name: 'Upstash',
+    purpose: 'Managed Redis used to enforce API rate limits',
+    data: 'Short-lived request counters keyed by a hashed credential fingerprint or, for requests without a credential, the client IP address. Counters expire when the rate-limit window ends',
+  },
 ] as const;
 
 export function SubprocessorsPage() {
@@ -37,7 +42,7 @@ export function SubprocessorsPage() {
             </tbody>
           </table>
         </div>
-        <p>Our database is hosted in the Canada (Central) region.</p>
+        <p>Our Supabase database is hosted in the Canada (Central) region.</p>
       </Section>
       <Section title="Marketplaces">
         <p>
