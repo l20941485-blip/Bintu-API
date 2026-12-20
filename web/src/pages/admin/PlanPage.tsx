@@ -19,6 +19,23 @@ function formatAmount(feature: string, value: number): string {
   return `${i === 0 ? size : size.toFixed(1)} ${units[i]}`;
 }
 
+const CONTACT_EMAIL = 'mintehb8@outlook.com';
+
+const PLANS = [
+  { name: 'free', context: 500_000, chunks: 4_000_000 },
+  { name: 'hobby', context: 10_000_000, chunks: 80_000_000 },
+  { name: 'standard', context: 60_000_000, chunks: 480_000_000 },
+  { name: 'scale', context: 300_000_000, chunks: 2_400_000_000 },
+];
+
+function upgradeHref(plan: string, scope: string) {
+  const subject = encodeURIComponent(`Bintu plan change: ${plan}`);
+  const body = encodeURIComponent(
+    `I would like to change my Bintu plan to ${plan}.\n\nAccount: ${scope}\n`,
+  );
+  return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+}
+
 export function PlanPage() {
   const [orgId, setOrgId] = useState('');
   const org = orgId.trim() || null;
@@ -99,6 +116,43 @@ export function PlanPage() {
           )}
         </>
       ) : null}
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Available plans</h2>
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs uppercase text-slate-500">
+            <tr>
+              <th className="py-2">Plan</th>
+              <th className="text-right">Context tokens</th>
+              <th className="text-right">Chunk tokens</th>
+              <th className="w-40" />
+            </tr>
+          </thead>
+          <tbody>
+            {PLANS.map((p) => {
+              const current = data?.plan === p.name;
+              return (
+                <tr key={p.name} className="border-t">
+                  <td className="py-2 font-medium capitalize">{p.name}</td>
+                  <td className="text-right">{nf.format(p.context)}</td>
+                  <td className="text-right">{nf.format(p.chunks)}</td>
+                  <td className="text-right">
+                    {current ? (
+                      <span className="text-slate-500">Current plan</span>
+                    ) : (
+                      <a className="underline" href={upgradeHref(p.name, org ?? 'Personal')}>
+                        Request this plan
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="text-xs text-slate-500">
+          Plan changes are applied manually after you email a request.
+        </p>
+      </section>
     </main>
   );
 }
