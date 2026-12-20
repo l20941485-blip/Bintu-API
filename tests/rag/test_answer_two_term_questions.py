@@ -56,5 +56,22 @@ class TwoTermQuestionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Rohey Malick Lowe", result.answer)
 
 
+    async def test_what_is_the_capital_of_gambia_abstains_on_country_sentence(self):
+        chunk = _chunk(
+            "c-gambia", "The Gambia is a country in West Africa.", ("Gambia",)
+        )
+        result = await self._answer("What is the capital of Gambia?", chunk)
+        self.assertTrue(result.insufficient_evidence)
+        self.assertEqual(len(result.citations), 0)
+
+    async def test_what_is_the_capital_of_the_gambia_still_answers(self):
+        chunk = _chunk(
+            "c-capital", "Banjul is the capital of the Gambia.", ("Gambia",)
+        )
+        result = await self._answer("What is the capital of the Gambia?", chunk)
+        self.assertFalse(result.insufficient_evidence)
+        self.assertIn("Banjul", result.answer)
+
+
 if __name__ == "__main__":
     unittest.main()

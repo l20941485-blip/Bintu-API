@@ -481,9 +481,9 @@ class RagAnswerService:
                 self._min_matches_required(clause_terms), len(content_terms)
             )
             if len(content_terms) == 2 and re.match(
-                r"\s*(?:who|whom|when|where)\b", query, re.IGNORECASE
+                r"\s*(?:who|whom|when|where|what|which)\b", query, re.IGNORECASE
             ):
-                # A short who/when/where question needs both terms; one shared
+                # A short who/when/where/what/which question needs both terms; one shared
                 # term (e.g. only "Python") must not answer "Who created Python?".
                 required_matches = 2
             clause_candidates = self._score_candidates(chunks, clause_terms)
