@@ -383,3 +383,21 @@ export async function submitAdminFeedback(input: FeedbackInput): Promise<void> {
     auth: 'session',
   });
 }
+
+const organizationListSchema = z.object({
+  organizations: z.array(
+    z.object({ id: z.string(), name: z.string().nullish(), role: z.string().nullish() })
+  ),
+});
+
+export interface OrganizationOption {
+  id: string;
+  name: string;
+  role: string;
+}
+
+export async function getAdminOrganizations(): Promise<OrganizationOption[]> {
+  const raw = await apiRequest<unknown>(`${BASE}/organizations`, { auth: 'session' });
+  const data = parse(organizationListSchema, raw, 'organization list');
+  return data.organizations.map((o) => ({ id: o.id, name: o.name || o.id, role: o.role ?? '' }));
+}
