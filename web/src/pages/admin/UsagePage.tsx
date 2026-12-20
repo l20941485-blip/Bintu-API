@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AdminNav } from './AdminNav';
 import { describeAdminError, totalsByFeature } from '../../api/admin';
 import { useAdminUsage } from '../../hooks/useAdminUsage';
 
@@ -17,6 +18,7 @@ export function UsagePage() {
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 p-6 text-slate-900 dark:text-slate-100">
+      <AdminNav />
       <h1 className="text-xl font-semibold">Usage</h1>
 
       <div className="flex flex-wrap items-end gap-3">
