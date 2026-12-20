@@ -93,6 +93,8 @@ const ADMIN_ERRORS: Record<string, string> = {
   organization_not_found: 'Organization not found.',
   session_required: 'Sign in again to use the admin panel.',
   key_not_found: 'That key was already revoked or does not exist.',
+  member_not_found: 'That member no longer belongs to this organization.',
+  last_owner: 'An organization must keep at least one owner.',
 };
 
 export function describeAdminError(error: unknown): string {
@@ -208,4 +210,51 @@ export async function getAdminPlan(organizationId?: string | null): Promise<Admi
       remaining: f.remaining ?? null,
     })),
   };
+}
+
+export const MEMBER_ROLES = ['owner', 'admin', 'member', 'viewer'] as const;
+export type MemberRole = (typeof MEMBER_ROLES)[number];
+
+const memberSchema = z.object({
+  user_id: z.string(),
+  role: z.string(),
+  created_at: z.string().nullish(),
+});
+const memberListSchema = z.object({ members: z.array(memberSchema) });
+
+export interface AdminMember {
+  userId: string;
+  role: string;
+  createdAt: string | null;
+}
+
+const membersPath = (organizationId: string) =>
+  `${BASE}/organizations/${encodeURIComponent(organizationId)}/members`;
+
+export async function listAdminMembers(organizationId: string): Promise<AdminMember[]> {
+  const raw = await apiRequest<unknown>(membersPath(organizationId), { auth: 'session' });
+  return parse(memberListSchema, raw, 'member list').members.map((m) => ({
+    userId: m.user_id,
+    role: m.role,
+    createdAt: m.created_at ?? null,
+  }));
+}
+
+export async function changeMemberRole(
+  organizationId: string,
+  userId: string,
+  role: MemberRole
+): Promise<void> {
+  await apiRequest<unknown>(`${membersPath(organizationId)}/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    auth: 'session',
+    body: JSON.stringify({ role }),
+  });
+}
+
+export async function removeAdminMember(organizationId: string, userId: string): Promise<void> {
+  await apiRequest<void>(`${membersPath(organizationId)}/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    auth: 'session',
+  });
 }

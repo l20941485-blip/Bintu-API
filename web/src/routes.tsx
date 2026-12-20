@@ -24,6 +24,9 @@ const UsagePage = lazy(() =>
 const PlanPage = lazy(() =>
   import('./pages/admin/PlanPage').then((m) => ({ default: m.PlanPage }))
 );
+const MembersPage = lazy(() =>
+  import('./pages/admin/MembersPage').then((m) => ({ default: m.MembersPage }))
+);
 
 function hasStoredBearerToken(): boolean {
   return Boolean(getStoredBearerToken());
@@ -177,6 +180,16 @@ export const router = createBrowserRouter([
       <RequireAuth requireSignIn>
         <Suspense fallback={<RouteFallback />}>
           <PlanPage />
+        </Suspense>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/admin/members',
+    element: (
+      <RequireAuth requireSignIn>
+        <Suspense fallback={<RouteFallback />}>
+          <MembersPage />
         </Suspense>
       </RequireAuth>
     ),
