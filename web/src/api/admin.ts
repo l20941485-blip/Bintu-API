@@ -95,6 +95,11 @@ const ADMIN_ERRORS: Record<string, string> = {
   key_not_found: 'That key was already revoked or does not exist.',
   member_not_found: 'That member no longer belongs to this organization.',
   last_owner: 'An organization must keep at least one owner.',
+  organization_limit: 'You have reached the organization limit.',
+  invite_exists: 'A pending invite already exists for this email.',
+  invite_email_mismatch: 'This invite was sent to a different email address.',
+  invite_invalid: 'This invite is invalid or has expired.',
+  invite_not_found: 'That invite was already revoked or does not exist.',
 };
 
 export function describeAdminError(error: unknown): string {
@@ -400,4 +405,92 @@ export async function getAdminOrganizations(): Promise<OrganizationOption[]> {
   const raw = await apiRequest<unknown>(`${BASE}/organizations`, { auth: 'session' });
   const data = parse(organizationListSchema, raw, 'organization list');
   return data.organizations.map((o) => ({ id: o.id, name: o.name || o.id, role: o.role ?? '' }));
+}
+
+const createdOrgSchema = z.object({ id: z.string(), name: z.string(), role: z.string() });
+
+export async function createAdminOrganization(name: string): Promise<OrganizationOption> {
+  const raw = await apiRequest<unknown>(`${BASE}/organizations`, {
+    method: 'POST',
+    auth: 'session',
+    body: JSON.stringify({ name: name.trim() }),
+  });
+  return parse(createdOrgSchema, raw, 'create organization');
+}
+
+export const INVITE_ROLES = ['admin', 'member', 'viewer'] as const;
+export type InviteRole = (typeof INVITE_ROLES)[number];
+
+const inviteRowSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  role: z.string(),
+  expires_at: z.string().nullish(),
+  created_at: z.string().nullish(),
+});
+const inviteListSchema = z.object({ invites: z.array(inviteRowSchema) });
+const createdInviteSchema = z.object({
+  id: z.string().nullish(),
+  email: z.string(),
+  role: z.string(),
+  expires_at: z.string().nullish(),
+  token: z.string(),
+});
+const acceptedSchema = z.object({ organization_id: z.string() });
+
+export interface AdminInvite {
+  id: string;
+  email: string;
+  role: string;
+  expiresAt: string | null;
+  createdAt: string | null;
+}
+export interface CreatedInvite {
+  email: string;
+  role: string;
+  expiresAt: string | null;
+  token: string;
+}
+
+const invitesPath = (organizationId: string) =>
+  `${BASE}/organizations/${encodeURIComponent(organizationId)}/invites`;
+
+export async function listAdminInvites(organizationId: string): Promise<AdminInvite[]> {
+  const raw = await apiRequest<unknown>(invitesPath(organizationId), { auth: 'session' });
+  return parse(inviteListSchema, raw, 'invite list').invites.map((i) => ({
+    id: i.id,
+    email: i.email,
+    role: i.role,
+    expiresAt: i.expires_at ?? null,
+    createdAt: i.created_at ?? null,
+  }));
+}
+
+export async function createAdminInvite(
+  organizationId: string,
+  input: { email: string; role: InviteRole }
+): Promise<CreatedInvite> {
+  const raw = await apiRequest<unknown>(invitesPath(organizationId), {
+    method: 'POST',
+    auth: 'session',
+    body: JSON.stringify({ email: input.email.trim(), role: input.role }),
+  });
+  const data = parse(createdInviteSchema, raw, 'create invite');
+  return { email: data.email, role: data.role, expiresAt: data.expires_at ?? null, token: data.token };
+}
+
+export async function revokeAdminInvite(organizationId: string, inviteId: string): Promise<void> {
+  await apiRequest<void>(`${invitesPath(organizationId)}/${encodeURIComponent(inviteId)}`, {
+    method: 'DELETE',
+    auth: 'session',
+  });
+}
+
+export async function acceptAdminInvite(token: string): Promise<string> {
+  const raw = await apiRequest<unknown>(`${BASE}/invites/accept`, {
+    method: 'POST',
+    auth: 'session',
+    body: JSON.stringify({ token }),
+  });
+  return parse(acceptedSchema, raw, 'accept invite').organization_id;
 }

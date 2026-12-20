@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AdminNav } from './AdminNav';
 import { OrgSelect } from './OrgSelect';
+import { NewOrganizationForm } from './NewOrganizationForm';
+import { InvitesPanel } from './InvitesPanel';
 import { describeAdminError, MEMBER_ROLES, type MemberRole } from '../../api/admin';
 import {
   useAdminMembers,
@@ -33,6 +35,8 @@ export function MembersPage() {
         personalLabel="Select an organization"
       />
 
+      <NewOrganizationForm onCreated={setOrgId} />
+
       {!org ? (
         <p className="text-sm text-slate-500">
           {trimmed ? 'Enter a valid organization ID.' : 'Enter an organization ID to see its members.'}
@@ -44,6 +48,7 @@ export function MembersPage() {
           {describeAdminError(error)}
         </p>
       ) : null}
+      {org ? <InvitesPanel organizationId={org} /> : null}
       {members.isLoading ? <p className="text-sm text-slate-500">Loading members…</p> : null}
       {members.data && members.data.length === 0 ? (
         <p className="text-sm text-slate-500">No members found.</p>

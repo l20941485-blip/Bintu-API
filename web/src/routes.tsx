@@ -1,3 +1,4 @@
+import { AcceptInvitePage, CaptureInviteToken } from './pages/AcceptInvitePage';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
@@ -159,6 +160,16 @@ export const router = createBrowserRouter([
   {
     path: '/workspace',
     element: <Navigate to="/" replace />,
+  },
+  {
+    path: '/invite',
+    element: (
+      <CaptureInviteToken>
+        <RequireAuth requireSignIn>
+          <AcceptInvitePage />
+        </RequireAuth>
+      </CaptureInviteToken>
+    ),
   },
   {
     path: '/admin/keys',
