@@ -34,6 +34,9 @@ const RequestsPage = lazy(() =>
 const FeedbackPage = lazy(() =>
   import('./pages/admin/FeedbackPage').then((m) => ({ default: m.FeedbackPage }))
 );
+const PrivacyPage = lazy(() =>
+  import('./pages/admin/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
+);
 
 function hasStoredBearerToken(): boolean {
   return Boolean(getStoredBearerToken());
@@ -227,6 +230,16 @@ export const router = createBrowserRouter([
       <RequireAuth requireSignIn>
         <Suspense fallback={<RouteFallback />}>
           <FeedbackPage />
+        </Suspense>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/admin/privacy',
+    element: (
+      <RequireAuth requireSignIn>
+        <Suspense fallback={<RouteFallback />}>
+          <PrivacyPage />
         </Suspense>
       </RequireAuth>
     ),

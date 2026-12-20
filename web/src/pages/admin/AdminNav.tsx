@@ -7,6 +7,7 @@ const TABS = [
   { to: '/admin/members', label: 'Members' },
   { to: '/admin/requests', label: 'Requests' },
   { to: '/admin/feedback', label: 'Feedback' },
+  { to: '/admin/privacy', label: 'Privacy' },
 ];
 
 export function AdminNav() {
