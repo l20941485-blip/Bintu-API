@@ -2,7 +2,7 @@ export const LEGAL = {
   operator: "Bubacarr Minteh",
   contactEmail: "mintehb8@outlook.com",
   country: "The Gambia",
-  version: '2026-12-20.1',
+  version: '2026-12-20.2',
   updated: '2026-12-20',
 } as const;
 
