@@ -74,7 +74,7 @@ export function PrivacyPolicyPage() {
         </div>
         <p>
           Other data is kept while your account or organization exists. Backups held by our database
-          provider may contain deleted data until they expire.
+          provider may contain deleted data until they expire. Failed usage records are not removed when you delete your account; they expire on the schedule above.
         </p>
       </Section>
 
