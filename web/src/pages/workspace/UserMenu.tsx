@@ -94,6 +94,16 @@ export function UserMenu({
           >
             Data
           </Link>
+          <Link
+            role="menuitem"
+            to="/admin/keys"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={itemClass}
+            onClick={() => setOpen(false)}
+          >
+            Admin
+          </Link>
           <button
             type="button"
             role="menuitem"
