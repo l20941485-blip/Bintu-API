@@ -18,6 +18,9 @@ const SourceDetailPage = lazy(() =>
 const KeysPage = lazy(() =>
   import('./pages/admin/KeysPage').then((m) => ({ default: m.KeysPage }))
 );
+const UsagePage = lazy(() =>
+  import('./pages/admin/UsagePage').then((m) => ({ default: m.UsagePage }))
+);
 
 function hasStoredBearerToken(): boolean {
   return Boolean(getStoredBearerToken());
@@ -151,6 +154,16 @@ export const router = createBrowserRouter([
       <RequireAuth requireSignIn>
         <Suspense fallback={<RouteFallback />}>
           <KeysPage />
+        </Suspense>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/admin/usage',
+    element: (
+      <RequireAuth requireSignIn>
+        <Suspense fallback={<RouteFallback />}>
+          <UsagePage />
         </Suspense>
       </RequireAuth>
     ),
