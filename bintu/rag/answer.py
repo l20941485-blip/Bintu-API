@@ -1151,14 +1151,12 @@ class RagAnswerService:
         if verification.citation_origin == "bounded_excerpt" or verification.exact_source_span:
             final_char_start = char_start
             final_char_end = char_end
-        elif verification.status == "source_unavailable":
-            final_char_start = None
-            final_char_end = None
         else:
             final_char_start = None
             final_char_end = None
             if (
-                verification.status == "verified_chunk_evidence"
+                verification.status
+                in {"verified_chunk_evidence", "source_unavailable"}
                 and isinstance(chunk.char_start, int)
                 and isinstance(chunk.char_end, int)
                 and chunk.char_end - chunk.char_start == len(chunk.text)

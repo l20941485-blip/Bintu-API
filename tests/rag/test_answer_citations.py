@@ -176,8 +176,11 @@ class AnswerCitationTests(unittest.IsolatedAsyncioTestCase):
         citation = result.citations[0]
         self.assertEqual(citation.citation_origin, "chunk_evidence")
         self.assertEqual(citation.verification_status, "source_unavailable")
-        self.assertIsNone(citation.char_start)
-        self.assertIsNone(citation.char_end)
+        self.assertIsNotNone(citation.char_start)
+        self.assertIsNotNone(citation.char_end)
+        self.assertEqual(
+            text[citation.char_start : citation.char_end], citation.quote
+        )
 
     async def test_quote_mismatch_is_unverified(self):
         text = "Use an API key."
