@@ -157,8 +157,10 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
     application.include_router(router)
     application.include_router(auth_router)
     from bintu.api.routes.admin import router as admin_router
+    from bintu.api.routes.admin_invites import router as admin_invites_router
 
     application.include_router(admin_router)
+    application.include_router(admin_invites_router)
     application.include_router(reader_router)
     application.include_router(control_health_router)
     application.include_router(mcp_router)
