@@ -37,6 +37,18 @@ const FeedbackPage = lazy(() =>
 const PrivacyPage = lazy(() =>
   import('./pages/admin/PrivacyPage').then((m) => ({ default: m.PrivacyPage }))
 );
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/legal/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/legal/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const SubprocessorsPage = lazy(() =>
+  import('./pages/legal/SubprocessorsPage').then((m) => ({ default: m.SubprocessorsPage }))
+);
+const SecurityPage = lazy(() =>
+  import('./pages/legal/SecurityPage').then((m) => ({ default: m.SecurityPage }))
+);
 
 function hasStoredBearerToken(): boolean {
   return Boolean(getStoredBearerToken());
@@ -242,6 +254,38 @@ export const router = createBrowserRouter([
           <PrivacyPage />
         </Suspense>
       </RequireAuth>
+    ),
+  },
+  {
+    path: '/privacy',
+    element: (
+      <Suspense fallback={<RouteFallback />}>
+        <PrivacyPolicyPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/terms',
+    element: (
+      <Suspense fallback={<RouteFallback />}>
+        <TermsPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/subprocessors',
+    element: (
+      <Suspense fallback={<RouteFallback />}>
+        <SubprocessorsPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/security',
+    element: (
+      <Suspense fallback={<RouteFallback />}>
+        <SecurityPage />
+      </Suspense>
     ),
   },
   {

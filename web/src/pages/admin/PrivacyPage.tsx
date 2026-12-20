@@ -1,16 +1,20 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AdminNav } from './AdminNav';
 import { OrgSelect } from './OrgSelect';
 import { describeAdminError } from '../../api/admin';
 import { clearStoredAuthState } from '../../api/client';
 import { supabase } from '../../lib/supabase';
 import { useAdminOrganizations } from '../../hooks/useAdminOrganizations';
+import { LEGAL } from '../legal/legalConfig';
 import {
+  useAcceptPolicies,
   useAuditEvents,
   useDeleteAccount,
   useDeleteOrganization,
   useExportMyData,
   useExportOrganization,
+  usePolicyAcceptances,
 } from '../../hooks/useAdminPrivacy';
 
 const fmt = (iso: string) => iso.replace('T', ' ').slice(0, 19);
@@ -29,9 +33,15 @@ export function PrivacyPage() {
   const deleteAccount = useDeleteAccount();
   const deleteOrg = useDeleteOrganization();
   const audit = useAuditEvents(selected?.id ?? null, Boolean(isManager));
+  const acceptances = usePolicyAcceptances();
+  const accept = useAcceptPolicies();
+  const acceptedDocs = new Set(
+    (acceptances.data ?? []).filter((a) => a.version === LEGAL.version).map((a) => a.document)
+  );
+  const accepted = acceptedDocs.has('terms') && acceptedDocs.has('privacy');
 
   const error =
-    exportMine.error ?? exportOrg.error ?? deleteAccount.error ?? deleteOrg.error ?? audit.error;
+    exportMine.error ?? exportOrg.error ?? deleteAccount.error ?? deleteOrg.error ?? audit.error ?? acceptances.error ?? accept.error;
 
   function onDeleteAccount(event: React.FormEvent) {
     event.preventDefault();
@@ -72,6 +82,33 @@ export function PrivacyPage() {
           {describeAdminError(error)}
         </p>
       ) : null}
+
+      <section className="space-y-2 rounded-lg border p-4">
+        <h2 className="font-medium">Policies</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Current version {LEGAL.version}.{' '}
+          {accepted ? 'You have accepted this version.' : 'You have not accepted this version yet.'}
+        </p>
+        <p className="text-sm">
+          <Link className="underline" to="/privacy">Privacy policy</Link>
+          {' - '}
+          <Link className="underline" to="/terms">Terms</Link>
+          {' - '}
+          <Link className="underline" to="/subprocessors">Subprocessors</Link>
+          {' - '}
+          <Link className="underline" to="/security">Security</Link>
+        </p>
+        {!accepted ? (
+          <button
+            type="button"
+            className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+            disabled={accept.isPending || acceptances.isLoading}
+            onClick={() => accept.mutate()}
+          >
+            {accept.isPending ? 'Saving...' : 'Accept terms and privacy policy'}
+          </button>
+        ) : null}
+      </section>
 
       <section className="space-y-2 rounded-lg border p-4">
         <h2 className="font-medium">Your data</h2>
