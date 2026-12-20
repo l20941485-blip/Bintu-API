@@ -101,3 +101,63 @@ export function describeAdminError(error: unknown): string {
   }
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
+
+const usageRowSchema = z.object({
+  day: z.string(),
+  source: z.string().nullish(),
+  feature: z.string().nullish(),
+  quantity: z.coerce.number(),
+  events: z.coerce.number(),
+});
+const usageSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  rows: z.array(usageRowSchema),
+});
+
+export interface UsageRow {
+  day: string;
+  source: string;
+  feature: string;
+  quantity: number;
+  events: number;
+}
+export interface AdminUsage {
+  from: string;
+  to: string;
+  rows: UsageRow[];
+}
+export interface FeatureTotal {
+  feature: string;
+  quantity: number;
+  events: number;
+}
+
+export async function getAdminUsage(days = 30, organizationId?: string | null): Promise<AdminUsage> {
+  const params = new URLSearchParams({ days: String(days) });
+  if (organizationId) params.set('organization_id', organizationId);
+  const raw = await apiRequest<unknown>(`${BASE}/usage?${params}`, { auth: 'session' });
+  const data = parse(usageSchema, raw, 'usage');
+  return {
+    from: data.from,
+    to: data.to,
+    rows: data.rows.map((r) => ({
+      day: r.day,
+      source: r.source ?? 'unknown',
+      feature: r.feature ?? 'unknown',
+      quantity: r.quantity,
+      events: r.events,
+    })),
+  };
+}
+
+export function totalsByFeature(rows: UsageRow[]): FeatureTotal[] {
+  const map = new Map<string, FeatureTotal>();
+  for (const r of rows) {
+    const t = map.get(r.feature) ?? { feature: r.feature, quantity: 0, events: 0 };
+    t.quantity += r.quantity;
+    t.events += r.events;
+    map.set(r.feature, t);
+  }
+  return [...map.values()].sort((a, b) => b.quantity - a.quantity);
+}
