@@ -206,7 +206,7 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
         )
         resolved_dist = web_dist_dir.resolve()
 
-        @application.get("/{full_path:path}", include_in_schema=False)
+        @application.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
         async def serve_spa(full_path: str):
             normalized = full_path.lstrip("/")
             if normalized == "mcp" or normalized.startswith(reserved_prefixes):
