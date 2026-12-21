@@ -394,10 +394,14 @@ class RagAnswerService:
         seen_statements: set[tuple[str, str]] = set()
 
         for chunk_index, chunk in enumerate(chunks):
+            if self._is_reference_section(chunk.heading_path):
+                continue
             heading_terms = self._terms(" ".join(chunk.heading_path))
             for statement_index, statement in enumerate(
                 self._candidate_statements(chunk.text)
             ):
+                if self._looks_like_title(statement):
+                    continue
                 normalized = self._normalize_statement(statement)
                 statement_key = (chunk.chunk_id, normalized)
                 if statement_key in seen_statements:
@@ -957,6 +961,29 @@ class RagAnswerService:
                 if statement.strip()
             )
         return statements
+
+    _REFERENCE_HEADINGS = frozenset({
+        "references", "external links", "further reading", "notes",
+        "bibliography", "citations", "sources", "see also",
+    })
+
+    @classmethod
+    def _is_reference_section(cls, heading_path) -> bool:
+        return any(str(h).strip().lower() in cls._REFERENCE_HEADINGS for h in heading_path)
+
+    @staticmethod
+    def _looks_like_title(statement: str) -> bool:
+        s = statement.strip()
+        if not s or s[-1] in ".!?:;" or "|" in s:
+            return False
+        words = s.split()
+        return len(words) >= 4 and sum(w[:1].isupper() for w in words) / len(words) >= 0.7
+
+    def _body_match_count(self, candidate, content_terms) -> int:
+        return len(
+            content_terms
+            & (self._terms(candidate[4]) | self._group_terms(candidate[3].text, candidate[4]))
+        )
 
     _LEADING_PRONOUN_RE = re.compile(
         r"^(?:it|this|that|these|those|they|he|she)\b", re.IGNORECASE
