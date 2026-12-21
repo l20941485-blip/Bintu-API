@@ -3,6 +3,7 @@ import { AdminNav } from './AdminNav';
 import { OrgSelect } from './OrgSelect';
 import { describeAdminError } from '../../api/admin';
 import { useAdminPlan } from '../../hooks/useAdminPlan';
+import { useChangeAdminPlan } from '../../hooks/useChangeAdminPlan';
 
 const nf = new Intl.NumberFormat();
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '—');
@@ -19,11 +20,19 @@ function formatAmount(feature: string, value: number): string {
   return `${i === 0 ? size : size.toFixed(1)} ${units[i]}`;
 }
 
+const PLANS = [
+  { name: 'free', context: 500_000, chunks: 4_000_000 },
+  { name: 'hobby', context: 10_000_000, chunks: 80_000_000 },
+  { name: 'standard', context: 60_000_000, chunks: 480_000_000 },
+  { name: 'scale', context: 300_000_000, chunks: 2_400_000_000 },
+];
+
 export function PlanPage() {
   const [orgId, setOrgId] = useState('');
   const org = orgId.trim() || null;
   const plan = useAdminPlan(org);
   const data = plan.data;
+  const change = useChangeAdminPlan();
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 p-6 text-slate-900 dark:text-slate-100">
@@ -40,6 +49,11 @@ export function PlanPage() {
       {plan.error ? (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
           {describeAdminError(plan.error)}
+        </p>
+      ) : null}
+      {change.error ? (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {describeAdminError(change.error)}
         </p>
       ) : null}
       {plan.isLoading ? <p className="text-sm text-slate-500">Loading plan…</p> : null}
@@ -99,6 +113,58 @@ export function PlanPage() {
           )}
         </>
       ) : null}
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Available plans</h2>
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs uppercase text-slate-500">
+            <tr>
+              <th className="py-2">Plan</th>
+              <th className="text-right">Context tokens</th>
+              <th className="text-right">Chunk tokens</th>
+              <th className="w-40" />
+            </tr>
+          </thead>
+          <tbody>
+            {PLANS.map((p) => {
+              const current = data?.plan === p.name;
+              return (
+                <tr key={p.name} className="border-t">
+                  <td className="py-2 font-medium capitalize">{p.name}</td>
+                  <td className="text-right">{nf.format(p.context)}</td>
+                  <td className="text-right">{nf.format(p.chunks)}</td>
+                  <td className="text-right">
+                    {current ? (
+                      <span className="text-slate-500">Current plan</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="underline disabled:opacity-50"
+                        disabled={change.isPending}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Switch to the ${p.name} plan? Your usage period restarts today.`,
+                            )
+                          ) {
+                            change.mutate({ plan: p.name, organizationId: org });
+                          }
+                        }}
+                      >
+                        {change.isPending && change.variables?.plan === p.name
+                          ? 'Switching…'
+                          : 'Switch to this plan'}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="text-xs text-slate-500">
+          Changes take effect immediately and start a new 30-day period.
+        </p>
+      </section>
     </main>
   );
 }

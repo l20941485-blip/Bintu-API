@@ -27,6 +27,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     "usage_view": frozenset({"owner", "admin", "member", "viewer"}),
     "keys_list": frozenset({"owner", "admin", "member"}),
     "keys_manage": frozenset({"owner", "admin"}),
+    "plan_manage": frozenset({"owner", "admin"}),
     "members_view": frozenset({"owner", "admin"}),
     "members_manage": frozenset({"owner"}),
     "requests_view": frozenset({"owner", "admin", "member"}),
@@ -228,6 +229,34 @@ async def plan_status(
     }
     result = await _exec(_client(request).rpc("admin_plan_status", params))
     return result.data or {}
+
+
+class ChangePlanRequest(BaseModel):
+    plan: Literal["free", "hobby", "standard", "scale"]
+    organization_id: UUID | None = None
+
+
+@router.put("/plan")
+async def change_plan(
+    request: Request,
+    principal: Annotated[Principal, Depends(admin_principal)],
+    body: ChangePlanRequest,
+) -> dict[str, Any]:
+    await _require_role(request, principal.user_id, body.organization_id, "plan_manage")
+    params = {
+        "p_plan_name": body.plan,
+        "p_user_id": None if body.organization_id else principal.user_id,
+        "p_organization_id": str(body.organization_id) if body.organization_id else None,
+        "p_period_days": 30,
+    }
+    await _exec(_client(request).rpc("assign_bintu_plan", params))
+    logger.info(
+        "admin_plan_changed user=%s org=%s plan=%s",
+        principal.user_id,
+        body.organization_id,
+        body.plan,
+    )
+    return {"plan": body.plan}
 
 
 class ChangeRoleRequest(BaseModel):
