@@ -297,7 +297,10 @@ class RagAnswerService:
             )
             return answer
 
-        if not self._qualifiers_satisfied(query, evidence):
+        if (
+            not self._qualifiers_satisfied(query, evidence)
+            or self._asks_unstated_preference(query, chunks)
+        ):
             answer = RagAnswer(
                 answer="",
                 citations=(),
@@ -394,10 +397,14 @@ class RagAnswerService:
         seen_statements: set[tuple[str, str]] = set()
 
         for chunk_index, chunk in enumerate(chunks):
+            if self._is_reference_section(chunk.heading_path):
+                continue
             heading_terms = self._terms(" ".join(chunk.heading_path))
             for statement_index, statement in enumerate(
                 self._candidate_statements(chunk.text)
             ):
+                if self._looks_like_title(statement):
+                    continue
                 normalized = self._normalize_statement(statement)
                 statement_key = (chunk.chunk_id, normalized)
                 if statement_key in seen_statements:
@@ -500,6 +507,7 @@ class RagAnswerService:
                 )
                 and not self._is_low_information(candidate[4])
                 and self._satisfies_quantity(candidate[4], clause_terms)
+                and self._satisfies_agent(query, candidate[4])
                 and self._respects_exclusion(
                     candidate[4], excluded, asked_noun
                 )
@@ -819,6 +827,46 @@ class RagAnswerService:
         )
         return frozenset(query_terms - generic)
 
+    _SYNONYM_WORDS = (
+        "create created creator creating founded founder invent invented inventor "
+        "design designed designer develop developed developer conceive conceived "
+        "author authored"
+    )
+    _AGENT_QUERY_RE = re.compile(
+        r"^\s*who\s+(?:\w+\s+)?(?:created|founded|invented|designed|developed|"
+        r"authored|conceived|wrote|built|discovered)\b",
+        re.IGNORECASE,
+    )
+
+    def _expand_evidence_terms(self, terms):
+        group = getattr(self, "_syn_group_cache", None)
+        if group is None:
+            group = self._terms(self._SYNONYM_WORDS)
+            self._syn_group_cache = group
+        terms = frozenset(terms)
+        return terms | group if terms & group else terms
+
+    def _satisfies_agent(self, query: str, statement: str) -> bool:
+        if not self._AGENT_QUERY_RE.match(query):
+            return True
+        qwords = {w.lower() for w in re.findall(r"[A-Za-z][\w'-]*", query)}
+        words = re.findall(r"[A-Za-z][\w'-]*", statement)
+        return any(
+            w[0].isupper() and w.lower() not in qwords
+            for w in words[1:]
+        )
+
+    _SUBJECTIVE_RE = re.compile(r"\bfavou?rites?\b", re.IGNORECASE)
+
+    def _asks_unstated_preference(self, query: str, chunks) -> bool:
+        if not self._SUBJECTIVE_RE.search(query):
+            return False
+        return not any(
+            self._SUBJECTIVE_RE.search(chunk.text)
+            or self._SUBJECTIVE_RE.search(" ".join(chunk.heading_path))
+            for chunk in chunks
+        )
+
     def _content_match_count(
         self,
         candidate: tuple[int, int, int, RetrievedChunk, str],
@@ -829,7 +877,7 @@ class RagAnswerService:
             | self._terms(" ".join(candidate[3].heading_path))
             | self._group_terms(candidate[3].text, candidate[4])
         )
-        return len(content_terms & evidence_terms)
+        return len(content_terms & self._expand_evidence_terms(evidence_terms))
 
     def _has_distinctive_match(
         self,
@@ -839,7 +887,9 @@ class RagAnswerService:
     ) -> bool:
         if not distinctive_terms:
             return True
-        evidence_terms = self._terms(statement) | self._terms(" ".join(heading_path))
+        evidence_terms = self._expand_evidence_terms(
+            self._terms(statement) | self._terms(" ".join(heading_path))
+        )
         return bool(distinctive_terms & evidence_terms)
 
     @staticmethod
@@ -957,6 +1007,29 @@ class RagAnswerService:
                 if statement.strip()
             )
         return statements
+
+    _REFERENCE_HEADINGS = frozenset({
+        "references", "external links", "further reading", "notes",
+        "bibliography", "citations", "sources", "see also",
+    })
+
+    @classmethod
+    def _is_reference_section(cls, heading_path) -> bool:
+        return any(str(h).strip().lower() in cls._REFERENCE_HEADINGS for h in heading_path)
+
+    @staticmethod
+    def _looks_like_title(statement: str) -> bool:
+        s = statement.strip()
+        if not s or s[-1] in ".!?:;" or "|" in s:
+            return False
+        words = s.split()
+        return len(words) >= 4 and sum(w[:1].isupper() for w in words) / len(words) >= 0.7
+
+    def _body_match_count(self, candidate, content_terms) -> int:
+        return len(
+            content_terms
+            & (self._terms(candidate[4]) | self._group_terms(candidate[3].text, candidate[4]))
+        )
 
     _LEADING_PRONOUN_RE = re.compile(
         r"^(?:it|this|that|these|those|they|he|she)\b", re.IGNORECASE

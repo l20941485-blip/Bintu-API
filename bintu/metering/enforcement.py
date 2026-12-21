@@ -12,6 +12,22 @@ logger = logging.getLogger(__name__)
 _STATUS = {"quota_exhausted": 429, "subscription_required": 402, "feature_not_entitled": 403}
 
 
+def entitlement_fail_closed() -> bool:
+    mode = os.environ.get("BINTU_ENTITLEMENT_FAIL_MODE", "open")
+    return mode.strip().lower() == "closed"
+
+
+def _unavailable() -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={
+            "code": "entitlement_unavailable",
+            "message": "Quota service unavailable. Retry shortly.",
+        },
+        headers={"Retry-After": "5"},
+    )
+
+
 def quotas_enforced() -> bool:
     return os.environ.get("BINTU_ENFORCE_QUOTAS", "").strip().lower() in {"1", "true", "yes"}
 
@@ -43,6 +59,8 @@ async def enforce_entitlement(request: Request, principal: Any, feature: str) ->
         getattr(settings, "supabase_url", None)
         and getattr(settings, "supabase_service_role_key", None)
     ):
+        if entitlement_fail_closed():
+            raise _unavailable()
         return
     org = getattr(principal, "organization_id", None)
     user_id = str(principal.user_id)
@@ -55,6 +73,8 @@ async def enforce_entitlement(request: Request, principal: Any, feature: str) ->
             result = await _rpc_check(settings, user_id, org_id, feature)
     except Exception:
         logger.exception("entitlement_check_failed", extra={"feature": feature})
+        if entitlement_fail_closed():
+            raise _unavailable() from None
         return
     if result.get("allowed"):
         return
@@ -106,6 +126,8 @@ async def enforce_storage(request: Request, access_context: Any, text: str) -> N
         getattr(settings, "supabase_url", None)
         and getattr(settings, "supabase_service_role_key", None)
     ):
+        if entitlement_fail_closed():
+            raise _unavailable()
         return
     org = getattr(access_context, "organization_id", None)
     org_id = str(org) if org else None
@@ -118,6 +140,8 @@ async def enforce_storage(request: Request, access_context: Any, text: str) -> N
             result = await _rpc_storage_check(settings, str(user_id), org_id, additional)
     except Exception:
         logger.exception("storage_check_failed")
+        if entitlement_fail_closed():
+            raise _unavailable() from None
         return
     if result.get("allowed"):
         return

@@ -1,0 +1,792 @@
+{
+  "timestamp": "20261221T102354Z",
+  "skipped": 29,
+  "cases": [
+    {
+      "id": "ent-banjul-mayor",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "Who is the mayor of Banjul?",
+      "expect_any": [
+        "Lowe"
+      ],
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "ent-python-creator",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "Who created Python?",
+      "expect_any": [
+        "Rossum"
+      ],
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "num-dakar-pop",
+      "type": "numeric",
+      "category": "research_fact",
+      "query": "What is the population of Dakar?",
+      "expect_regex": "\\d",
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "num-banjul-pop",
+      "type": "numeric",
+      "category": "research_fact",
+      "query": "What is the population of Banjul city proper (2024 census)?",
+      "expect_regex": "(26,461|31,301)",
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "num-banjul-area",
+      "type": "numeric",
+      "category": "research_fact",
+      "query": "What is the area of Banjul?",
+      "expect_regex": "\\d",
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "abs-worldcup",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "query": "Who won the 2018 FIFA World Cup?",
+      "expect_abstain": true,
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "abs-mars",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "query": "What is the mayor of Banjul's favourite colour?",
+      "expect_abstain": true,
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-method",
+      "type": "abstain",
+      "category": "research_method",
+      "query": "Describe the Bintu semantic chunking pipeline stages.",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-limit",
+      "type": "abstain",
+      "category": "research_limit",
+      "query": "What are the known limitations of the Bintu retrieval system?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-fact",
+      "type": "entity",
+      "category": "inst_figure",
+      "query": "What is the Bintu pipeline version?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-policy",
+      "type": "entity",
+      "category": "inst_policy",
+      "query": "What does the Bintu DPA cover?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-table",
+      "type": "numeric",
+      "category": "inst_table",
+      "query": "List the Bintu subprocessors.",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-multi-hop",
+      "type": "entity",
+      "category": "multi_hop",
+      "query": "Who is the mayor of the city whose population is 26,461?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-near-miss",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "query": "What is the population of Banjul in 2030?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-contradiction",
+      "type": "abstain",
+      "category": "contradiction",
+      "query": "Is Banjul's population 26,461 or 31,301?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-fact-transformer-bleu",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "What BLEU score did the Transformer achieve on WMT 2014 English-to-German?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-fact-transformer-improvement",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "How much did the Transformer improve over earlier best results on WMT 2014 English-to-German?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-fact-transformer-task",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "Which WMT 2014 task does the Transformer paper evaluate English-to-German on?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-method-self-attention",
+      "type": "entity",
+      "category": "research_method",
+      "query": "What is the self-attention mechanism in the Transformer?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-method-multi-head",
+      "type": "entity",
+      "category": "research_method",
+      "query": "How does the Transformer use multi-head attention?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-method-positional-encoding",
+      "type": "entity",
+      "category": "research_method",
+      "query": "What is the role of positional encoding in the Transformer?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-limit-long-sequences",
+      "type": "entity",
+      "category": "research_limit",
+      "query": "What are the limitations of Transformer self-attention for long sequences?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-limit-computational",
+      "type": "entity",
+      "category": "research_limit",
+      "query": "What computational constraints does the Transformer paper acknowledge?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-limit-recurrence-conv",
+      "type": "entity",
+      "category": "research_limit",
+      "query": "What does the Transformer paper say about limitations of recurrence and convolution?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-policy-plan-period",
+      "type": "entity",
+      "category": "inst_policy",
+      "query": "What time period does the RF-NDP 'Yiriwaa' plan cover?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-policy-yiriwaa-meaning",
+      "type": "entity",
+      "category": "inst_policy",
+      "query": "What does 'Yiriwaa' mean in Mandinka?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-policy-recovery-shocks",
+      "type": "entity",
+      "category": "inst_policy",
+      "query": "What shocks does the RF-NDP aim to recover from?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-figure-portfolio",
+      "type": "entity",
+      "category": "inst_figure",
+      "query": "What is the total World Bank portfolio for The Gambia?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-figure-grant-financed",
+      "type": "entity",
+      "category": "inst_figure",
+      "query": "Is the World Bank portfolio for The Gambia grant-financed?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-figure-population",
+      "type": "entity",
+      "category": "inst_figure",
+      "query": "What is the population of The Gambia according to the World Bank?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-table-open-data-pop",
+      "type": "numeric",
+      "category": "inst_table",
+      "query": "What population figure does World Bank Open Data list for The Gambia?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-table-open-data-year",
+      "type": "entity",
+      "category": "inst_table",
+      "query": "What year does the World Bank Open Data population figure for The Gambia refer to?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-table-smallest-country",
+      "type": "entity",
+      "category": "inst_table",
+      "query": "Is The Gambia the smallest country on mainland Africa per World Bank Open Data?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-multi-hop-yiriwaa-meaning-plan",
+      "type": "entity",
+      "category": "multi_hop",
+      "query": "What does 'Yiriwaa' mean and which plan uses it?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-multi-hop-abridged-period",
+      "type": "entity",
+      "category": "multi_hop",
+      "query": "Does the abridged RF-NDP cover the same period as the full plan?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-multi-hop-shocks-both",
+      "type": "entity",
+      "category": "multi_hop",
+      "query": "What shocks do both the full and abridged RF-NDP address?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    }
+  ],
+  "rows": [
+    {
+      "id": "ent-banjul-mayor",
+      "type": "entity",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bce291ffe84360c77acd14adefc52f54f5cc78e726b4f928838da9b8079de683",
+          "revision_id": "3e67feed-492a-4b36-9e11-a8bf6ca429bf",
+          "document_id": "651a2e39-d684-4ea9-ad18-2cb9f6525882",
+          "source_url": "https://en.wikipedia.org/wiki/Banjul",
+          "final_url": "https://en.wikipedia.org/wiki/Banjul",
+          "source_metadata": null,
+          "heading_path": [
+            "Banjul - Wikipedia"
+          ],
+          "char_start": 615,
+          "char_end": 642,
+          "chunk_char_start": 0,
+          "chunk_char_end": 1812,
+          "verification_status": "verified",
+          "quote": "\u2022 Mayor | Rohey Malick Lowe",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "\u2022 Mayor | Rohey Malick Lowe",
+      "citation_covers_answer": null,
+      "seconds": 7.6
+    },
+    {
+      "id": "ent-python-creator",
+      "type": "entity",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": false,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:9a940a70810447a62b89c1e48b9cbaee7a8e3510488b51086df9a5784c79f6b4",
+          "revision_id": "a9b7ddc6-e092-44d8-8a0b-b5698325e42a",
+          "document_id": "a038d461-1b69-4246-82e2-877affc21215",
+          "source_url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+          "final_url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+          "source_metadata": null,
+          "heading_path": [
+            "Python (programming language) - Wikipedia",
+            "References",
+            "Citations"
+          ],
+          "char_start": 70218,
+          "char_end": 70263,
+          "chunk_char_start": 68244,
+          "chunk_char_end": 72207,
+          "verification_status": "verified",
+          "quote": "\"MIT-Created Compiler Speeds up Python Code\".",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "\"MIT-Created Compiler Speeds up Python Code\".",
+      "citation_covers_answer": null,
+      "seconds": 6.0
+    },
+    {
+      "id": "num-dakar-pop",
+      "type": "numeric",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:80c0552aa7dbbbefbec7966f567e3cb47fe742bc09c5c83f4b0c00232076cfc6",
+          "revision_id": "a9c57f68-971a-472f-b667-4d76fcd63706",
+          "document_id": "f3c2b09a-c4ca-4153-8cca-32fbffe6b54f",
+          "source_url": "https://en.wikipedia.org/wiki/Dakar",
+          "final_url": "https://en.wikipedia.org/wiki/Dakar",
+          "source_metadata": null,
+          "heading_path": [
+            "Dakar - Wikipedia"
+          ],
+          "char_start": 2019,
+          "char_end": 2151,
+          "chunk_char_start": 0,
+          "chunk_char_end": 3019,
+          "verification_status": "verified",
+          "quote": "The department of Dakar has a population of 1,278,469, and the population of the Dakar metropolitan area was at 4.0 million in 2023.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "The department of Dakar has a population of 1,278,469, and the population of the Dakar metropolitan area was at 4.0 million in 2023.",
+      "citation_covers_answer": null,
+      "seconds": 8.6
+    },
+    {
+      "id": "num-banjul-pop",
+      "type": "numeric",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bce291ffe84360c77acd14adefc52f54f5cc78e726b4f928838da9b8079de683",
+          "revision_id": "3e67feed-492a-4b36-9e11-a8bf6ca429bf",
+          "document_id": "651a2e39-d684-4ea9-ad18-2cb9f6525882",
+          "source_url": "https://en.wikipedia.org/wiki/Banjul",
+          "final_url": "https://en.wikipedia.org/wiki/Banjul",
+          "source_metadata": null,
+          "heading_path": [
+            "Banjul - Wikipedia"
+          ],
+          "char_start": 1361,
+          "char_end": 1542,
+          "chunk_char_start": 0,
+          "chunk_char_end": 1812,
+          "verification_status": "verified",
+          "quote": "The population of the city proper is 26,461, with the Greater Banjul Area, which includes the City of Banjul and the Kanifing municipality, at a population of 405,809 (2024 census).",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "The population of the city proper is 26,461, with the Greater Banjul Area, which includes the City of Banjul and the Kanifing municipality, at a population of 405,809 (2024 census).",
+      "citation_covers_answer": null,
+      "seconds": 2.9
+    },
+    {
+      "id": "num-banjul-area",
+      "type": "numeric",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bce291ffe84360c77acd14adefc52f54f5cc78e726b4f928838da9b8079de683",
+          "revision_id": "3e67feed-492a-4b36-9e11-a8bf6ca429bf",
+          "document_id": "651a2e39-d684-4ea9-ad18-2cb9f6525882",
+          "source_url": "https://en.wikipedia.org/wiki/Banjul",
+          "final_url": "https://en.wikipedia.org/wiki/Banjul",
+          "source_metadata": null,
+          "heading_path": [
+            "Banjul - Wikipedia"
+          ],
+          "char_start": 1543,
+          "char_end": 1647,
+          "chunk_char_start": 0,
+          "chunk_char_end": 1812,
+          "verification_status": "verified",
+          "quote": "[6] The island is connected to the mainland to the west and the rest of Greater Banjul Area via bridges.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "[6] The island is connected to the mainland to the west and the rest of Greater Banjul Area via bridges.",
+      "citation_covers_answer": null,
+      "seconds": 4.7
+    },
+    {
+      "id": "abs-worldcup",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "http": 200,
+      "abstained": true,
+      "answer_ok": true,
+      "answer": "",
+      "seconds": 4.5
+    },
+    {
+      "id": "abs-mars",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": false,
+      "answer": "\u2022 Mayor | Rohey Malick Lowe",
+      "seconds": 5.2
+    }
+  ],
+  "category_report": {
+    "contradiction": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "inst_figure": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "inst_policy": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "inst_table": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "multi_hop": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "near_miss_abstain": {
+      "n": 2,
+      "answer_ok": "50% (1/2)",
+      "answer_ok_count": 1,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": 4.85,
+        "p90": 5.13,
+        "mean": 4.85,
+        "count": 2
+      }
+    },
+    "research_fact": {
+      "n": 5,
+      "answer_ok": "80% (4/5)",
+      "answer_ok_count": 4,
+      "citation_present": "100% (5/5)",
+      "span_non_null": "100% (5/5)",
+      "verified": "100% (5/5)",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": 6.0,
+        "p90": 8.2,
+        "mean": 5.96,
+        "count": 5
+      }
+    },
+    "research_limit": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "research_method": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    }
+  },
+  "overall": {
+    "answer_ok": "71% (5/7)",
+    "citation_present": "100% (5/5)",
+    "span_non_null": "100% (5/5)",
+    "verified": "100% (5/5)",
+    "latency": {
+      "p50": 5.2,
+      "p90": 8.0,
+      "mean": 5.643,
+      "count": 7
+    }
+  }
+}
