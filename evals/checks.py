@@ -1,3 +1,4 @@
+import itertools
 import re
 import unicodedata
 
@@ -22,7 +23,7 @@ def span_present(citation: dict) -> bool:
 def chunks_contiguous(chunks: list[dict]) -> list[str]:
     errors = []
     ordered = sorted(chunks, key=lambda c: c["char_start"])
-    for prev, cur in zip(ordered, ordered[1:]):
+    for prev, cur in itertools.pairwise(ordered):
         if cur["char_start"] < prev["char_end"]:
             errors.append(f"overlap {prev.get('chunk_id')} / {cur.get('chunk_id')}")
     return errors

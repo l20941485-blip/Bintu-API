@@ -4,21 +4,17 @@ No network calls and no API keys are exercised here.
 """
 
 import json
-import tempfile
-from pathlib import Path
 
+from evals.checks import answer_has_expected, normalize, verify_span
 from evals.run import (
     all_answer_cases_abstained,
     category_report,
-    citation_covers_answer,
     compare,
     grade,
     latency_stats,
     pct,
     percentile,
-    save_results,
 )
-from evals.checks import answer_has_expected, normalize, verify_span
 
 
 def test_abstained_answer_is_not_ok():

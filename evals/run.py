@@ -9,10 +9,10 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from evals.checks import answer_has_expected, span_present, normalize
+from evals.checks import answer_has_expected, normalize, span_present
 
 BASE = os.environ.get("BINTU_BASE_URL", "https://bintu-api.onrender.com")
 ROUTE = os.environ.get("BINTU_ROUTE", "/api/v1/rag/answers")
@@ -161,7 +161,7 @@ def all_answer_cases_abstained(cases: list[dict], rows: list[dict]) -> bool:
 
 def save_results(cases, rows, skipped):
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     payload = {
         "timestamp": stamp,
         "skipped": skipped,
