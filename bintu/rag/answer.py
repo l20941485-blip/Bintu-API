@@ -504,6 +504,7 @@ class RagAnswerService:
                 )
                 and not self._is_low_information(candidate[4])
                 and self._satisfies_quantity(candidate[4], clause_terms)
+                and self._satisfies_agent(query, candidate[4])
                 and self._respects_exclusion(
                     candidate[4], excluded, asked_noun
                 )
@@ -823,6 +824,35 @@ class RagAnswerService:
         )
         return frozenset(query_terms - generic)
 
+    _SYNONYM_WORDS = (
+        "create created creator creating founded founder invent invented inventor "
+        "design designed designer develop developed developer conceive conceived "
+        "author authored"
+    )
+    _AGENT_QUERY_RE = re.compile(
+        r"^\s*who\s+(?:\w+\s+)?(?:created|founded|invented|designed|developed|"
+        r"authored|conceived|wrote|built|discovered)\b",
+        re.IGNORECASE,
+    )
+
+    def _expand_evidence_terms(self, terms):
+        group = getattr(self, "_syn_group_cache", None)
+        if group is None:
+            group = self._terms(self._SYNONYM_WORDS)
+            self._syn_group_cache = group
+        terms = frozenset(terms)
+        return terms | group if terms & group else terms
+
+    def _satisfies_agent(self, query: str, statement: str) -> bool:
+        if not self._AGENT_QUERY_RE.match(query):
+            return True
+        qwords = {w.lower() for w in re.findall(r"[A-Za-z][\w'-]*", query)}
+        words = re.findall(r"[A-Za-z][\w'-]*", statement)
+        return any(
+            w[0].isupper() and w.lower() not in qwords
+            for w in words[1:]
+        )
+
     def _content_match_count(
         self,
         candidate: tuple[int, int, int, RetrievedChunk, str],
@@ -833,7 +863,7 @@ class RagAnswerService:
             | self._terms(" ".join(candidate[3].heading_path))
             | self._group_terms(candidate[3].text, candidate[4])
         )
-        return len(content_terms & evidence_terms)
+        return len(content_terms & self._expand_evidence_terms(evidence_terms))
 
     def _has_distinctive_match(
         self,
@@ -843,7 +873,9 @@ class RagAnswerService:
     ) -> bool:
         if not distinctive_terms:
             return True
-        evidence_terms = self._terms(statement) | self._terms(" ".join(heading_path))
+        evidence_terms = self._expand_evidence_terms(
+            self._terms(statement) | self._terms(" ".join(heading_path))
+        )
         return bool(distinctive_terms & evidence_terms)
 
     @staticmethod
