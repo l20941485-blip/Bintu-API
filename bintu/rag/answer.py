@@ -297,7 +297,10 @@ class RagAnswerService:
             )
             return answer
 
-        if not self._qualifiers_satisfied(query, evidence):
+        if (
+            not self._qualifiers_satisfied(query, evidence)
+            or self._asks_unstated_preference(query, chunks)
+        ):
             answer = RagAnswer(
                 answer="",
                 citations=(),
@@ -851,6 +854,17 @@ class RagAnswerService:
         return any(
             w[0].isupper() and w.lower() not in qwords
             for w in words[1:]
+        )
+
+    _SUBJECTIVE_RE = re.compile(r"\bfavou?rites?\b", re.IGNORECASE)
+
+    def _asks_unstated_preference(self, query: str, chunks) -> bool:
+        if not self._SUBJECTIVE_RE.search(query):
+            return False
+        return not any(
+            self._SUBJECTIVE_RE.search(chunk.text)
+            or self._SUBJECTIVE_RE.search(" ".join(chunk.heading_path))
+            for chunk in chunks
         )
 
     def _content_match_count(
