@@ -37,3 +37,12 @@ mcp-test.json
 # local check output
 live_*_check.json
 /response.json
+evals/results/*
+!evals/results/20261221T102354Z.json
+evals/corpus_files/
+evals/report.json
+probe_report.json
+bintu_probe.py
+check_answers.py
+check_citations.py
+probe_short_questions.py
