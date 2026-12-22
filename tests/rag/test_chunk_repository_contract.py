@@ -18,7 +18,7 @@ def make_document() -> Document:
         document_id="doc_1",
         canonical_url="https://example.com/docs",
         title="Example Documentation",
-        owner_identity=None,
+        owner_user_id="11111111-1111-1111-1111-111111111111",
     )
 
 

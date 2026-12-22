@@ -65,6 +65,7 @@ def test_ingest_revision_handles_partial_chunk_metadata_and_rejects_missing_ids(
         canonical_url="https://example.com/doc",
         title="Doc",
         source_type="web",
+        owner_user_id="11111111-1111-1111-1111-111111111111",
         owner_identity="u-1",
     )
     rev = DocumentRevision(
