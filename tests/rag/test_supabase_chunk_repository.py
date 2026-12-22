@@ -20,7 +20,7 @@ def make_document() -> Document:
         document_id="doc_1",
         canonical_url="https://example.com/docs",
         title="Example Documentation",
-        owner_identity=None,
+        owner_user_id="11111111-1111-1111-1111-111111111111",
     )
 
 
@@ -131,13 +131,16 @@ class SupabaseChunkRepositoryTests(unittest.IsolatedAsyncioTestCase):
         )
 
         supabase.rpc.assert_called_once_with(
-            "ingest_rag_revision",
+            "ingest_bintu_rag_revision",
             {
                 "p_document": {
                     "canonical_url": "https://example.com/docs",
                     "title": "Example Documentation",
                     "source_type": "web",
-                    "owner_identity": None,
+                    "owner_user_id": "11111111-1111-1111-1111-111111111111",
+                    "organization_id": None,
+                    "collection_id": None,
+                    "visibility": "personal",
                 },
                 "p_revision": {
                     "source_url": "https://example.com/original",

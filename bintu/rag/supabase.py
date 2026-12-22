@@ -29,71 +29,39 @@ class SupabaseChunkRepository:
         revision: DocumentRevision,
         chunks: list[RagChunk],
     ) -> IngestedRevision:
-        if (
-            document.owner_user_id is None
-            and document.owner_identity is None
-            and document.visibility == "personal"
-        ):
-            response = await execute_supabase_rpc(
-                self._supabase_client,
-                "ingest_rag_revision",
-                {
-                    "p_document": {
-                        "canonical_url": document.canonical_url,
-                        "title": document.title,
-                        "source_type": document.source_type,
-                        "owner_identity": document.owner_identity,
-                    },
-                    "p_revision": {
-                        "source_url": revision.source_url,
-                        "final_url": revision.final_url,
-                        "content_sha256": revision.content_sha256,
-                        "content_fingerprint": revision.content_fingerprint,
-                        "extracted_at": revision.extracted_at,
-                        "language": revision.language,
-                        "status": revision.status,
-                        "chunk_strategy": revision.chunk_strategy,
-                        "chunk_max_tokens": revision.chunk_max_tokens,
-                        "chunk_overlap_tokens": revision.chunk_overlap_tokens,
-                        "source_text": revision.source_text,
-                    },
-                    "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
+        response = await execute_supabase_rpc(
+            self._supabase_client,
+            "ingest_bintu_rag_revision",
+            {
+                "p_document": {
+                    "canonical_url": document.canonical_url,
+                    "title": document.title,
+                    "source_type": document.source_type,
+                    "owner_user_id": document.owner_user_id,
+                    "organization_id": document.organization_id,
+                    "collection_id": document.collection_id,
+                    "visibility": document.visibility,
                 },
-            )
-        else:
-            response = await execute_supabase_rpc(
-                self._supabase_client,
-                "ingest_bintu_rag_revision",
-                {
-                    "p_document": {
-                        "canonical_url": document.canonical_url,
-                        "title": document.title,
-                        "source_type": document.source_type,
-                        "owner_user_id": document.owner_user_id,
-                        "organization_id": document.organization_id,
-                        "collection_id": document.collection_id,
-                        "visibility": document.visibility,
-                    },
-                    "p_revision": {
-                        "source_url": revision.source_url,
-                        "final_url": revision.final_url,
-                        "content_sha256": revision.content_sha256,
-                        "content_fingerprint": revision.content_fingerprint,
-                        "extracted_at": revision.extracted_at,
-                        "language": revision.language,
-                        "status": revision.status,
-                        "chunk_strategy": revision.chunk_strategy,
-                        "chunk_max_tokens": revision.chunk_max_tokens,
-                        "chunk_overlap_tokens": revision.chunk_overlap_tokens,
-                        "source_text": revision.source_text,
-                    },
-                    "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
+                "p_revision": {
+                    "source_url": revision.source_url,
+                    "final_url": revision.final_url,
+                    "content_sha256": revision.content_sha256,
+                    "content_fingerprint": revision.content_fingerprint,
+                    "extracted_at": revision.extracted_at,
+                    "language": revision.language,
+                    "status": revision.status,
+                    "chunk_strategy": revision.chunk_strategy,
+                    "chunk_max_tokens": revision.chunk_max_tokens,
+                    "chunk_overlap_tokens": revision.chunk_overlap_tokens,
+                    "source_text": revision.source_text,
                 },
-            )
+                "p_chunks": [self._chunk_payload(chunk) for chunk in chunks],
+            },
+        )
 
         data = response.data
         if not isinstance(data, dict) or not data.get("document_id") or not data.get("revision_id"):
-            raise ValueError("Invalid RPC response from ingest_rag_revision: missing document_id or revision_id")
+            raise ValueError("Invalid RPC response from ingest_bintu_rag_revision: missing document_id or revision_id")
         document_id = data["document_id"]
         revision_id = data["revision_id"]
         if document.source_metadata:
