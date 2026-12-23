@@ -316,7 +316,7 @@ def ingest_documents(
 
         embedding_rows: list[tuple[str, str, int, str, str]] = []
         for payload in payloads:
-            chunk_sha = payload["content_sha256"]
+            chunk_sha = payload["chunk_sha256"]
             heading = " > ".join(payload.get("heading_path") or ())
             for window_index, window in enumerate(split_into_windows(payload["text"])):
                 embedding_rows.append(
