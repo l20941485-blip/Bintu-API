@@ -388,7 +388,7 @@ def search(
             cur.execute(
                 "SELECT * FROM public.search_authorized_rag_chunks_hybrid("
                 " %s, %s::extensions.vector(384), %s, %s, %s::text[], %s::uuid, "
-                "%s::uuid[], %s::uuid, 0, NULL)",
+                "%s::uuid[], %s::uuid, NULL::uuid, 0::double precision)",
                 (
                     query,
                     _vec_literal(query_embedding),
@@ -406,7 +406,7 @@ def search(
             cur.execute(
                 "SELECT * FROM public.search_authorized_rag_chunks_hybrid("
                 " %s, %s::extensions.vector(384), %s, %s, %s::text[], %s::uuid, "
-                "%s::uuid[], %s::uuid, %s, NULL)",
+                "%s::uuid[], %s::uuid, NULL::uuid, %s::double precision)",
                 (
                     query,
                     _vec_literal(query_embedding),
