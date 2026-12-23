@@ -1,0 +1,4264 @@
+{
+  "timestamp": "2026-12-23T16:18:18.669934+00:00",
+  "duration_seconds": 9.214,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "chunkers": {
+    "semantic": 22
+  },
+  "corpus_documents": 12,
+  "questions": 47,
+  "ks": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "kw_weights": [
+    0,
+    0.2,
+    0.5,
+    1.0
+  ],
+  "arms": [
+    "keyword",
+    "vector",
+    "hybrid@kw=0.2",
+    "hybrid@kw=0.5",
+    "hybrid@kw=1.0"
+  ],
+  "per_question": [
+    {
+      "id": "q01",
+      "type": "keyword",
+      "question": "What is the target number of bluebell scapes per hectare by the fifth year?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.8372606315471518,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.8372606315471518,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.8372606315471518,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.8372606315471518,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.682476420254922,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.682476420254922,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.682476420254922,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.682476420254922,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8499285465643523,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8499285465643523,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8499285465643523,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8499285465643523,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1011067360284978,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1011067360284978,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1011067360284978,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1011067360284978,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.5197370518020739,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.5197370518020739,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.5197370518020739,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.5197370518020739,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q02",
+      "type": "keyword",
+      "question": "At what elevation is the bluebell wet meadow basin?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.7397841390517448,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.7397841390517448,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.7397841390517448,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.7397841390517448,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8400132060050964,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8400132060050964,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8400132060050964,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8400132060050964,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9879700338154453,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9879700338154453,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9879700338154453,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9879700338154453,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2099052755309687,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2099052755309687,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2099052755309687,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2099052755309687,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.5797973450568412,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.5797973450568412,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.5797973450568412,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.5797973450568412,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q03",
+      "type": "semantic",
+      "question": "Which animals graze the drier fringes of the wet meadow in August?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.7722919180875298,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.7722919180875298,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.7722919180875298,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.7722919180875298,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.6939693300118845,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.6939693300118845,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.6939693300118845,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.6939693300118845,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8022065156004328,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8022065156004328,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8022065156004328,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8022065156004328,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.0338940910266916,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.0338940910266916,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.0338940910266916,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.0338940910266916,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4200400500704566,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4200400500704566,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4200400500704566,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4200400500704566,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q04",
+      "type": "keyword",
+      "question": "What flashes pattern does the Kestrel Point lighthouse produce?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.533350298416421,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.533350298416421,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.533350298416421,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.533350298416421,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7861006855964661,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7861006855964661,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7861006855964661,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7861006855964661,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8927707452797503,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8927707452797503,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8927707452797503,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8927707452797503,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.0527758348046765,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.0527758348046765,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.0527758348046765,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.0527758348046765,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.319450984012887,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.319450984012887,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.319450984012887,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.319450984012887,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q05",
+      "type": "semantic",
+      "question": "How far can the Kestrel Point light be seen?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.4686028609669434,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.4686028609669434,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.4686028609669434,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.4686028609669434,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7849674224853516,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7849674224853516,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7849674224853516,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7849674224853516,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8786879946787403,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8786879946787403,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8786879946787403,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8786879946787403,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.0192688529688232,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.0192688529688232,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.0192688529688232,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.0192688529688232,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.253570283452295,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.253570283452295,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.253570283452295,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.253570283452295,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q06",
+      "type": "keyword",
+      "question": "What is the charted depth of the western reef shelf in Carrow Sound?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8021901371052987,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8021901371052987,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8021901371052987,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8021901371052987,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 1.0021901371052988,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 1.0021901371052988,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 1.0021901371052988,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 1.0021901371052988,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.3021901371052986,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.3021901371052986,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.3021901371052986,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.3021901371052986,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.8021901371052986,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.8021901371052986,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.8021901371052986,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.8021901371052986,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q07",
+      "type": "semantic",
+      "question": "What speed do pilots recommend near the Carrow Sound reef?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8225186606513261,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8225186606513261,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8225186606513261,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8225186606513261,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 1.0225186606513261,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 1.0225186606513261,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 1.0225186606513261,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 1.0225186606513261,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.3225186606513262,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.3225186606513262,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.3225186606513262,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.3225186606513262,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.8225186606513262,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.8225186606513262,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.8225186606513262,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.8225186606513262,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q08",
+      "type": "keyword",
+      "question": "What chart number is the Carrow Bay beacon marked with?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.8141205576138629,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.8141205576138629,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.8141205576138629,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.8141205576138629,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8355011042056508,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8355011042056508,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8355011042056508,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8355011042056508,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9983252157284235,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9983252157284235,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9983252157284235,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9983252157284235,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2425613830125823,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2425613830125823,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2425613830125823,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2425613830125823,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.6496216618195136,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.6496216618195136,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.6496216618195136,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.6496216618195136,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q09",
+      "type": "semantic",
+      "question": "When was the Kestrel Point lighthouse automated?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7879700660705566,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7879700660705566,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7879700660705566,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.7879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.7879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.7879700660705566,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.7879700660705566,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q10",
+      "type": "multi-document",
+      "question": "Which organisation maintains both the Kestrel Point lighthouse and the Carrow Sound tide log?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6033914190029169,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6033914190029169,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6033914190029169,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6033914190029169,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8694992065429688,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8694992065429688,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8694992065429688,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8694992065429688,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9877789121647041,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9877789121647041,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9877789121647041,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9877789121647041,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1651984705973073,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1651984705973073,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1651984705973073,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1651984705973073,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4608977346516459,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4608977346516459,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4608977346516459,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4608977346516459,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q11",
+      "type": "multi-document",
+      "question": "What is the relationship between the Kestrel Point light and the Carrow Bay beacon in navigation?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6408534186834746,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6408534186834746,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6408534186834746,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6408534186834746,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8578046048996103,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8578046048996103,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8578046048996103,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8578046048996103,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.933656909164534,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.933656909164534,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.933656909164534,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.933656909164534,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1259129347695764,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1259129347695764,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1259129347695764,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1259129347695764,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4463396441113137,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4463396441113137,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4463396441113137,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4463396441113137,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q12",
+      "type": "semantic",
+      "question": "Why are visitors told to keep away from cliff nests on the Isles of Mere?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6767300801537056,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6767300801537056,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6767300801537056,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6767300801537056,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.6948799698019096,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.6948799698019096,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.6948799698019096,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.6948799698019096,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8302259858326507,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8302259858326507,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8302259858326507,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8302259858326507,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.0332450098787624,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.0332450098787624,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.0332450098787624,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.0332450098787624,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.3716100499556152,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.3716100499556152,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.3716100499556152,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.3716100499556152,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q13",
+      "type": "keyword",
+      "question": "How many puffin burrows were counted on the Isles of Mere in 2022?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.5716320143426296,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.5716320143426296,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.5716320143426296,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.5716320143426296,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8323884110219248,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8323884110219248,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8323884110219248,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8323884110219248,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9467148138904508,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9467148138904508,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9467148138904508,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9467148138904508,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1182044181932396,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1182044181932396,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1182044181932396,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1182044181932396,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4040204253645543,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4040204253645543,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4040204253645543,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4040204253645543,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q14",
+      "type": "semantic",
+      "question": "What caused the decline in the puffin population on the Isles of Mere?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6355104022982652,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6355104022982652,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6355104022982652,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6355104022982652,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7701557415630985,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7701557415630985,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7701557415630985,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7701557415630985,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8972578220227516,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8972578220227516,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8972578220227516,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8972578220227516,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.087910942712231,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.087910942712231,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.087910942712231,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.087910942712231,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4056661438613638,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4056661438613638,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4056661438613638,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4056661438613638,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q15",
+      "type": "keyword",
+      "question": "What grant number funded the Harlow Hill chamois grazing study?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.8481014759174937,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.8481014759174937,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.8481014759174937,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.8481014759174937,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.814988374710083,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.814988374710083,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.814988374710083,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.814988374710083,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9846086698935818,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9846086698935818,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9846086698935818,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9846086698935818,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2390391126688298,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2390391126688298,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2390391126688298,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2390391126688298,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.6630898506275766,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.6630898506275766,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.6630898506275766,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.6630898506275766,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q16",
+      "type": "semantic",
+      "question": "What grazing rotation does the chamois study recommend?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.7545508155576317,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.7545508155576317,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.7545508155576317,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.7545508155576317,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8421791195869446,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8421791195869446,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8421791195869446,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8421791195869446,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.993089282698471,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.993089282698471,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.993089282698471,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.993089282698471,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2194545273657604,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2194545273657604,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2194545273657604,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2194545273657604,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.5967299351445763,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.5967299351445763,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.5967299351445763,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.5967299351445763,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q17",
+      "type": "multi-document",
+      "question": "Which two sources mention the Harlow Hill elevation in different ways?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.28996533469202423,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.28996533469202423,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.28996533469202423,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.28996533469202423,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.6817619800567627,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.6817619800567627,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.6817619800567627,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.6817619800567627,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.7299474603252457,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.7299474603252457,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.7299474603252457,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.7299474603252457,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.816937060732853,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.816937060732853,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.816937060732853,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.816937060732853,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 0.961919728078865,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 0.961919728078865,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 0.961919728078865,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 0.961919728078865,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q18",
+      "type": "keyword",
+      "question": "Which apple variety accounts for about 40 percent of the Marlow Vale crop?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.7640664232923902,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.7640664232923902,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.7640664232923902,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.7640664232923902,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7684424519538879,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7684424519538879,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7684424519538879,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7684424519538879,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.888833833957037,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.888833833957037,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.888833833957037,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.888833833957037,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.118053760944754,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.118053760944754,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.118053760944754,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.118053760944754,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.5000869725909491,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.5000869725909491,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.5000869725909491,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.5000869725909491,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q19",
+      "type": "semantic",
+      "question": "When does the Marlow Vale harvest begin?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6026524177039704,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6026524177039704,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6026524177039704,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6026524177039704,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8336902856826841,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8336902856826841,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8336902856826841,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8336902856826841,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9542207692234782,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9542207692234782,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9542207692234782,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9542207692234782,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1350164945346692,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1350164945346692,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1350164945346692,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1350164945346692,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4363427033866545,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4363427033866545,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4363427033866545,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4363427033866545,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q20",
+      "type": "keyword",
+      "question": "What is the capacity of the Marlow Vale cider press?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7352607408010531,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7352607408010531,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7352607408010531,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7352607408010531,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9352607408010531,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9352607408010531,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9352607408010531,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9352607408010531,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2352607408010532,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2352607408010532,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2352607408010532,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2352607408010532,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.7352607408010532,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.7352607408010532,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.7352607408010532,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.7352607408010532,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q21",
+      "type": "multi-document",
+      "question": "Which Marlow Vale documents discuss apple scab and the spray log?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6543182564209573,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6543182564209573,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6543182564209573,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6543182564209573,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7619003057479858,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7619003057479858,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7619003057479858,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7619003057479858,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8927639570321773,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8927639570321773,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8927639570321773,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8927639570321773,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.0890594339584645,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.0890594339584645,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.0890594339584645,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.0890594339584645,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4162185621689432,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4162185621689432,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4162185621689432,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4162185621689432,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q22",
+      "type": "semantic",
+      "question": "How often does the drip irrigation run at Marlow Vale?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.5826240296193502,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.5826240296193502,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.5826240296193502,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.5826240296193502,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8005714416503906,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8005714416503906,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8005714416503906,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8005714416503906,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9170962475742607,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9170962475742607,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9170962475742607,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9170962475742607,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.0918834564600657,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.0918834564600657,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.0918834564600657,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.0918834564600657,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.3831954712697407,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.3831954712697407,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.3831954712697407,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.3831954712697407,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q23",
+      "type": "keyword",
+      "question": "How many trees are in the Marlow Vale orchard and how many varieties?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.7456866787750928,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.7456866787750928,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.7456866787750928,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.7456866787750928,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.816757489249558,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.816757489249558,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.816757489249558,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.816757489249558,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9658948250045766,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9658948250045766,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9658948250045766,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9658948250045766,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1896008286371045,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1896008286371045,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1896008286371045,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1896008286371045,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.5624441680246508,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.5624441680246508,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.5624441680246508,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.5624441680246508,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q24",
+      "type": "semantic",
+      "question": "What happens to picking at Marlow Vale if rain is forecast?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.7674449705511662,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.7674449705511662,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.7674449705511662,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.7674449705511662,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7407351003762913,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7407351003762913,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7407351003762913,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7407351003762913,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8942240944865245,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8942240944865245,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8942240944865245,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8942240944865245,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1244575856518744,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1244575856518744,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1244575856518744,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1244575856518744,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.5081800709274575,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.5081800709274575,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.5081800709274575,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.5081800709274575,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q25",
+      "type": "keyword",
+      "question": "How many sensor nodes feed the Northfield data pipeline?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6344151273367998,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6344151273367998,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6344151273367998,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6344151273367998,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8435660693904135,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8435660693904135,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8435660693904135,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8435660693904135,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9704490948577734,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9704490948577734,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9704490948577734,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9704490948577734,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1607736330588134,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1607736330588134,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1607736330588134,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1607736330588134,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4779811967272134,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4779811967272134,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4779811967272134,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4779811967272134,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q26",
+      "type": "keyword",
+      "question": "What version is the Northfield telemetry schema currently at?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.7252256317207976,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.7252256317207976,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.7252256317207976,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.7252256317207976,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7678444385528619,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7678444385528619,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7678444385528619,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7678444385528619,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9128895648970214,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9128895648970214,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9128895648970214,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9128895648970214,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1304572544132607,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1304572544132607,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1304572544132607,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1304572544132607,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4930700702736595,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4930700702736595,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4930700702736595,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4930700702736595,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q27",
+      "type": "semantic",
+      "question": "What is the root cause of the Northfield pipeline outage on 14 November 2025?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.8380674043784095,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.8380674043784095,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.8380674043784095,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.8380674043784095,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.8091074469419557,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.8091074469419557,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.8091074469419557,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.8091074469419557,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9767209278176376,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9767209278176376,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9767209278176376,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9767209278176376,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2281411491311605,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2281411491311605,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2281411491311605,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2281411491311605,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.6471748513203652,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.6471748513203652,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.6471748513203652,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.6471748513203652,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q28",
+      "type": "keyword",
+      "question": "What internal ticket tracks the Northfield November 2025 incident?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.8206135212744489,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.8206135212744489,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.8206135212744489,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.8206135212744489,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7604514301495925,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7604514301495925,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7604514301495925,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7604514301495925,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9245741344044822,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9245741344044822,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9245741344044822,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9245741344044822,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.170758190786817,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.170758190786817,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.170758190786817,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.170758190786817,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.5810649514240414,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.5810649514240414,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.5810649514240414,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.5810649514240414,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q29",
+      "type": "semantic",
+      "question": "How long did the Northfield telemetry gap last in November 2025?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6712516388933517,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6712516388933517,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6712516388933517,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6712516388933517,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.783176564668911,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.783176564668911,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.783176564668911,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.783176564668911,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9174268924475812,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9174268924475812,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9174268924475812,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9174268924475812,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1188023841155867,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1188023841155867,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1188023841155867,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1188023841155867,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4544282035622627,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4544282035622627,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4544282035622627,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4544282035622627,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q30",
+      "type": "multi-document",
+      "question": "Which Northfield documents mention schema versioning and failure handling?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.34157380224002826,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.34157380224002826,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.34157380224002826,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.34157380224002826,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7516823038960193,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7516823038960193,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7516823038960193,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7516823038960193,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8190817082677795,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8190817082677795,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8190817082677795,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8190817082677795,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.921553848939788,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.921553848939788,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.921553848939788,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.921553848939788,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.0923407500598021,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.0923407500598021,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.0923407500598021,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.0923407500598021,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q31",
+      "type": "keyword",
+      "question": "How often does the Carrow Bay beacon flash, and what colour is the flash?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.41005692921052006,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.41005692921052006,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.41005692921052006,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.41005692921052006,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7767641810459874,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7767641810459874,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7767641810459874,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7767641810459874,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8587755668880914,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8587755668880914,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8587755668880914,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8587755668880914,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.9817926456512475,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.9817926456512475,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.9817926456512475,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.9817926456512475,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.1868211102565076,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.1868211102565076,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.1868211102565076,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.1868211102565076,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q32",
+      "type": "semantic",
+      "question": "Why should mariners not rely on the Carrow Bay beacon alone in poor visibility?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7359084205736612,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7359084205736612,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7359084205736612,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.7359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.7359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.7359084205736612,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.7359084205736612,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q33",
+      "type": "keyword",
+      "question": "What is the next scheduled service date for the Carrow Bay beacon?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.8370238563845196,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.8370238563845196,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.8370238563845196,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.8370238563845196,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7916582226753291,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7916582226753291,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7916582226753291,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7916582226753291,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.959062993952233,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.959062993952233,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.959062993952233,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.959062993952233,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.2101701508675888,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.2101701508675888,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.2101701508675888,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.2101701508675888,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.6286820790598489,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.6286820790598489,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.6286820790598489,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.6286820790598489,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q34",
+      "type": "multi-document",
+      "question": "Which sources mention the Carrow Sound tidal stream or reef hazards?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.5231910935086443,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.5231910935086443,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.5231910935086443,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.5231910935086443,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7905561452772545,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.7905561452772545,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7905561452772545,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7905561452772545,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8911790015544776,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8911790015544776,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8911790015544776,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8911790015544776,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.048136329607071,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.048136329607071,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.048136329607071,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.048136329607071,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.309731876361393,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.309731876361393,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.309731876361393,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.309731876361393,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q35",
+      "type": "semantic",
+      "question": "How does the chamois study relate to the bluebell meadow management?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.5736140836311333,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.5736140836311333,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.5736140836311333,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.5736140836311333,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.7822292913335154,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.7822292913335154,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.7822292913335154,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.7822292913335154,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8694276799995072,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8694276799995072,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8694276799995072,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8694276799995072,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.000225262998495,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.000225262998495,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.000225262998495,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.000225262998495,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.2832640463931306,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.2832640463931306,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.2832640463931306,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.2832640463931306,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q36",
+      "type": "keyword",
+      "question": "Who is the lead author of the Harlow Hill chamois grazing study?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 1.0,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.791414737701416,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.791414737701416,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.791414737701416,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.791414737701416,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.991414737701416,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.991414737701416,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.991414737701416,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.991414737701416,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.291414737701416,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.291414737701416,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.291414737701416,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.291414737701416,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.791414737701416,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.791414737701416,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.791414737701416,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.791414737701416,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q37",
+      "type": "semantic",
+      "question": "What monitoring is recommended for the silver-studded blue population?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.7617999440688351,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.7617999440688351,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.7617999440688351,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.7617999440688351,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.6135467290878296,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.6135467290878296,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.6135467290878296,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.6135467290878296,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.7301935221008153,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.7301935221008153,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.7301935221008153,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.7301935221008153,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.9587335053214658,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.9587335053214658,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.9587335053214658,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.9587335053214658,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.3396334773558833,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.3396334773558833,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.3396334773558833,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.3396334773558833,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q38",
+      "type": "keyword",
+      "question": "What does the Marlow Vale harvest logistics document say about fruit crates?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.5727348951347406,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.5727348951347406,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.5727348951347406,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.5727348951347406,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.85140487228545,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.85140487228545,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.85140487228545,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.85140487228545,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9659518513123981,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9659518513123981,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9659518513123981,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9659518513123981,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1377723198528202,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1377723198528202,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1377723198528202,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1377723198528202,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4241397674201908,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4241397674201908,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4241397674201908,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4241397674201908,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q39",
+      "type": "semantic",
+      "question": "What is the purpose of the cold room at the Marlow Vale sorting shed?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.8037213713779078,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.8037213713779078,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.8037213713779078,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.8037213713779078,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.6578575176639131,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.6578575176639131,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.6578575176639131,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.6578575176639131,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8186017919394947,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8186017919394947,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8186017919394947,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8186017919394947,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.059718203352867,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.059718203352867,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.059718203352867,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.059718203352867,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4615788890418209,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4615788890418209,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4615788890418209,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4615788890418209,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "q40",
+      "type": "semantic",
+      "question": "How do the Carrow Sound pilotage notes and the Northfield runbook both handle hazards or failures?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.44040647976239433,
+          "hit": true
+        },
+        "keyword@k=3": {
+          "top1_score": 0.44040647976239433,
+          "hit": true
+        },
+        "keyword@k=5": {
+          "top1_score": 0.44040647976239433,
+          "hit": true
+        },
+        "keyword@k=10": {
+          "top1_score": 0.44040647976239433,
+          "hit": true
+        },
+        "vector@k=1": {
+          "top1_score": 0.6822526237663479,
+          "hit": true
+        },
+        "vector@k=3": {
+          "top1_score": 0.6822526237663479,
+          "hit": true
+        },
+        "vector@k=5": {
+          "top1_score": 0.6822526237663479,
+          "hit": true
+        },
+        "vector@k=10": {
+          "top1_score": 0.6822526237663479,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.7269191049772613,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.7269191049772613,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.7269191049772613,
+          "hit": true
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.7269191049772613,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.8370262803175234,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.8370262803175234,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.8370262803175234,
+          "hit": true
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.8370262803175234,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.0572295201987205,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.0572295201987205,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.0572295201987205,
+          "hit": true
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.0572295201987205,
+          "hit": true
+        }
+      }
+    },
+    {
+      "id": "qa01",
+      "type": "no-answer",
+      "question": "What is the melting point of the Kestrel Point lighthouse lens glass?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.5801283800152376,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.5801283800152376,
+          "hit": false
+        },
+        "keyword@k=5": {
+          "top1_score": 0.5801283800152376,
+          "hit": false
+        },
+        "keyword@k=10": {
+          "top1_score": 0.5801283800152376,
+          "hit": false
+        },
+        "vector@k=1": {
+          "top1_score": 0.7668068547960024,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.7668068547960024,
+          "hit": false
+        },
+        "vector@k=5": {
+          "top1_score": 0.7668068547960024,
+          "hit": false
+        },
+        "vector@k=10": {
+          "top1_score": 0.7668068547960024,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8828325307990499,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8828325307990499,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8828325307990499,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8828325307990499,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.0568710448036212,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.0568710448036212,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.0568710448036212,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.0568710448036212,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.34693523481124,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.34693523481124,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.34693523481124,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.34693523481124,
+          "hit": false
+        }
+      }
+    },
+    {
+      "id": "qa02",
+      "type": "no-answer",
+      "question": "What is the population of the town of Marlow Vale?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.3639050150131024,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.3639050150131024,
+          "hit": false
+        },
+        "keyword@k=5": {
+          "top1_score": 0.3639050150131024,
+          "hit": false
+        },
+        "keyword@k=10": {
+          "top1_score": 0.3639050150131024,
+          "hit": false
+        },
+        "vector@k=1": {
+          "top1_score": 0.6852539777755737,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.6852539777755737,
+          "hit": false
+        },
+        "vector@k=5": {
+          "top1_score": 0.6852539777755737,
+          "hit": false
+        },
+        "vector@k=10": {
+          "top1_score": 0.6852539777755737,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.7580349807781942,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.7580349807781942,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.7580349807781942,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.7580349807781942,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.867206485282125,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.867206485282125,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.867206485282125,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.867206485282125,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.0491589927886762,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.0491589927886762,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.0491589927886762,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.0491589927886762,
+          "hit": false
+        }
+      }
+    },
+    {
+      "id": "qa03",
+      "type": "no-answer",
+      "question": "Which year did the Northfield pipeline migrate to a different message broker?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.2109195037625374,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.2109195037625374,
+          "hit": false
+        },
+        "keyword@k=5": {
+          "top1_score": 0.2109195037625374,
+          "hit": false
+        },
+        "keyword@k=10": {
+          "top1_score": 0.2109195037625374,
+          "hit": false
+        },
+        "vector@k=1": {
+          "top1_score": 0.7581131828393614,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.7581131828393614,
+          "hit": false
+        },
+        "vector@k=5": {
+          "top1_score": 0.7581131828393614,
+          "hit": false
+        },
+        "vector@k=10": {
+          "top1_score": 0.7581131828393614,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8002970835918688,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8002970835918688,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8002970835918688,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8002970835918688,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.86357293472063,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.86357293472063,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.86357293472063,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.86357293472063,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 0.9690326866018988,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 0.9690326866018988,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 0.9690326866018988,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 0.9690326866018988,
+          "hit": false
+        }
+      }
+    },
+    {
+      "id": "qa04",
+      "type": "no-answer",
+      "question": "What is the wingspan of the silver-studded blue butterfly?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.4740383162337505,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.4740383162337505,
+          "hit": false
+        },
+        "keyword@k=5": {
+          "top1_score": 0.4740383162337505,
+          "hit": false
+        },
+        "keyword@k=10": {
+          "top1_score": 0.4740383162337505,
+          "hit": false
+        },
+        "vector@k=1": {
+          "top1_score": 0.6221752537593408,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.6221752537593408,
+          "hit": false
+        },
+        "vector@k=5": {
+          "top1_score": 0.6221752537593408,
+          "hit": false
+        },
+        "vector@k=10": {
+          "top1_score": 0.6221752537593408,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.7169829170060908,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.7169829170060908,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.7169829170060908,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.7169829170060908,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.859194411876216,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.859194411876216,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.859194411876216,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.859194411876216,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.0962135699930913,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.0962135699930913,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.0962135699930913,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.0962135699930913,
+          "hit": false
+        }
+      }
+    },
+    {
+      "id": "qa05",
+      "type": "no-answer",
+      "question": "What is the inner diameter of the Carrow Sound tidal channel in metres?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.5840634601698329,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.5840634601698329,
+          "hit": false
+        },
+        "keyword@k=5": {
+          "top1_score": 0.5840634601698329,
+          "hit": false
+        },
+        "keyword@k=10": {
+          "top1_score": 0.5840634601698329,
+          "hit": false
+        },
+        "vector@k=1": {
+          "top1_score": 0.8319304237344991,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.8319304237344991,
+          "hit": false
+        },
+        "vector@k=5": {
+          "top1_score": 0.8319304237344991,
+          "hit": false
+        },
+        "vector@k=10": {
+          "top1_score": 0.8319304237344991,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.9487431157684657,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.9487431157684657,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.9487431157684657,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.9487431157684657,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.1239621538194156,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.1239621538194156,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.1239621538194156,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.1239621538194156,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.415993883904332,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.415993883904332,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.415993883904332,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.415993883904332,
+          "hit": false
+        }
+      }
+    },
+    {
+      "id": "qa06",
+      "type": "no-answer",
+      "question": "Who won the Harlow Hill chamois study award in 2019?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.43457524091547073,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.43457524091547073,
+          "hit": false
+        },
+        "keyword@k=5": {
+          "top1_score": 0.43457524091547073,
+          "hit": false
+        },
+        "keyword@k=10": {
+          "top1_score": 0.43457524091547073,
+          "hit": false
+        },
+        "vector@k=1": {
+          "top1_score": 0.6453777166975917,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.6453777166975917,
+          "hit": false
+        },
+        "vector@k=5": {
+          "top1_score": 0.6453777166975917,
+          "hit": false
+        },
+        "vector@k=10": {
+          "top1_score": 0.6453777166975917,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.7322927648806858,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.7322927648806858,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.7322927648806858,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.7322927648806858,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 0.862665337155327,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 0.862665337155327,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 0.862665337155327,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 0.862665337155327,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.0799529576130624,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.0799529576130624,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.0799529576130624,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.0799529576130624,
+          "hit": false
+        }
+      }
+    },
+    {
+      "id": "qa07",
+      "type": "no-answer",
+      "question": "What is the battery capacity of the Carrow Bay beacon solar array?",
+      "retrievals": {
+        "keyword@k=1": {
+          "top1_score": 0.6718613575568476,
+          "hit": false
+        },
+        "keyword@k=3": {
+          "top1_score": 0.6718613575568476,
+          "hit": false
+        },
+        "keyword@k=5": {
+          "top1_score": 0.6718613575568476,
+          "hit": false
+        },
+        "keyword@k=10": {
+          "top1_score": 0.6718613575568476,
+          "hit": false
+        },
+        "vector@k=1": {
+          "top1_score": 0.7341552535202961,
+          "hit": false
+        },
+        "vector@k=3": {
+          "top1_score": 0.7341552535202961,
+          "hit": false
+        },
+        "vector@k=5": {
+          "top1_score": 0.7341552535202961,
+          "hit": false
+        },
+        "vector@k=10": {
+          "top1_score": 0.7341552535202961,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=1": {
+          "top1_score": 0.8685275250316656,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=3": {
+          "top1_score": 0.8685275250316656,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=5": {
+          "top1_score": 0.8685275250316656,
+          "hit": false
+        },
+        "hybrid@kw=0.2@k=10": {
+          "top1_score": 0.8685275250316656,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=1": {
+          "top1_score": 1.07008593229872,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=3": {
+          "top1_score": 1.07008593229872,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=5": {
+          "top1_score": 1.07008593229872,
+          "hit": false
+        },
+        "hybrid@kw=0.5@k=10": {
+          "top1_score": 1.07008593229872,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=1": {
+          "top1_score": 1.4060166110771437,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=3": {
+          "top1_score": 1.4060166110771437,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=5": {
+          "top1_score": 1.4060166110771437,
+          "hit": false
+        },
+        "hybrid@kw=1.0@k=10": {
+          "top1_score": 1.4060166110771437,
+          "hit": false
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "keyword": {
+      "1": {
+        "recall_at_k": 0.7447,
+        "hits": 35.0,
+        "n": 47
+      },
+      "3": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "5": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "10": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      }
+    },
+    "vector": {
+      "1": {
+        "recall_at_k": 0.7872,
+        "hits": 37.0,
+        "n": 47
+      },
+      "3": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "5": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "10": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      }
+    },
+    "hybrid@kw=0.2": {
+      "1": {
+        "recall_at_k": 0.7872,
+        "hits": 37.0,
+        "n": 47
+      },
+      "3": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "5": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "10": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      }
+    },
+    "hybrid@kw=0.5": {
+      "1": {
+        "recall_at_k": 0.8085,
+        "hits": 38.0,
+        "n": 47
+      },
+      "3": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "5": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "10": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      }
+    },
+    "hybrid@kw=1.0": {
+      "1": {
+        "recall_at_k": 0.7872,
+        "hits": 37.0,
+        "n": 47
+      },
+      "3": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "5": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      },
+      "10": {
+        "recall_at_k": 0.8511,
+        "hits": 40.0,
+        "n": 47
+      }
+    },
+    "type:keyword": {
+      "n": 17,
+      "keyword_recall@5": 1.0,
+      "vector_recall@5": 1.0,
+      "hybrid@kw=0.2_recall@5": 1.0,
+      "hybrid@kw=0.5_recall@5": 1.0,
+      "hybrid@kw=1.0_recall@5": 1.0
+    },
+    "type:multi-document": {
+      "n": 6,
+      "keyword_recall@5": 1.0,
+      "vector_recall@5": 1.0,
+      "hybrid@kw=0.2_recall@5": 1.0,
+      "hybrid@kw=0.5_recall@5": 1.0,
+      "hybrid@kw=1.0_recall@5": 1.0
+    },
+    "type:no-answer": {
+      "n": 7,
+      "keyword_recall@5": 0.0,
+      "vector_recall@5": 0.0,
+      "hybrid@kw=0.2_recall@5": 0.0,
+      "hybrid@kw=0.5_recall@5": 0.0,
+      "hybrid@kw=1.0_recall@5": 0.0
+    },
+    "type:semantic": {
+      "n": 17,
+      "keyword_recall@5": 1.0,
+      "vector_recall@5": 1.0,
+      "hybrid@kw=0.2_recall@5": 1.0,
+      "hybrid@kw=0.5_recall@5": 1.0,
+      "hybrid@kw=1.0_recall@5": 1.0
+    }
+  }
+}
