@@ -275,6 +275,15 @@ def ingest_documents(
         source_url = f"https://eval.local/{doc_id}.md"
         content_sha = hashlib.sha256(doc["text"].encode("utf-8")).hexdigest()
         payloads = _chunk_payloads(doc["text"], source_url, content_sha)
+        for _c in payloads:
+            _c.setdefault("chunk_sha256", hashlib.sha256(_c["text"].encode("utf-8")).hexdigest())
+            _c.setdefault("section_path", " > ".join(_c.get("heading_path") or []) or None)
+            _c.setdefault("final_url", source_url)
+            _c.setdefault("content_fingerprint", content_sha)
+            _c.setdefault("extracted_at", "2026-01-01T00:00:00+00:00")
+            _c.setdefault("access_labels", [])
+            _c.setdefault("quote", "")
+            _c.setdefault("citation_origin", "chunk_evidence")
         document = {
             "canonical_url": source_url,
             "title": doc["title"],
