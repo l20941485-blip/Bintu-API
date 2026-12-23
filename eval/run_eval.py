@@ -380,7 +380,7 @@ def search(
             cur.execute(
                 "SELECT * FROM public.search_authorized_rag_chunks("
                 " %s, %s, %s::text[], %s::uuid, %s::uuid[], %s::uuid, NULL)",
-                (query, limit, "[]::text[]", EVAL_USER, "{}::uuid[]", EVAL_ORG),
+                (query, limit, [], EVAL_USER, [], EVAL_ORG),
             )
         elif mode == "vector":
             if query_embedding is None:
@@ -394,9 +394,9 @@ def search(
                     _vec_literal(query_embedding),
                     EMBEDDING_MODEL,
                     limit,
-                    "[]::text[]",
+                    [],
                     EVAL_USER,
-                    "{}::uuid[]",
+                    [],
                     EVAL_ORG,
                 ),
             )
@@ -412,9 +412,9 @@ def search(
                     _vec_literal(query_embedding),
                     EMBEDDING_MODEL,
                     limit,
-                    "[]::text[]",
+                    [],
                     EVAL_USER,
-                    "{}::uuid[]",
+                    [],
                     EVAL_ORG,
                     keyword_weight,
                 ),
