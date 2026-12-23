@@ -209,44 +209,45 @@ def _fallback(reason: str, text: str, source_url: str, content_sha: str) -> list
 
 
 def _chunk_payloads(text: str, source_url: str, content_sha: str) -> list[dict[str, Any]]:
-    try:
-        from bintu.extraction.rag_chunking import chunk_markdown, make_chunk_id
-    except Exception as exc:
-        return _fallback(f"import failed: {exc!r}", text, source_url, content_sha)
+    import os as _os
+
+    if _os.environ.get("BINTU_EVAL_CHUNKER") == "naive":
+        return _fallback("explicit BINTU_EVAL_CHUNKER=naive", text, source_url, content_sha)
+
+    from bintu.extraction.rag_chunking import split_semantic_chunks
 
     try:
-        chunks = chunk_markdown(text, source_url=source_url)
-    except TypeError:
-        try:
-            chunks = chunk_markdown(text)
-        except Exception as exc:
-            return _fallback(f"chunk_markdown failed: {exc!r}", text, source_url, content_sha)
-    except Exception as exc:
-        return _fallback(f"chunk_markdown failed: {exc!r}", text, source_url, content_sha)
+        from bintu.rag.ingestion_workflow import (
+            DEFAULT_INGEST_MAX_TOKENS as max_tokens,
+            DEFAULT_INGEST_OVERLAP_TOKENS as overlap_tokens,
+        )
+    except ImportError:
+        max_tokens, overlap_tokens = 6000, 1200
 
-    payloads = []
-    for chunk in chunks:
-        chunk_id = getattr(chunk, "chunk_id", None) or make_chunk_id(
-            source_url=source_url,
-            content_sha256=getattr(chunk, "content_sha256", None) or content_sha,
-            chunk_strategy=getattr(chunk, "chunk_strategy", "semantic"),
-            chunk_index=getattr(chunk, "index", 0),
-        )
-        payloads.append(
-            {
-                "chunk_id": chunk_id,
-                "chunk_index": getattr(chunk, "index", 0),
-                "chunk_strategy": getattr(chunk, "chunk_strategy", "semantic"),
-                "text": chunk.text,
-                "heading_path": list(getattr(chunk, "heading_path", []) or []),
-                "char_start": getattr(chunk, "char_start", None),
-                "char_end": getattr(chunk, "char_end", None),
-                "source_url": getattr(chunk, "source_url", None) or source_url,
-                "content_sha256": getattr(chunk, "content_sha256", None) or content_sha,
-            }
-        )
-    if not payloads:
-        return _fallback("chunker returned no chunks", text, source_url, content_sha)
+    chunks = split_semantic_chunks(
+        text,
+        max_tokens=max_tokens,
+        overlap_tokens=overlap_tokens,
+        source_url=source_url,
+        final_url=source_url,
+        content_sha256=content_sha,
+    )
+    if not chunks:
+        raise RuntimeError(f"production chunker returned no chunks for {source_url}")
+    payloads = [
+        {
+            "chunk_id": chunk.chunk_id,
+            "chunk_index": chunk.index,
+            "chunk_strategy": chunk.chunk_strategy,
+            "text": chunk.text,
+            "heading_path": list(chunk.heading_path or []),
+            "char_start": chunk.char_start,
+            "char_end": chunk.char_end,
+            "source_url": chunk.source_url or source_url,
+            "content_sha256": chunk.content_sha256 or content_sha,
+        }
+        for chunk in chunks
+    ]
     _count_chunks(payloads)
     return payloads
 
