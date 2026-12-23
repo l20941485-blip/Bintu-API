@@ -115,6 +115,7 @@ class UrlValidationRouteMappingTests(unittest.TestCase):
             Settings(
                 api_key="",
                 render_js_enabled=False,
+                require_auth=False,
             )
         )
         self.client = TestClient(self.app)

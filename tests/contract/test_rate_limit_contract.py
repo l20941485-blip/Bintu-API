@@ -30,6 +30,7 @@ class RateLimitContractTests(unittest.TestCase):
             Settings(
                 api_key="",
                 render_js_enabled=False,
+                require_auth=False,
             )
         )
         self.app.state.rate_limiter = ExplodingRateLimiter()

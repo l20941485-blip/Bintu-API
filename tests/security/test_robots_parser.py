@@ -16,7 +16,7 @@ from bintu.settings import Settings
 class RobotsDecisionTests(unittest.TestCase):
     def setUp(self):
         robots.clear_robots_cache()
-        self.settings = Settings(api_key="")
+        self.settings = Settings(api_key="", require_auth=False)
 
     def decide(self, url, **patch_kwargs):
         with mock.patch.object(robots, "_fetch_robots_text", **patch_kwargs):

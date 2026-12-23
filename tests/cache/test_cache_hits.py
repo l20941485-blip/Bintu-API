@@ -22,7 +22,7 @@ class PersistentCacheHitTests(unittest.IsolatedAsyncioTestCase):
         return request
 
     async def test_persistent_hit_does_not_fetch_page(self) -> None:
-        settings = Settings(api_key="")
+        settings = Settings(api_key="", require_auth=False)
         request = self._request(settings)
 
         cached = CachedMarkdown(

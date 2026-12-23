@@ -35,7 +35,7 @@ def client(monkeypatch):
         ),
     )
     return TestClient(
-        create_app(Settings(api_key=""))
+        create_app(Settings(api_key="", require_auth=False))
     )
 
 

@@ -53,6 +53,7 @@ class ChunkProvenanceEnvelopeParityTests(unittest.TestCase):
             Settings(
                 api_key="",
                 render_js_enabled=False,
+                require_auth=False,
             )
         )
         return TestClient(app)

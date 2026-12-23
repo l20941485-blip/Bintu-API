@@ -16,6 +16,7 @@ class SemanticChunkEndpointTests(unittest.IsolatedAsyncioTestCase):
         settings = Settings(
             api_key="",
             render_js_enabled=False,
+            require_auth=False,
         )
 
         request = MagicMock()

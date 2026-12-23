@@ -195,10 +195,10 @@ class Settings:
     render_js_enabled: bool = False
     # REQUIRE_AUTH=true forbids the open-dev early return in verify_api_access:
     # if both secrets are empty the service answers 500 auth_misconfiguration
-    # instead of accepting unauthenticated traffic. Read in from_env (not as a
-    # field default) so the value resolves per-app-creation like
+    # instead of accepting unauthenticated traffic. Defaults to True (fail-closed);
+    # read in from_env (default "true") so the value resolves per-app-creation like
     # render_js_enabled, keeping tests that patch os.environ deterministic.
-    require_auth: bool = False
+    require_auth: bool = True
     service_title: str = "Bintu Data Extraction API"
     service_version: str = "1.4.0"
     # BintuBot identity (RFC 9309 / honest User-Agent). Leave empty until a real
@@ -301,5 +301,11 @@ class Settings:
             logger.warning(
                 "BOT_INFO_URL or CONTACT_EMAIL is empty: the BintuBot User-Agent will not "
                 "identify an info page or contact. Set both in the environment."
+            )
+        if os.getenv("REQUIRE_AUTH", "true").strip().lower() == "false":
+            logger.warning(
+                "REQUIRE_AUTH is explicitly false: authentication is disabled and "
+                "extract/chunk endpoints will accept unauthenticated traffic. Set "
+                "REQUIRE_AUTH=true (or unset it) and configure BINTU_API_KEY for fail-closed auth."
             )
         return settings

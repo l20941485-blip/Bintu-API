@@ -8,7 +8,7 @@ from main import create_app
 
 class KnowledgeDocumentIdTests(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(create_app(Settings(api_key="")))
+        self.client = TestClient(create_app(Settings(api_key="", require_auth=False)))
 
     def _call(self, **args):
         return self.client.post("/mcp", json={

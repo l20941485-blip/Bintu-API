@@ -3,7 +3,7 @@ import pytest
 from bintu.scraper.fetcher import TargetURLRejected, _parse_target
 from bintu.settings import Settings
 
-SETTINGS = Settings(api_key="")
+SETTINGS = Settings(api_key="", require_auth=False)
 
 
 @pytest.mark.parametrize(
