@@ -64,3 +64,63 @@ def test_lookup_failure_returns_503(monkeypatch):
     with pytest.raises(HTTPException) as caught:
         auth.verify_supabase_email(_request(), SETTINGS)
     assert caught.value.status_code == 503
+
+
+# ---------------------------------------------------------------------------
+# Token format validation (shared with verify_supabase_user)
+# ---------------------------------------------------------------------------
+
+
+def test_is_valid_bearer_token_accepts_printable_ascii():
+    assert auth._is_valid_bearer_token("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9") is True
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        "",                                  # empty
+        " ",                                 # space only (below printable minimum for the char itself)
+        "a" * 8193,                          # over the length limit
+        "tok\x7f",                           # DEL char
+        "tok\x1f",                           # control char
+        "tok\u00e9",                         # non-ascii
+    ],
+)
+def test_is_valid_bearer_token_rejects_malformed(token):
+    assert auth._is_valid_bearer_token(token) is False
+
+
+def test_verify_supabase_email_rejects_invalid_token_without_calling_upstream(monkeypatch):
+    calls = []
+    monkeypatch.setattr(auth, "_bearer_challenge_header", lambda *args, **kwargs: "Bearer")
+
+    def never(request, timeout):
+        calls.append(request)
+        raise AssertionError("upstream must not be called for an invalid token")
+
+    monkeypatch.setattr(auth, "urlopen", never)
+
+    for token in ("", "a" * 8193, "tok\u00e9"):
+        with pytest.raises(HTTPException) as caught:
+            auth.verify_supabase_email(_request(token), SETTINGS)
+        assert caught.value.status_code == 401
+        assert caught.value.detail["code"] == "invalid_session"
+
+    assert calls == []
+
+
+def test_verify_supabase_email_rejects_non_bearer_scheme(monkeypatch):
+    calls = []
+    monkeypatch.setattr(auth, "_bearer_challenge_header", lambda *args, **kwargs: "Bearer")
+
+    def never(request, timeout):
+        calls.append(request)
+        raise AssertionError("upstream must not be called for a non-bearer scheme")
+
+    monkeypatch.setattr(auth, "urlopen", never)
+
+    req = SimpleNamespace(headers={"Authorization": "Basic abc123"})
+    with pytest.raises(HTTPException) as caught:
+        auth.verify_supabase_email(req, SETTINGS)
+    assert caught.value.status_code == 401
+    assert calls == []

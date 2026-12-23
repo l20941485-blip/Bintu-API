@@ -14,7 +14,7 @@ from bintu.settings import Settings
 
 class RenderProxyConnectionTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.settings = Settings(api_key="")
+        self.settings = Settings(api_key="", require_auth=False)
 
     def test_invalid_scheme_does_not_create_socket(self) -> None:
         with patch("bintu.render.proxy.socket.socket") as factory, self.assertRaises(TargetURLRejected):

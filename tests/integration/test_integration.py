@@ -86,7 +86,7 @@ class IntegrationTests(unittest.TestCase):
         cls.server.server_close()
 
     def setUp(self) -> None:
-        self.settings = Settings(api_key="")
+        self.settings = Settings(api_key="", require_auth=False)
 
     # Skip this network server test when executing inside GitHub Actions CI environment
     @unittest.skipIf(

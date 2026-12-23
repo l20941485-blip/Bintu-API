@@ -29,7 +29,7 @@ class ChunkLocationTests(unittest.TestCase):
             patch("bintu.api.scrape_adapter._enforce_robots", new=AsyncMock(return_value=None)),
             patch("bintu.api.scrape_adapter.fetch_html_document", return_value=document),
         ):
-            client = TestClient(create_app(Settings(api_key="", render_js_enabled=False)))
+            client = TestClient(create_app(Settings(api_key="", render_js_enabled=False, require_auth=False)))
             response = client.post(
                 "/api/v1/scrape/chunks",
                 params={

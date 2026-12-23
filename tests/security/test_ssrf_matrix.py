@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 from bintu.scraper.fetcher import (
     PayloadTooLarge,
+    PrivateNetworkRejected,
     TargetURLRejected,
     TooManyRedirects,
     UnsupportedContentEncoding,
@@ -316,6 +317,42 @@ class SSRFMatrixTests(unittest.TestCase):
             self.assertRaises(TargetURLRejected),
         ):
             resolve_public_addresses("mixed.example", 80)
+
+    def test_mixed_public_private_answer_set_fetch_rejected(self):
+        """One public + one private answer rejects the fetch before any connection (fail closed).
+
+        Even though the first address is public, the presence of any non-public
+        resolved address must reject the hostname entirely; the fetcher never
+        falls back across a private answer.
+        """
+        with (
+            patch(
+                "bintu.scraper.fetcher.socket.getaddrinfo",
+                return_value=[
+                    dns_result("93.184.216.34"),
+                    dns_result("192.168.1.20"),
+                ],
+            ),
+            self.assertRaises(PrivateNetworkRejected),
+        ):
+            resolve_public_addresses("mixed.example", 80)
+
+    def test_all_public_answers_fall_back_across_public_addresses(self):
+        """When every resolved address is public, resolution returns them all so the
+        fetcher can fall back across public addresses only (never a private one)."""
+        with (
+            patch(
+                "bintu.scraper.fetcher.socket.getaddrinfo",
+                return_value=[
+                    dns_result("93.184.216.34"),
+                    dns_result("93.184.216.35"),
+                ],
+            ),
+        ):
+            self.assertEqual(
+                resolve_public_addresses("multi.example", 80),
+                ("93.184.216.34", "93.184.216.35"),
+            )
 
     def test_numeric_ip_literal_targets_are_rejected(self):
         """A literal private IP in the URL is refused end-to-end."""

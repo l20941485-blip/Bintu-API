@@ -28,7 +28,7 @@ def test_embedded_metadata_ipv4_is_extracted_correctly(address):
 
 @pytest.mark.parametrize("address", CASES)
 def test_embedded_metadata_literal_is_rejected_without_dns(address):
-    settings = Settings(api_key="")
+    settings = Settings(api_key="", require_auth=False)
 
     with patch("bintu.scraper.fetcher.socket.getaddrinfo") as lookup, pytest.raises(TargetURLRejected):
         _parse_target(f"http://[{address}]/", settings)

@@ -36,6 +36,7 @@ class RenderJsContractTests(unittest.TestCase):
             Settings(
                 api_key="",
                 render_js_enabled=render_js_enabled,
+                require_auth=False,
             )
         )
         return TestClient(app)

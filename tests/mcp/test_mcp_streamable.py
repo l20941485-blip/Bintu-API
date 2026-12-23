@@ -35,7 +35,7 @@ def tearDownModule():
 
 class McpStreamableTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.app = create_app(Settings(api_key=""))
+        self.app = create_app(Settings(api_key="", require_auth=False))
         self.client = TestClient(self.app)
 
     def rpc(self, method: str, params: dict | None = None, request_id: int = 1):

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
@@ -25,14 +27,16 @@ def _request(api_key: str | None = None) -> Request:
     )
 
 
-def test_missing_service_key_fails_closed() -> None:
+def test_missing_service_key_fails_closed_generic_401(monkeypatch, caplog):
     settings = Settings(api_key="")
 
-    with pytest.raises(HTTPException) as caught:
-        verify_docs_api_access(_request(), settings)
+    with caplog.at_level(logging.WARNING, logger="bintu.auth"):
+        with pytest.raises(HTTPException) as caught:
+            verify_docs_api_access(_request(), settings)
 
-    assert caught.value.status_code == 503
-    assert caught.value.detail["code"] == "auth_misconfiguration"
+    assert caught.value.status_code == 401
+    assert caught.value.detail["code"] == "invalid_api_key"
+    assert "service_key_not_configured" in caplog.text
 
 
 def test_invalid_service_key_is_rejected() -> None:
