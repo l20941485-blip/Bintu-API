@@ -55,6 +55,16 @@ def _secret_matches(provided: str, expected: str) -> bool:
     return bool(expected) and hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
 
 
+def _is_valid_bearer_token(token: str) -> bool:
+    """True when the bearer token is present, short enough, and printable ASCII."""
+    return bool(
+        token
+        and len(token) <= 8192
+        and token.isascii()
+        and all(33 <= ord(character) <= 126 for character in token)
+    )
+
+
 def verify_api_access(request: Request, settings: Settings) -> None:
     if settings.require_auth and not settings.api_key:
         raise HTTPException(
@@ -89,12 +99,14 @@ def verify_api_access(request: Request, settings: Settings) -> None:
 def verify_docs_api_access(request: Request, settings: Settings) -> None:
     """Require an explicitly configured service key for public docs endpoints."""
     if not settings.api_key:
+        logger.warning("docs_api_access_refused reason=service_key_not_configured")
         raise HTTPException(
-            status_code=503,
+            status_code=401,
             detail={
-                "code": "auth_misconfiguration",
-                "message": "BINTU_API_KEY is not configured on this service.",
+                "code": "invalid_api_key",
+                "message": "Authentication required.",
             },
+            headers={"WWW-Authenticate": "ApiKey"},
         )
 
     verify_api_access(request, settings)
@@ -199,12 +211,7 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
     authorization = request.headers.get("Authorization", "")
     scheme, separator, token = authorization.partition(" ")
     token = token.strip()
-    invalid_token = (
-        not token
-        or len(token) > 8192
-        or not token.isascii()
-        or any(ord(character) < 33 or ord(character) > 126 for character in token)
-    )
+    invalid_token = not _is_valid_bearer_token(token)
     if not separator or scheme.lower() != "bearer" or invalid_token:
         raise HTTPException(
             status_code=401,
@@ -362,6 +369,16 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
 def verify_supabase_email(request: Request, settings: Settings) -> str:
     """Confirmed email of the signed-in user, read from Supabase itself."""
     _scheme, _separator, token = request.headers.get("Authorization", "").partition(" ")
+    token = token.strip()
+    if not _is_valid_bearer_token(token) or _scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=401,
+            detail={
+                "code": "invalid_session",
+                "message": "A valid sign-in session is required.",
+            },
+            headers={"WWW-Authenticate": _bearer_challenge_header(request, "Bearer")},
+        )
     unavailable = HTTPException(
         status_code=503,
         detail={
