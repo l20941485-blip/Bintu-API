@@ -89,7 +89,7 @@ BEGIN
     END IF;
 
     SELECT (e.embedding <=> e.embedding) INTO STRICT v_dist
-    FROM (SELECT '[1,2,3]'::vector(3) AS embedding) e;
+    FROM (SELECT '[1,2,3]'::extensions.vector(3) AS embedding) e;
 
     IF v_dist IS NULL THEN
         RAISE EXCEPTION 'vector distance query returned NULL';
