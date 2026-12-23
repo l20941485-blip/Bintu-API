@@ -1,0 +1,353 @@
+# Evaluation questions for the retrieval harness.
+
+# Each question targets one or more corpus documents. `relevant` lists document ids
+# and a short substring that must appear in at least one returned chunk. The
+# harness grades a hit when a returned chunk whose document is in `relevant` also
+# contains `substring` (case-insensitive, whitespace-normalised).
+#
+# Types:
+# - keyword: answer depends on exact rare terms / identifiers.
+# - semantic: answer depends on meaning; may not contain exact query words.
+# - multi-document: requires evidence from more than one document.
+# - no-answer: nothing relevant exists; correct behaviour is to abstain or return a
+#   low score. We record top-1 score so a threshold can be chosen later.
+#
+# Do not add a `substring` for no-answer questions; they carry no relevant document.
+
+questions:
+  - id: q01
+    type: keyword
+    question: "What is the target number of bluebell scapes per hectare by the fifth year?"
+    relevant:
+      - doc: 01_bluebell_wet_meadow
+        substring: "2,300 bluebell scapes"
+      - doc: 02_bluebell_wet_meadow_addendum
+        substring: "2,400 bluebell scapes"
+
+  - id: q02
+    type: keyword
+    question: "At what elevation is the bluebell wet meadow basin?"
+    relevant:
+      - doc: 01_bluebell_wet_meadow
+        substring: "1,410 metres"
+      - doc: 02_bluebell_wet_meadow_addendum
+        substring: "1,390 metres"
+
+  - id: q03
+    type: semantic
+    question: "Which animals graze the drier fringes of the wet meadow in August?"
+    relevant:
+      - doc: 01_bluebell_wet_meadow
+        substring: "alpine chamois"
+
+  - id: q04
+    type: keyword
+    question: "What flashes pattern does the Kestrel Point lighthouse produce?"
+    relevant:
+      - doc: 04_kestrel_point_lighthouse
+        substring: "white group of four"
+
+  - id: q05
+    type: semantic
+    question: "How far can the Kestrel Point light be seen?"
+    relevant:
+      - doc: 04_kestrel_point_lighthouse
+        substring: "24 nautical miles"
+
+  - id: q06
+    type: keyword
+    question: "What is the charted depth of the western reef shelf in Carrow Sound?"
+    relevant:
+      - doc: 05_carrow_sound_pilotage
+        substring: "4 metres"
+
+  - id: q07
+    type: semantic
+    question: "What speed do pilots recommend near the Carrow Sound reef?"
+    relevant:
+      - doc: 05_carrow_sound_pilotage
+        substring: "6 knots"
+
+  - id: q08
+    type: keyword
+    question: "What chart number is the Carrow Bay beacon marked with?"
+    relevant:
+      - doc: 10_carrow_bay_beacon
+        substring: "412"
+
+  - id: q09
+    type: semantic
+    question: "When was the Kestrel Point lighthouse automated?"
+    relevant:
+      - doc: 04_kestrel_point_lighthouse
+        substring: "1998"
+
+  - id: q10
+    type: multi-document
+    question: "Which organisation maintains both the Kestrel Point lighthouse and the Carrow Sound tide log?"
+    relevant:
+      - doc: 04_kestrel_point_lighthouse
+        substring: "Carrow Coastal Trust"
+      - doc: 05_carrow_sound_pilotage
+        substring: "Carrow Coastal Trust"
+
+  - id: q11
+    type: multi-document
+    question: "What is the relationship between the Kestrel Point light and the Carrow Bay beacon in navigation?"
+    relevant:
+      - doc: 04_kestrel_point_lighthouse
+        substring: "24 nautical miles"
+      - doc: 10_carrow_bay_beacon
+        substring: "not a primary lighthouse"
+
+  - id: q12
+    type: semantic
+    question: "Why are visitors told to keep away from cliff nests on the Isles of Mere?"
+    relevant:
+      - doc: 06_isles_of_mere_seabirds
+        substring: "50 metres"
+
+  - id: q13
+    type: keyword
+    question: "How many puffin burrows were counted on the Isles of Mere in 2022?"
+    relevant:
+      - doc: 06_isles_of_mere_seabirds
+        substring: "37 burrows"
+
+  - id: q14
+    type: semantic
+    question: "What caused the decline in the puffin population on the Isles of Mere?"
+    relevant:
+      - doc: 06_isles_of_mere_seabirds
+        substring: "sand eel"
+
+  - id: q15
+    type: keyword
+    question: "What grant number funded the Harlow Hill chamois grazing study?"
+    relevant:
+      - doc: 03_chamois_grazing_study
+        substring: "HHC-2021-014"
+
+  - id: q16
+    type: semantic
+    question: "What grazing rotation does the chamois study recommend?"
+    relevant:
+      - doc: 03_chamois_grazing_study
+        substring: "one grazing period per August"
+
+  - id: q17
+    type: multi-document
+    question: "Which two sources mention the Harlow Hill elevation in different ways?"
+    relevant:
+      - doc: 01_bluebell_wet_meadow
+        substring: "1,410 metres"
+      - doc: 02_bluebell_wet_meadow_addendum
+        substring: "1,390 metres"
+
+  - id: q18
+    type: keyword
+    question: "Which apple variety accounts for about 40 percent of the Marlow Vale crop?"
+    relevant:
+      - doc: 07_marlow_vale_orchard
+        substring: "Dabinett"
+
+  - id: q19
+    type: semantic
+    question: "When does the Marlow Vale harvest begin?"
+    relevant:
+      - doc: 09_marlow_vale_harvest_logistics
+        substring: "first week of October"
+
+  - id: q20
+    type: keyword
+    question: "What is the capacity of the Marlow Vale cider press?"
+    relevant:
+      - doc: 07_marlow_vale_orchard
+        substring: "600-litre"
+
+  - id: q21
+    type: multi-document
+    question: "Which Marlow Vale documents discuss apple scab and the spray log?"
+    relevant:
+      - doc: 08_marlow_vale_pest_control
+        substring: "spray log"
+      - doc: 07_marlow_vale_orchard
+        substring: "low-chemical spray programme"
+
+  - id: q22
+    type: semantic
+    question: "How often does the drip irrigation run at Marlow Vale?"
+    relevant:
+      - doc: 07_marlow_vale_orchard
+        substring: "two hours every"
+
+  - id: q23
+    type: keyword
+    question: "How many trees are in the Marlow Vale orchard and how many varieties?"
+    relevant:
+      - doc: 07_marlow_vale_orchard
+        substring: "440 trees"
+
+  - id: q24
+    type: semantic
+    question: "What happens to picking at Marlow Vale if rain is forecast?"
+    relevant:
+      - doc: 09_marlow_vale_harvest_logistics
+        substring: "next clear morning"
+
+  - id: q25
+    type: keyword
+    question: "How many sensor nodes feed the Northfield data pipeline?"
+    relevant:
+      - doc: 11_northfield_pipeline_runbook
+        substring: "1,200 sensor nodes"
+
+  - id: q26
+    type: keyword
+    question: "What version is the Northfield telemetry schema currently at?"
+    relevant:
+      - doc: 11_northfield_pipeline_runbook
+        substring: "v3"
+
+  - id: q27
+    type: semantic
+    question: "What is the root cause of the Northfield pipeline outage on 14 November 2025?"
+    relevant:
+      - doc: 12_northfield_incident_postmortem
+        substring: "retry policy"
+
+  - id: q28
+    type: keyword
+    question: "What internal ticket tracks the Northfield November 2025 incident?"
+    relevant:
+      - doc: 12_northfield_incident_postmortem
+        substring: "INC-2025-114"
+
+  - id: q29
+    type: semantic
+    question: "How long did the Northfield telemetry gap last in November 2025?"
+    relevant:
+      - doc: 12_northfield_incident_postmortem
+        substring: "42 minutes"
+
+  - id: q30
+    type: multi-document
+    question: "Which Northfield documents mention schema versioning and failure handling?"
+    relevant:
+      - doc: 11_northfield_pipeline_runbook
+        substring: "schema compatibility check"
+      - doc: 12_northfield_incident_postmortem
+        substring: "retry policy"
+
+  - id: q31
+    type: keyword
+    question: "How often does the Carrow Bay beacon flash, and what colour is the flash?"
+    relevant:
+      - doc: 10_carrow_bay_beacon
+        substring: "red sun"
+
+  - id: q32
+    type: semantic
+    question: "Why should mariners not rely on the Carrow Bay beacon alone in poor visibility?"
+    relevant:
+      - doc: 10_carrow_bay_beacon
+        substring: "not a primary lighthouse"
+
+  - id: q33
+    type: keyword
+    question: "What is the next scheduled service date for the Carrow Bay beacon?"
+    relevant:
+      - doc: 10_carrow_bay_beacon
+        substring: "April 2027"
+
+  - id: q34
+    type: multi-document
+    question: "Which sources mention the Carrow Sound tidal stream or reef hazards?"
+    relevant:
+      - doc: 05_carrow_sound_pilotage
+        substring: "3 knots"
+      - doc: 10_carrow_bay_beacon
+        substring: "412"
+
+  - id: q35
+    type: semantic
+    question: "How does the chamois study relate to the bluebell meadow management?"
+    relevant:
+      - doc: 03_chamois_grazing_study
+        substring: "bluebell carpet"
+      - doc: 01_bluebell_wet_meadow
+        substring: "grazing period each August"
+
+  - id: q36
+    type: keyword
+    question: "Who is the lead author of the Harlow Hill chamois grazing study?"
+    relevant:
+      - doc: 03_chamois_grazing_study
+        substring: "M. Oyelaran"
+
+  - id: q37
+    type: semantic
+    question: "What monitoring is recommended for the silver-studded blue population?"
+    relevant:
+      - doc: 03_chamois_grazing_study
+        substring: "silver-studded blue"
+      - doc: 01_bluebell_wet_meadow
+        substring: "silver-studded blue butterflies"
+
+  - id: q38
+    type: keyword
+    question: "What does the Marlow Vale harvest logistics document say about fruit crates?"
+    relevant:
+      - doc: 09_marlow_vale_harvest_logistics
+        substring: "lightweight crates"
+
+  - id: q39
+    type: semantic
+    question: "What is the purpose of the cold room at the Marlow Vale sorting shed?"
+    relevant:
+      - doc: 09_marlow_vale_harvest_logistics
+        substring: "cold room"
+
+  - id: q40
+    type: semantic
+    question: "How do the Carrow Sound pilotage notes and the Northfield runbook both handle hazards or failures?"
+    relevant:
+      - doc: 05_carrow_sound_pilotage
+        substring: "shifting sandbank"
+      - doc: 11_northfield_pipeline_runbook
+        substring: "dead-letter topic"
+
+  - id: qa01
+    type: no-answer
+    question: "What is the melting point of the Kestrel Point lighthouse lens glass?"
+    relevant: []
+
+  - id: qa02
+    type: no-answer
+    question: "What is the population of the town of Marlow Vale?"
+    relevant: []
+
+  - id: qa03
+    type: no-answer
+    question: "Which year did the Northfield pipeline migrate to a different message broker?"
+    relevant: []
+
+  - id: qa04
+    type: no-answer
+    question: "What is the wingspan of the silver-studded blue butterfly?"
+    relevant: []
+
+  - id: qa05
+    type: no-answer
+    question: "What is the inner diameter of the Carrow Sound tidal channel in metres?"
+    relevant: []
+
+  - id: qa06
+    type: no-answer
+    question: "Who won the Harlow Hill chamois study award in 2019?"
+    relevant: []
+
+  - id: qa07
+    type: no-answer
+    question: "What is the battery capacity of the Carrow Bay beacon solar array?"
+    relevant: []
