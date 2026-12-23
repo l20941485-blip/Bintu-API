@@ -239,6 +239,26 @@ def _document_id_for_source(conn: psycopg2.extensions.connection, source_url: st
     return str(row[0])
 
 
+def seed_eval_identity(conn: psycopg2.extensions.connection) -> None:
+    """Create the eval user, organization, membership and collection (idempotent)."""
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO auth.users (id) VALUES (%s) ON CONFLICT (id) DO NOTHING", (EVAL_USER,))
+        cur.execute("INSERT INTO public.users (id) VALUES (%s) ON CONFLICT (id) DO NOTHING", (EVAL_USER,))
+        cur.execute(
+            "INSERT INTO public.organizations (id, name, created_by) VALUES (%s, %s, %s) ON CONFLICT (id) DO NOTHING",
+            (EVAL_ORG, "retrieval-eval", EVAL_USER),
+        )
+        cur.execute(
+            "INSERT INTO public.organization_members (organization_id, user_id, role) VALUES (%s, %s, 'owner') ON CONFLICT DO NOTHING",
+            (EVAL_ORG, EVAL_USER),
+        )
+        cur.execute(
+            "INSERT INTO public.collections (id, organization_id, name) VALUES (%s, %s, %s) ON CONFLICT (id) DO NOTHING",
+            (EVAL_COLLECTION, EVAL_ORG, "retrieval-eval"),
+        )
+    conn.commit()
+
+
 def ingest_documents(
     conn: psycopg2.extensions.connection,
     docs: Sequence[dict[str, str]],
@@ -247,6 +267,7 @@ def ingest_documents(
     from bintu.rag.embedding import FastEmbedEmbedder
     from bintu.rag.hybrid import split_into_windows
 
+    seed_eval_identity(conn)
     embedder = FastEmbedEmbedder()
     ingested: dict[str, str] = {}
     for doc in docs:
