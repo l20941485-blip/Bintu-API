@@ -66,6 +66,7 @@ jobs:
         continue-on-error: true
         env:
           BINTU_EVAL_DATABASE_URL: postgresql://eval:eval@127.0.0.1:5432/bintu_eval
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           python eval/run_eval.py --database-url "$BINTU_EVAL_DATABASE_URL"
 
