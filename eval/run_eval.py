@@ -1,13 +1,16 @@
 """Retrieval evaluation harness for the Bintu RAG knowledge core.
 
 Ingests a small fixture corpus into a throwaway PostgreSQL + pgvector database,
-then scores pure-vector (keyword) retrieval and hybrid (keyword + embedding)
-retrieval at several cutoffs. No production or remote database is ever touched.
+then scores keyword, vector, and hybrid retrieval at several cutoffs.
 
-The harness calls the same SQL RPC functions that the application calls
-(``search_authorized_rag_chunks`` and
-``search_authorized_rag_chunks_hybrid``) and the same ingestion RPC
-(``ingest_bintu_rag_revision``), so the numbers reflect real behaviour.
+Arms (re-labeled per the task):
+- ``keyword``: pure keyword search via ``search_authorized_rag_chunks``.
+- ``vector``: hybrid via ``search_authorized_rag_chunks_hybrid`` with
+  ``p_keyword_weight = 0`` (pure vector ranking; confirmed from the SQL:
+  the keyword term becomes ``0 * kw``, so ranking is by cosine only).
+- ``hybrid``: same hybrid function with the default ``p_keyword_weight = 0.2``.
+- Additionally a keyword-weight sweep (0, 0.2, 0.5, 1.0) is reported; the sweep
+  labels are ``vector`` for weight 0 and ``hybrid@kw=<w>`` for others.
 
 Required environment:
     BINTU_EVAL_DATABASE_URL  PostgreSQL DSN for the throwaway database.
@@ -28,13 +31,13 @@ import asyncio
 import hashlib
 import json
 import os
-import re
 import sys
 import time
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 import psycopg2
 import yaml
@@ -51,6 +54,7 @@ COMPAT_SHIM = REPO_ROOT / "standalone" / "bootstrap" / "00_supabase_compat.sql"
 
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 DEFAULT_KS = (1, 3, 5, 10)
+DEFAULT_KW_WEIGHTS = (0, 0.2, 0.5, 1.0)
 DEFAULT_TOLERANCE = 0.05
 # A fixed evaluation identity so runs are reproducible and isolated per organization.
 EVAL_ORG = "00000000-0000-0000-0000-00000000eval0"
@@ -103,10 +107,9 @@ def load_corpus(directory: Path) -> list[dict[str, str]]:
     docs: list[dict[str, str]] = []
     for path in sorted(directory.glob("*.md")):
         text = path.read_text(encoding="utf-8")
-        doc_id = path.stem
         docs.append(
             {
-                "id": doc_id,
+                "id": path.stem,
                 "title": path.stem.replace("_", " ").capitalize(),
                 "text": text,
             }
@@ -121,6 +124,13 @@ def load_corpus(directory: Path) -> list[dict[str, str]]:
 
 def _connect(dsn: str) -> psycopg2.extensions.connection:
     conn = psycopg2.connect(dsn)
+    # Set the JWT role claim so the compat shim's auth.role() returns
+    # 'service_role', which is required for the ingest RPC's permission
+    # check (auth.role() <> 'service_role'). This mirrors what the
+    # standalone/bootstrap/00_supabase_compat.sql does via SQL
+    # SET LOCAL request.jwt.claim.role = 'service_role'.
+    with conn.cursor() as cur:
+        cur.execute("SET LOCAL request.jwt.claim.role = 'service_role'")
     conn.autocommit = False
     return conn
 
@@ -134,18 +144,8 @@ def _migrations_applied(conn: psycopg2.extensions.connection) -> bool:
         return chunks is not None and embeddings is not None
 
 
-def _psql_args(dsn: str) -> list[str]:
-    # Convert a libpq DSN into psql-friendly arguments by trusting it as-is.
-    return [dsn]
-
-
 def apply_migrations(dsn: str, *, apply_shim: bool) -> list[str]:
-    """Apply the Supabase-compat shim (if available) and all migrations in order.
-
-    Returns the list of migration filenames that were applied. Assumes a
-    throwaway database. Never runs against a remote by default: the caller is
-    responsible for passing a local DSN.
-    """
+    """Apply the Supabase-compat shim (if available) and all migrations in order."""
     applied: list[str] = []
     with _connect(dsn) as conn:
         if _migrations_applied(conn):
@@ -166,12 +166,27 @@ def apply_migrations(dsn: str, *, apply_shim: bool) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _chunk_payloads(text: str, source_url: str, content_sha: str) -> list[dict[str, Any]]:
-    """Chunk text with the repository's semantic chunker when importable.
+def _naive_chunk(text: str, source_url: str, content_sha: str) -> list[dict[str, Any]]:
+    paragraphs = [p.strip() for p in __import__("re").split(r"\n\s*\n", text) if p.strip()]
+    chunks = []
+    for index, para in enumerate(paragraphs or [text]):
+        chunks.append(
+            {
+                "chunk_id": f"{source_url}::{index}",
+                "chunk_index": index,
+                "chunk_strategy": "eval-naive",
+                "text": para,
+                "heading_path": [],
+                "char_start": None,
+                "char_end": None,
+                "source_url": source_url,
+                "content_sha256": content_sha,
+            }
+        )
+    return chunks
 
-    Falls back to paragraph splitting so the harness still runs if the chunker
-    import or signature changes. Chunk ids are content-derived so reruns are stable.
-    """
+
+def _chunk_payloads(text: str, source_url: str, content_sha: str) -> list[dict[str, Any]]:
     try:
         from bintu.extraction.rag_chunking import chunk_markdown, make_chunk_id
     except Exception:
@@ -211,25 +226,16 @@ def _chunk_payloads(text: str, source_url: str, content_sha: str) -> list[dict[s
     return payloads or _naive_chunk(text, source_url, content_sha)
 
 
-def _naive_chunk(text: str, source_url: str, content_sha: str) -> list[dict[str, Any]]:
-    # Last-resort splitter so the harness still runs if the chunker import fails.
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-    chunks = []
-    for index, para in enumerate(paragraphs or [text]):
-        chunks.append(
-            {
-                "chunk_id": f"{source_url}::{index}",
-                "chunk_index": index,
-                "chunk_strategy": "eval-naive",
-                "text": para,
-                "heading_path": [],
-                "char_start": None,
-                "char_end": None,
-                "source_url": source_url,
-                "content_sha256": content_sha,
-            }
+def _document_id_for_source(conn: psycopg2.extensions.connection, source_url: str) -> str:
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT document_id FROM public.documents WHERE canonical_url = %s",
+            (source_url,),
         )
-    return chunks
+        row = cur.fetchone()
+    if not row:
+        raise HarnessError(f"document not found for source_url={source_url}")
+    return str(row[0])
 
 
 def ingest_documents(
@@ -274,11 +280,9 @@ def ingest_documents(
                 "SELECT public.ingest_bintu_rag_revision(%s::jsonb, %s::jsonb, %s::jsonb)",
                 (Json(document), Json(revision), Json(payloads)),
             )
-            result = cur.fetchone()[0]
+            cur.fetchone()
         conn.commit()
 
-        # Embed every chunk window and store it for hybrid retrieval. This mirrors
-        # what SupabaseEmbeddingStore does, but writes directly to the local table.
         embedding_rows: list[tuple[str, str, int, str, str]] = []
         for payload in payloads:
             chunk_sha = payload["content_sha256"]
@@ -295,7 +299,7 @@ def ingest_documents(
                 )
         if embedding_rows:
             vectors = asyncio.run(
-                embedder.embed_passages([text for _, _, _, _, text in embedding_rows])
+                embedder.embed_passages([t for *_, t in embedding_rows])
             )
             with conn.cursor() as cur:
                 for (source_url, chunk_id, window_index, chunk_sha, _), vector in zip(
@@ -323,37 +327,37 @@ def ingest_documents(
     return ingested
 
 
-def _document_id_for_source(
-    conn: psycopg2.extensions.connection, source_url: str
-) -> str:
-    with conn.cursor() as cur:
-        cur.execute(
-            "SELECT document_id FROM public.documents WHERE canonical_url = %s",
-            (source_url,),
-        )
-        row = cur.fetchone()
-    if not row:
-        raise HarnessError(f"document not found for source_url={source_url}")
-    return str(row[0])
-
-
 def search(
     conn: psycopg2.extensions.connection,
     query: str,
     limit: int,
     *,
-    hybrid: bool,
+    mode: str = "hybrid",
+    keyword_weight: float = 0.2,
     query_embedding: Sequence[float] | None = None,
 ) -> list[dict[str, Any]]:
-    """Run a retrieval RPC and return rows as dicts."""
+    """Run a retrieval RPC and return rows as dicts.
+
+    Modes:
+    - "keyword": pure keyword search via ``search_authorized_rag_chunks``.
+    - "vector": hybrid via ``search_authorized_rag_chunks_hybrid`` with
+      ``p_keyword_weight = 0`` (pure vector ranking).
+    - "hybrid": hybrid with the given ``keyword_weight`` (default 0.2).
+    """
     with conn.cursor() as cur:
-        if hybrid:
+        if mode == "keyword":
+            cur.execute(
+                "SELECT * FROM public.search_authorized_rag_chunks("
+                " %s, %s, %s::text[], %s::uuid, %s::uuid[], %s::uuid, NULL)",
+                (query, limit, "[]::text[]", EVAL_USER, "{}::uuid[]", EVAL_ORG),
+            )
+        elif mode == "vector":
             if query_embedding is None:
-                raise HarnessError("hybrid search requires a query embedding")
+                raise HarnessError("vector search requires a query embedding")
             cur.execute(
                 "SELECT * FROM public.search_authorized_rag_chunks_hybrid("
                 " %s, %s::extensions.vector(384), %s, %s, %s::text[], %s::uuid, "
-                "%s::uuid[], %s::uuid, NULL, 0.2)",
+                "%s::uuid[], %s::uuid, 0, NULL)",
                 (
                     query,
                     _vec_literal(query_embedding),
@@ -365,14 +369,29 @@ def search(
                     EVAL_ORG,
                 ),
             )
-        else:
+        elif mode == "hybrid":
+            if query_embedding is None:
+                raise HarnessError("hybrid search requires a query embedding")
             cur.execute(
-                "SELECT * FROM public.search_authorized_rag_chunks("
-                " %s, %s, %s::text[], %s::uuid, %s::uuid[], %s::uuid, NULL)",
-                (query, limit, "[]::text[]", EVAL_USER, "{}::uuid[]", EVAL_ORG),
+                "SELECT * FROM public.search_authorized_rag_chunks_hybrid("
+                " %s, %s::extensions.vector(384), %s, %s, %s::text[], %s::uuid, "
+                "%s::uuid[], %s::uuid, %s, NULL)",
+                (
+                    query,
+                    _vec_literal(query_embedding),
+                    EMBEDDING_MODEL,
+                    limit,
+                    "[]::text[]",
+                    EVAL_USER,
+                    "{}::uuid[]",
+                    EVAL_ORG,
+                    keyword_weight,
+                ),
             )
+        else:
+            raise HarnessError(f"unknown mode {mode!r}")
         columns = [d[0] for d in cur.description]
-        rows = [dict(zip(columns, row)) for row in cur.fetchall()]
+        rows = [dict(zip(columns, row, strict=False)) for row in cur.fetchall()]
     conn.commit()
     return rows
 
@@ -386,34 +405,31 @@ def _vec_literal(values: Sequence[float]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def grade_hit(question: Question, rows: Sequence[dict[str, Any]]) -> bool:
-    """True when any returned chunk matches a relevant doc+substring."""
-    for row in rows:
-        doc_id = str(row.get("document_id") or "")
-        # The RPC returns uuid document ids; map them back via a lookup passed in.
-        text = _norm(row.get("text") or "")
-        for rel in question.relevant:
-            if _doc_matches(rel, doc_id) and _norm(rel.substring) in text:
-                return True
-    return False
-
-
 _DOC_ALIASES: dict[str, str] = {}
 
 
 def register_doc_aliases(mapping: dict[str, str]) -> None:
-    """Map fixture doc ids to the uuid ids returned by the RPC."""
     global _DOC_ALIASES
     _DOC_ALIASES = mapping
 
 
-def _doc_matches(rel: RelevantDoc, rpc_document_id: str) -> bool:
-    return _DOC_ALIASES.get(rel.doc) == rpc_document_id or rel.doc == rpc_document_id
+def _row_is_relevant(question: Question, row: dict[str, Any]) -> bool:
+    doc_id = str(row.get("document_id") or "")
+    text = _norm(row.get("text") or "")
+    for rel in question.relevant:
+        if (_DOC_ALIASES.get(rel.doc) == doc_id or rel.doc == doc_id) and _norm(
+            rel.substring
+        ) in text:
+            return True
+    return False
 
 
-def recall_at_k(
-    question: Question, rows: Sequence[dict[str, Any]], k: int
-) -> float:
+def grade_hit(question: Question, rows: Sequence[dict[str, Any]]) -> bool:
+    """True when any returned chunk matches a relevant doc+substring."""
+    return any(_row_is_relevant(question, row) for row in rows)
+
+
+def recall_at_k(question: Question, rows: Sequence[dict[str, Any]], k: int) -> float:
     if not question.relevant:
         return 0.0
     top = rows[:k]
@@ -430,15 +446,6 @@ def precision_at_k(
         return 0.0
     hits = sum(1 for row in top if _row_is_relevant(question, row))
     return hits / k
-
-
-def _row_is_relevant(question: Question, row: dict[str, Any]) -> bool:
-    doc_id = str(row.get("document_id") or "")
-    text = _norm(row.get("text") or "")
-    for rel in question.relevant:
-        if _doc_matches(rel, doc_id) and _norm(rel.substring) in text:
-            return True
-    return False
 
 
 def mrr(question: Question, rows: Sequence[dict[str, Any]]) -> float:
@@ -460,6 +467,28 @@ def embed_query_sync(text: str) -> list[float]:
     return asyncio.run(embedder.embed_query(text))
 
 
+def _build_doc_aliases(
+    conn: psycopg2.extensions.connection, docs: Sequence[dict[str, str]]
+) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    with conn.cursor() as cur:
+        for doc in docs:
+            cur.execute(
+                "SELECT d.document_id FROM public.documents d "
+                "WHERE d.canonical_url = %s",
+                (f"https://eval.local/{doc['id']}.md",),
+            )
+            row = cur.fetchone()
+            if row:
+                mapping[doc["id"]] = str(row[0])
+    return mapping
+
+
+def _arm_labels() -> list[str]:
+    """Ordered list of arm labels used in the result and report."""
+    return ["keyword", "vector"] + [f"hybrid@kw={kw}" for kw in DEFAULT_KW_WEIGHTS[1:]]
+
+
 def run(
     dsn: str,
     questions: Sequence[Question],
@@ -478,24 +507,36 @@ def run(
 
         per_question: list[dict[str, Any]] = []
         for q in questions:
-            result = {"id": q.id, "type": q.type, "question": q.question, "retrievals": {}}
-            for mode in ("vector", "hybrid"):
+            qresult: dict[str, Any] = {
+                "id": q.id,
+                "type": q.type,
+                "question": q.question,
+                "retrievals": {},
+            }
+            # keyword arm
+            for k in ks:
+                rows = search(conn, q.question, k, mode="keyword")
+                qresult["retrievals"][f"keyword@k={k}"] = {
+                    "top1_score": float(rows[0]["score"]) if rows else 0.0,
+                    "hit": recall_at_k(q, rows, k) > 0,
+                }
+            # vector arm (kw=0) and hybrid sweep (kw in DEFAULT_KW_WEIGHTS)
+            for kw in DEFAULT_KW_WEIGHTS:
+                label = "vector" if kw == 0 else f"hybrid@kw={kw}"
                 for k in ks:
-                    if mode == "hybrid":
-                        rows = search(
-                            conn,
-                            q.question,
-                            k,
-                            hybrid=True,
-                            query_embedding=query_embeddings[q.id],
-                        )
-                    else:
-                        rows = search(conn, q.question, k, hybrid=False)
-                    result["retrievals"][f"{mode}@k={k}"] = {
+                    rows = search(
+                        conn,
+                        q.question,
+                        k,
+                        mode="hybrid",
+                        keyword_weight=kw,
+                        query_embedding=query_embeddings[q.id],
+                    )
+                    qresult["retrievals"][f"{label}@k={k}"] = {
                         "top1_score": float(rows[0]["score"]) if rows else 0.0,
                         "hit": recall_at_k(q, rows, k) > 0,
                     }
-            per_question.append(result)
+            per_question.append(qresult)
     finally:
         conn.close()
 
@@ -507,33 +548,18 @@ def run(
         "corpus_documents": len(docs),
         "questions": len(questions),
         "ks": list(ks),
+        "kw_weights": list(DEFAULT_KW_WEIGHTS),
+        "arms": _arm_labels(),
         "per_question": per_question,
         "aggregate": aggregate,
     }
-
-
-def _build_doc_aliases(
-    conn: psycopg2.extensions.connection, docs: Sequence[dict[str, str]]
-) -> dict[str, str]:
-    mapping: dict[str, str] = {}
-    with conn.cursor() as cur:
-        for doc in docs:
-            cur.execute(
-                "SELECT d.document_id FROM public.documents d "
-                "WHERE d.canonical_url = %s",
-                (f"https://eval.local/{doc['id']}.md",),
-            )
-            row = cur.fetchone()
-            if row:
-                mapping[doc["id"]] = str(row[0])
-    return mapping
 
 
 def _aggregate(
     per_question: Sequence[dict[str, Any]], ks: Sequence[int]
 ) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    for mode in ("vector", "hybrid"):
+    for mode in _arm_labels():
         out[mode] = {}
         for k in ks:
             key = f"{mode}@k={k}"
@@ -545,19 +571,23 @@ def _aggregate(
                 "hits": sum(recalls),
                 "n": len(recalls),
             }
-    # Per-type breakdown for recall@5 and MRR (vector vs hybrid).
+    # Per-type breakdown for recall@5 for each arm.
     for qtype in sorted({q["type"] for q in per_question}):
         subset = [q for q in per_question if q["type"] == qtype]
         entry: dict[str, Any] = {"n": len(subset)}
-        for mode in ("vector", "hybrid"):
-            for k in ks:
-                key = f"{mode}@k={k}"
-                entry[f"{mode}_recall@{k}"] = round(
-                    sum(1.0 if q["retrievals"][key]["hit"] else 0.0 for q in subset)
+        for mode in _arm_labels():
+            if subset:
+                value = round(
+                    sum(
+                        1.0 if q["retrievals"][f"{mode}@k=5"]["hit"] else 0.0
+                        for q in subset
+                    )
                     / len(subset),
                     4,
                 )
-            # MRR over all rows is not stored per question above; compute from hit order.
+            else:
+                value = 0.0
+            entry[f"{mode}_recall@5"] = value
         out[qtype] = entry
     return out
 
@@ -572,25 +602,26 @@ def render_markdown(result: dict[str, Any]) -> str:
         f"Questions: {result['questions']} | Model: {result['embedding_model']}"
     )
     lines.append("")
+    # recall@k table per arm
     header = "| mode | " + " | ".join(f"recall@{k}" for k in ks) + " |"
     sep = "|---|---|" + "---|" * len(ks)
     lines.append(header)
     lines.append(sep)
-    for mode in ("vector", "hybrid"):
+    for mode in result["arms"]:
         cells = [f"{result['aggregate'][mode][str(k)]['recall_at_k']:.3f}" for k in ks]
         lines.append(f"| {mode} | " + " | ".join(cells) + " |")
     lines.append("")
     lines.append("### Per question type (recall@5)")
     lines.append("")
-    lines.append("| type | n | vector | hybrid |")
-    lines.append("|---|---|---|---|")
+    lines.append(
+        "| type | n | " + " | ".join(result["arms"]) + " |"
+    )
+    lines.append("|---|---|---|---|" + "---|" * len(result["arms"]))
     for qtype, data in sorted(result["aggregate"].items()):
-        if qtype in ("vector", "hybrid"):
+        if qtype in result["arms"]:
             continue
-        lines.append(
-            f"| {qtype} | {data['n']} | {data.get('vector_recall@5', 0):.3f} "
-            f"| {data.get('hybrid_recall@5', 0):.3f} |"
-        )
+        row_cells = [f"{data[f'{m}_recall@5']:.3f}" for m in result["arms"]]
+        lines.append(f"| {qtype} | {data['n']} | " + " | ".join(row_cells) + " |")
     lines.append("")
     lines.append("### No-answer top-1 scores (choose a threshold later)")
     lines.append("")
@@ -600,19 +631,20 @@ def render_markdown(result: dict[str, Any]) -> str:
         if q["type"] != "no-answer":
             continue
         v = q["retrievals"]["vector@k=1"]["top1_score"]
-        h = q["retrievals"]["hybrid@k=1"]["top1_score"]
+        h = q["retrievals"]["hybrid@kw=0.2@k=1"]["top1_score"]
         lines.append(f"| {q['id']} | {v:.4f} | {h:.4f} |")
     lines.append("")
-    lines.append("### Hybrid worse than vector (per-k, any miss)")
+    lines.append("### Questions where a non-keyword arm missed but keyword hit (per-k)")
     lines.append("")
     any_worse = False
     for q in result["per_question"]:
         for k in ks:
-            v = q["retrievals"][f"vector@k={k}"]["hit"]
-            h = q["retrievals"][f"hybrid@k={k}"]["hit"]
-            if v and not h:
-                any_worse = True
-                lines.append(f"- {q['id']} ({q['type']}) hybrid@k={k} missed, vector hit")
+            v = q["retrievals"][f"keyword@k={k}"]["hit"]
+            for mode in result["arms"][1:]:
+                h = q["retrievals"][f"{mode}@k={k}"]["hit"]
+                if v and not h:
+                    any_worse = True
+                    lines.append(f"- {q['id']} ({q['type']}) {mode}@k={k} missed, keyword hit")
     if not any_worse:
         lines.append("- none")
     lines.append("")
@@ -639,17 +671,23 @@ def check_gate(
     tolerance: float,
 ) -> tuple[bool, str]:
     if baseline is None:
-        return True, "no baseline found; gate skipped (write one with --update-baseline)"
-    base_hybrid = baseline.get("aggregate", {}).get("hybrid", {}).get("5", {})
-    cur_hybrid = result["aggregate"]["hybrid"].get("5", {})
-    base_recall = base_hybrid.get("recall_at_k")
-    cur_recall = cur_hybrid.get("recall_at_k")
+        return False, (
+            "baseline.json not found; cannot gate recall@5 drop. "
+            "Create one with: `python eval/run_eval.py --update-baseline` "
+            "or retrieve the baseline from a previous run's artifact."
+        )
+    base_stats = baseline.get("aggregate", {}).get("hybrid@kw=0.2", {}).get("5")
+    cur_stats = result["aggregate"].get("hybrid@kw=0.2", {}).get("5")
+    if base_stats is None or cur_stats is None:
+        return True, "baseline lacks hybrid@kw=0.2 recall@5; gate skipped"
+    base_recall = base_stats.get("recall_at_k")
+    cur_recall = cur_stats.get("recall_at_k")
     if base_recall is None or cur_recall is None:
-        return True, "baseline lacks hybrid recall@5; gate skipped"
+        return True, "baseline lacks hybrid@kw=0.2 recall@5; gate skipped"
     drop = base_recall - cur_recall
     ok = drop <= tolerance
     detail = (
-        f"hybrid recall@5 baseline={base_recall:.3f} current={cur_recall:.3f} "
+        f"hybrid@kw=0.2 recall@5 baseline={base_recall:.3f} current={cur_recall:.3f} "
         f"drop={drop:.3f} tolerance={tolerance:.3f} -> {'PASS' if ok else 'FAIL'}"
     )
     return ok, detail
@@ -700,13 +738,14 @@ def main(argv: Iterable[str] | None = None) -> int:
     print(render_markdown(result))
     print(f"\nResults written to {result_path}")
 
-    baseline = load_baseline(args.baseline)
-    ok, detail = check_gate(result, baseline, args.tolerance)
-    print(f"Gate: {detail}")
     if args.update_baseline:
         args.baseline.write_text(json.dumps(result, indent=2), encoding="utf-8")
         print(f"Baseline updated at {args.baseline}")
         return 0
+
+    baseline = load_baseline(args.baseline)
+    ok, detail = check_gate(result, baseline, args.tolerance)
+    print(f"Gate: {detail}")
     return 0 if ok else 1
 
 
