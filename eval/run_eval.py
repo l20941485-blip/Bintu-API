@@ -703,24 +703,39 @@ def check_gate(
 ) -> tuple[bool, str]:
     if baseline is None:
         return False, (
-            "baseline.json not found; cannot gate recall@5 drop. "
+            "baseline.json not found; cannot gate recall drop. "
             "Create one with: `python eval/run_eval.py --update-baseline` "
             "or retrieve the baseline from a previous run's artifact."
         )
-    base_stats = baseline.get("aggregate", {}).get("hybrid@kw=0.2", {}).get("5")
-    cur_stats = result["aggregate"].get("hybrid@kw=0.2", {}).get("5")
-    if base_stats is None or cur_stats is None:
-        return True, "baseline lacks hybrid@kw=0.2 recall@5; gate skipped"
-    base_recall = base_stats.get("recall_at_k")
-    cur_recall = cur_stats.get("recall_at_k")
-    if base_recall is None or cur_recall is None:
-        return True, "baseline lacks hybrid@kw=0.2 recall@5; gate skipped"
-    drop = base_recall - cur_recall
-    ok = drop <= tolerance
+    base_agg = baseline.get("aggregate", {})
+    cur_agg = result.get("aggregate", {})
+    arms = [a for a in base_agg if not a.startswith("type:")]
+    checks = 0
+    failures: list[str] = []
+    worst = 0.0
+    for arm in arms:
+        for k, base_stats in base_agg[arm].items():
+            base_recall = (base_stats or {}).get("recall_at_k")
+            if base_recall is None:
+                continue
+            cur_recall = (cur_agg.get(arm, {}).get(k) or {}).get("recall_at_k")
+            checks += 1
+            if cur_recall is None:
+                failures.append(f"{arm}@{k} missing in current run")
+                continue
+            drop = base_recall - cur_recall
+            worst = max(worst, drop)
+            if drop > tolerance:
+                failures.append(f"{arm}@{k} {base_recall:.3f}->{cur_recall:.3f}")
+    if checks == 0:
+        return False, "baseline has no comparable recall entries"
+    ok = not failures
     detail = (
-        f"hybrid@kw=0.2 recall@5 baseline={base_recall:.3f} current={cur_recall:.3f} "
-        f"drop={drop:.3f} tolerance={tolerance:.3f} -> {'PASS' if ok else 'FAIL'}"
+        f"{checks} checks across {len(arms)} arms, worst drop={worst:.3f} "
+        f"tolerance={tolerance:.3f} -> {'PASS' if ok else 'FAIL'}"
     )
+    if failures:
+        detail += " | " + "; ".join(failures)
     return ok, detail
 
 
