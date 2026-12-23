@@ -16,7 +16,7 @@ from bintu.settings import Settings
 
 
 def _settings() -> Settings:
-    return Settings(api_key="")
+    return Settings(api_key="", require_auth=False)
 
 
 class TestNormalizeNumericIP:

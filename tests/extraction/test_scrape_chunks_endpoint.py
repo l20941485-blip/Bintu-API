@@ -16,6 +16,7 @@ class ScrapeChunksEndpointTests(unittest.IsolatedAsyncioTestCase):
         settings = Settings(
             api_key="",
             render_js_enabled=render_js_enabled,
+            require_auth=False,
         )
 
         request = MagicMock()

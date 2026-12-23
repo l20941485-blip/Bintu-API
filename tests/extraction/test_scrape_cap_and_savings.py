@@ -50,6 +50,7 @@ class ScrapeCapAndSavingsTests(unittest.TestCase):
 
         settings = Settings(
             api_key="",
+            require_auth=False,
         )
         self.app = create_app(settings)
         self.client = TestClient(self.app)

@@ -11,7 +11,7 @@ from bintu.settings import Settings
 
 class AmbiguousHostTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.settings = Settings(api_key="")
+        self.settings = Settings(api_key="", require_auth=False)
 
     def test_ambiguous_numeric_hosts_are_rejected_before_dns(self) -> None:
         urls = (

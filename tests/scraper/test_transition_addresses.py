@@ -53,7 +53,7 @@ class FakeConnection:
 
 class TransitionAddressTests(unittest.TestCase):
     def setUp(self):
-        self.settings = Settings(api_key="")
+        self.settings = Settings(api_key="", require_auth=False)
 
     def assert_rejects_wrapped_address(self, ipv6_address):
         connection = FakeConnection()
