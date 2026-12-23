@@ -1,0 +1,45 @@
+name: standalone-postgres
+
+# Validates that all Supabase migrations apply on vanilla PostgreSQL 16 + pgvector
+# without any Supabase-specific auth or extensions. Runs on every PR and push to
+# main. Does not connect to any remote or production database.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: standalone-postgres-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standalone-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: bintu
+          POSTGRES_PASSWORD: bintu
+          POSTGRES_DB: bintu_standalone
+        options: >-
+          --health-cmd "pg_isready -U bintu -d bintu_standalone"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply migrations and run smoke test
+        env:
+          BINTU_STANDALONE_DSN: "postgresql://bintu:bintu@localhost:5432/bintu_standalone"
+        run: |
+          chmod +x standalone/bootstrap/run-migrations.sh
+          ./standalone/bootstrap/run-migrations.sh "$BINTU_STANDALONE_DSN"
+          psql -v ON_ERROR_STOP=1 "$BINTU_STANDALONE_DSN" -f standalone/tests/smoke.sql
