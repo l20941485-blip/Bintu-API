@@ -619,7 +619,7 @@ def _aggregate(
             else:
                 value = 0.0
             entry[f"{mode}_recall@5"] = value
-        out[qtype] = entry
+        out[f"type:{qtype}"] = entry
     return out
 
 
@@ -649,10 +649,10 @@ def render_markdown(result: dict[str, Any]) -> str:
     )
     lines.append("|---|---|---|---|" + "---|" * len(result["arms"]))
     for qtype, data in sorted(result["aggregate"].items()):
-        if qtype in result["arms"]:
+        if not qtype.startswith("type:"):
             continue
         row_cells = [f"{data[f'{m}_recall@5']:.3f}" for m in result["arms"]]
-        lines.append(f"| {qtype} | {data['n']} | " + " | ".join(row_cells) + " |")
+        lines.append(f"| {qtype[5:]} | {data['n']} | " + " | ".join(row_cells) + " |")
     lines.append("")
     lines.append("### No-answer top-1 scores (choose a threshold later)")
     lines.append("")
