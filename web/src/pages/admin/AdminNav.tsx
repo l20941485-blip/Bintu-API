@@ -28,7 +28,7 @@ export function AdminNav() {
           {tab.label}
         </NavLink>
       ))}
-      <NavLink to="/" className="ml-auto px-3 py-1.5 text-slate-500 hover:underline">
+      <NavLink to="/app" className="ml-auto px-3 py-1.5 text-slate-500 hover:underline">
         Back to app
       </NavLink>
     </nav>

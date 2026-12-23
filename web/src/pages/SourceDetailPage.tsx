@@ -40,7 +40,7 @@ export function SourceDetailPage() {
           onRetry={() => refetch()}
         />
         <Link
-          to="/"
+          to="/app"
           className="inline-block mt-4 text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline"
         >
           ← Back to workspace
@@ -68,7 +68,7 @@ export function SourceDetailPage() {
     setActionError(null);
     try {
       await deleteMutation.mutateAsync(source.id);
-      navigate('/', { replace: true });
+      navigate('/app', { replace: true });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to delete source.');
     }
@@ -91,7 +91,7 @@ export function SourceDetailPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <Link
-        to="/"
+        to="/app"
         className="inline-block mb-6 text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline"
       >
         ← Back to workspace

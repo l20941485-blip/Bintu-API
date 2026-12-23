@@ -30,9 +30,9 @@ export function TopNav() {
 
             <nav className="flex items-center gap-1" aria-label="Main navigation">
               <Link
-                to="/"
+                to="/app"
                 className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                  isActive('/')
+                  isActive('/app')
                     ? 'bg-primary-50 text-primary-700 dark:bg-[#1E232D] dark:text-[#8AB4F8]'
                     : 'text-slate-600 hover:text-slate-800 hover:bg-slate-50 dark:text-[#94A3B8] dark:hover:text-[#E2E8F0] dark:hover:bg-[#1E232D]'
                 }`}
@@ -54,7 +54,7 @@ export function TopNav() {
 
           <div className="flex items-center gap-2">
             <Link
-              to="/"
+              to="/app"
               className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
             >
               + New source
