@@ -219,6 +219,8 @@ def _chunk_payloads(text: str, source_url: str, content_sha: str) -> list[dict[s
     try:
         from bintu.rag.ingestion_workflow import (
             DEFAULT_INGEST_MAX_TOKENS as max_tokens,
+        )
+        from bintu.rag.ingestion_workflow import (
             DEFAULT_INGEST_OVERLAP_TOKENS as overlap_tokens,
         )
     except ImportError:
