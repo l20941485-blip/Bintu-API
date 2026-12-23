@@ -128,9 +128,10 @@ def _connect(dsn: str) -> psycopg2.extensions.connection:
     # 'service_role', which is required for the ingest RPC's permission
     # check (auth.role() <> 'service_role'). This mirrors what the
     # standalone/bootstrap/00_supabase_compat.sql does via SQL
-    # SET LOCAL request.jwt.claim.role = 'service_role'.
+    # SET request.jwt.claim.role = 'service_role'.
+    conn.autocommit = True
     with conn.cursor() as cur:
-        cur.execute("SET LOCAL request.jwt.claim.role = 'service_role'")
+        cur.execute("SET request.jwt.claim.role = 'service_role'")
     conn.autocommit = False
     return conn
 
