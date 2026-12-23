@@ -187,21 +187,42 @@ def _naive_chunk(text: str, source_url: str, content_sha: str) -> list[dict[str,
     return chunks
 
 
+CHUNKER_COUNTS: dict[str, int] = {}
+FALLBACK_REASONS: list[str] = []
+
+
+def _count_chunks(chunks: list[dict[str, Any]]) -> None:
+    for c in chunks:
+        key = str(c.get("chunk_strategy"))
+        CHUNKER_COUNTS[key] = CHUNKER_COUNTS.get(key, 0) + 1
+
+
+def _fallback(reason: str, text: str, source_url: str, content_sha: str) -> list[dict[str, Any]]:
+    import sys as _sys
+
+    if reason not in FALLBACK_REASONS and len(FALLBACK_REASONS) < 5:
+        FALLBACK_REASONS.append(reason)
+        print(f"WARNING: chunker fell back to eval-naive: {reason}", file=_sys.stderr)
+    chunks = _naive_chunk(text, source_url, content_sha)
+    _count_chunks(chunks)
+    return chunks
+
+
 def _chunk_payloads(text: str, source_url: str, content_sha: str) -> list[dict[str, Any]]:
     try:
         from bintu.extraction.rag_chunking import chunk_markdown, make_chunk_id
-    except Exception:
-        return _naive_chunk(text, source_url, content_sha)
+    except Exception as exc:
+        return _fallback(f"import failed: {exc!r}", text, source_url, content_sha)
 
     try:
         chunks = chunk_markdown(text, source_url=source_url)
     except TypeError:
         try:
             chunks = chunk_markdown(text)
-        except Exception:
-            return _naive_chunk(text, source_url, content_sha)
-    except Exception:
-        return _naive_chunk(text, source_url, content_sha)
+        except Exception as exc:
+            return _fallback(f"chunk_markdown failed: {exc!r}", text, source_url, content_sha)
+    except Exception as exc:
+        return _fallback(f"chunk_markdown failed: {exc!r}", text, source_url, content_sha)
 
     payloads = []
     for chunk in chunks:
@@ -224,7 +245,10 @@ def _chunk_payloads(text: str, source_url: str, content_sha: str) -> list[dict[s
                 "content_sha256": getattr(chunk, "content_sha256", None) or content_sha,
             }
         )
-    return payloads or _naive_chunk(text, source_url, content_sha)
+    if not payloads:
+        return _fallback("chunker returned no chunks", text, source_url, content_sha)
+    _count_chunks(payloads)
+    return payloads
 
 
 def _document_id_for_source(conn: psycopg2.extensions.connection, source_url: str) -> str:
@@ -576,6 +600,7 @@ def run(
         "timestamp": datetime.now(UTC).isoformat(),
         "duration_seconds": round(time.time() - t0, 3),
         "embedding_model": EMBEDDING_MODEL,
+        "chunkers": dict(CHUNKER_COUNTS),
         "corpus_documents": len(docs),
         "questions": len(questions),
         "ks": list(ks),
@@ -729,6 +754,10 @@ def check_gate(
                 failures.append(f"{arm}@{k} {base_recall:.3f}->{cur_recall:.3f}")
     if checks == 0:
         return False, "baseline has no comparable recall entries"
+    base_ch = baseline.get("chunkers")
+    cur_ch = result.get("chunkers")
+    if base_ch is not None and cur_ch is not None and set(base_ch) != set(cur_ch):
+        failures.append(f"chunker mix changed {sorted(base_ch)}->{sorted(cur_ch)}")
     ok = not failures
     detail = (
         f"{checks} checks across {len(arms)} arms, worst drop={worst:.3f} "
