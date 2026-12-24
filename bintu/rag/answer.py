@@ -257,12 +257,19 @@ class RagAnswerService:
             )
         started_at = time.perf_counter()
 
+        import os as _os
+        fetch_limit = limit
+        if rerank.rerank_enabled() and mode == "question":
+            fetch_limit = max(
+                limit, int(_os.environ.get("RAG_RERANK_FETCH", "24"))
+            )
+
         search_method = self._retrieval_service.search
         parameters = inspect.signature(search_method).parameters
         if "access_context" in parameters:
             chunks = await search_method(
                 query=query,
-                limit=limit,
+                limit=fetch_limit,
                 access_context=access_context,
                 document_id=document_id,
             )
@@ -271,7 +278,7 @@ class RagAnswerService:
         ):
             chunks = await search_method(
                 query=query,
-                limit=limit,
+                limit=fetch_limit,
                 access_labels=access_context.permitted_access_labels,
                 owner_identity=access_context.user_id or None,
                 document_id=document_id,
@@ -279,7 +286,7 @@ class RagAnswerService:
         else:
             chunks = await search_method(
                 query=query,
-                limit=limit,
+                limit=fetch_limit,
                 document_id=document_id,
             )
 
