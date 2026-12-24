@@ -192,39 +192,42 @@
   },
   {
     "id": "rf-fact-transformer-bleu",
-    "type": "entity",
+    "type": "bank",
     "category": "research_fact",
     "query": "What BLEU score did the Transformer achieve on WMT 2014 English-to-German?",
-    "expected": null,
-    "needs_review": true,
-    "source_url": null,
-    "evidence_quote": null,
-    "must_include": null,
-    "must_not_include": null
+    "needs_review": false,
+    "doc": "D1",
+    "expect_abstain": false,
+    "expect_any": [
+      "28.4"
+    ]
   },
   {
     "id": "rf-fact-transformer-improvement",
-    "type": "entity",
+    "type": "bank",
     "category": "research_fact",
     "query": "How much did the Transformer improve over earlier best results on WMT 2014 English-to-German?",
-    "expected": null,
-    "needs_review": true,
-    "source_url": null,
-    "evidence_quote": null,
-    "must_include": null,
-    "must_not_include": null
+    "needs_review": false,
+    "doc": "D1",
+    "expect_abstain": false,
+    "expect_any": [
+      "2 BLEU",
+      "2.0 BLEU",
+      "over 2",
+      "more than 2"
+    ]
   },
   {
     "id": "rf-fact-transformer-task",
-    "type": "entity",
+    "type": "bank",
     "category": "research_fact",
     "query": "Which WMT 2014 task does the Transformer paper evaluate English-to-German on?",
-    "expected": null,
-    "needs_review": true,
-    "source_url": null,
-    "evidence_quote": null,
-    "must_include": null,
-    "must_not_include": null
+    "needs_review": false,
+    "doc": "D1",
+    "expect_abstain": false,
+    "expect_any": [
+      "translation"
+    ]
   },
   {
     "id": "rf-method-self-attention",
