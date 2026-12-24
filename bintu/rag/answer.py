@@ -719,10 +719,18 @@ class RagAnswerService:
                     c[2],
                 )
             )
+            per_clause = (
+                3
+                if re.match(r"\s*(?:explain|describe)\b", query, re.IGNORECASE)
+                else 1
+            )
+            added_here = 0
             for candidate in matching:
                 _, chunk_index, statement_index, _, _ = candidate
                 if add(chunk_index, statement_index):
-                    break
+                    added_here += 1
+                    if added_here >= per_clause:
+                        break
 
             if len(selected) >= 5:
                 break

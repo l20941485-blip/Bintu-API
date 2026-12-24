@@ -40,3 +40,14 @@ def test_question_lines_are_never_answers():
         (chunk,), "Why is escaping the middle-income trap harder today?"
     )
     assert out == []
+
+
+def test_explain_question_keeps_several_statements():
+    chunk = _chunk(
+        "The 3i strategy combines investment, infusion and innovation for middle-income countries. "
+        "Countries adopt the 3i strategy in stages as their incomes rise."
+    )
+    out = service(rfc_chunk())._select_evidence(
+        (chunk,), "Explain the 3i strategy recommended for middle-income countries."
+    )
+    assert len(out) == 2
