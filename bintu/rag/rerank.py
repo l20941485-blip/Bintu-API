@@ -1,10 +1,12 @@
 """Local cross-encoder reranking for answer-sentence selection."""
 from __future__ import annotations
 
+import logging
 import os
 import re
 import tempfile
 import threading
+import time
 
 _MODEL = os.environ.get("RAG_RERANK_MODEL", "ms-marco-MiniLM-L-12-v2")
 _CACHE = os.environ.get("RAG_RERANK_CACHE") or os.path.join(
@@ -34,15 +36,59 @@ def confidence_label(score: float) -> str:
     return "none"
 
 
+_DEFAULT_MODEL = "ms-marco-MiniLM-L-12-v2"
+_RETRY_SECONDS = 300.0
+_log = logging.getLogger(__name__)
+_failed_until = 0.0
+
+
+def _build_ranker():
+    from flashrank import Ranker
+
+    names = [_MODEL]
+    if _MODEL != _DEFAULT_MODEL:
+        names.append(_DEFAULT_MODEL)
+    last = None
+    for name in names:
+        try:
+            os.makedirs(_CACHE, exist_ok=True)
+            ranker = Ranker(model_name=name, cache_dir=_CACHE)
+            if name != _MODEL:
+                _log.warning("rerank model %s unavailable, using %s", _MODEL, name)
+            return ranker
+        except Exception as exc:
+            last = exc
+            _log.warning("rerank model %s failed to load: %r", name, exc)
+    raise RuntimeError("no rerank model could be loaded") from last
+
+
 def _get_ranker():
-    global _ranker
-    if _ranker is None:
-        with _lock:
-            if _ranker is None:
-                from flashrank import Ranker
-                os.makedirs(_CACHE, exist_ok=True)
-                _ranker = Ranker(model_name=_MODEL, cache_dir=_CACHE)
+    global _ranker, _failed_until
+    if _ranker is not None:
+        return _ranker
+    with _lock:
+        if _ranker is not None:
+            return _ranker
+        if time.monotonic() < _failed_until:
+            raise RuntimeError("reranker unavailable (cooling down)")
+        try:
+            _ranker = _build_ranker()
+        except Exception:
+            _failed_until = time.monotonic() + _RETRY_SECONDS
+            raise
     return _ranker
+
+
+def warm_up() -> bool:
+    """Load the model at startup so a broken setup shows in deploy logs."""
+    if not rerank_enabled():
+        return False
+    try:
+        _get_ranker()
+        return True
+    except Exception:
+        _log.exception("rerank warm-up failed")
+        return False
 
 
 def score_passages(query: str, passages: list[str]) -> list[float]:

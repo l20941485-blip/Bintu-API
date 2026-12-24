@@ -61,7 +61,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 # Bake the reranker model into the image so requests never download it.
 ENV RAG_RERANK_CACHE=/opt/flashrank
-RUN python -c "from flashrank import Ranker; Ranker(model_name='ms-marco-MiniLM-L-12-v2', cache_dir='/opt/flashrank')" \
+RUN python -c "from flashrank import Ranker; Ranker(model_name='ms-marco-MiniLM-L-12-v2', cache_dir='/opt/flashrank'); Ranker(model_name='ms-marco-TinyBERT-L-2-v2', cache_dir='/opt/flashrank')" \
     && chmod -R a+rX /opt/flashrank
 
 # Install the Chromium browser binary without Playwright's apt-based dependency bootstrap.

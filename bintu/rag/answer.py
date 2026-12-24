@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from bintu.rag import rerank
-
 import inspect
 import math
 import re
@@ -12,6 +10,7 @@ from dataclasses import dataclass
 from typing import ClassVar, Literal
 
 from bintu.access.models import AccessContext
+from bintu.rag import rerank
 from bintu.rag.citation_verification import verify_citation
 
 VerificationStatus = Literal[
@@ -528,7 +527,7 @@ class RagAnswerService:
         )
         scored = [
             (round(s + rerank.answer_type_bonus(query, c[4]), 2), i, c)
-            for i, (s, c) in enumerate(zip(base, pool))
+            for i, (s, c) in enumerate(zip(base, pool, strict=True))
         ]
         scored = [t for t in scored if t[0] >= rerank.low_threshold()]
         scored.sort(key=lambda t: (-t[0], t[1]))
@@ -540,7 +539,7 @@ class RagAnswerService:
         )
         return max(
             b + rerank.answer_type_bonus(query, s)
-            for b, (_, s, _) in zip(base, evidence)
+            for b, (_, s, _) in zip(base, evidence, strict=True)
         )
 
     _MAX_RELATED_PASSAGES = 2
