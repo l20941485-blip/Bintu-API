@@ -88,6 +88,7 @@ class RagAnswer:
     retrieved_chunks: tuple[RetrievedChunk, ...]
     insufficient_evidence: bool
     abstention_reason: str | None = None
+    related_passages: tuple[RagCitation, ...] = ()
 
 
 _GENERIC_QUERY_WORDS = frozenset(
@@ -281,12 +282,16 @@ class RagAnswerService:
         evidence = self._select_evidence(chunks, query)
 
         if not evidence:
+            related = await self._related_passages(
+                chunks, query, access_context=access_context
+            )
             answer = RagAnswer(
                 answer="",
                 citations=(),
                 retrieved_chunks=tuple(chunks),
                 insufficient_evidence=True,
                 abstention_reason="below_term_threshold",
+                related_passages=related,
             )
             self._record(
                 query=query,
@@ -368,6 +373,51 @@ class RagAnswerService:
             started_at=started_at,
         )
         return answer
+
+    _MAX_RELATED_PASSAGES = 2
+
+    async def _related_passages(
+        self,
+        chunks: tuple[RetrievedChunk, ...],
+        query: str,
+        *,
+        access_context: AccessContext,
+    ) -> tuple[RagCitation, ...]:
+        query_terms = self._query_terms(query)
+        content_terms = self._content_terms(query_terms)
+        if not content_terms:
+            return ()
+        entities = self._entity_terms(query) & query_terms
+        min_count = 1 if entities else min(2, len(content_terms))
+        candidates = [
+            c
+            for c in self._score_candidates(chunks, query_terms)
+            if self._content_match_count(c, content_terms) >= min_count
+            and self._has_entity_terms(c[4], self._candidate_path(c), entities)
+            and not self._is_low_information(c[4])
+        ]
+        candidates.sort(
+            key=lambda c: (
+                -self._content_match_count(c, content_terms),
+                c[1],
+                c[2],
+            )
+        )
+        passages: list[RagCitation] = []
+        seen: set[str] = set()
+        for _, _, _, chunk, statement in candidates:
+            if chunk.chunk_id in seen:
+                continue
+            citation = await self._to_citation(
+                chunk, access_context=access_context, statements=(statement,)
+            )
+            if citation is None:
+                continue
+            seen.add(chunk.chunk_id)
+            passages.append(citation)
+            if len(passages) >= self._MAX_RELATED_PASSAGES:
+                break
+        return tuple(passages)
 
     def _qualifiers_satisfied(
         self,
