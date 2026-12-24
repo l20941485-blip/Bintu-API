@@ -42,6 +42,17 @@ _log = logging.getLogger(__name__)
 _failed_until = 0.0
 
 
+def _log_rss(label):
+    try:
+        with open("/proc/self/status", encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("VmRSS:"):
+                    _log.info("rerank rss %s: %s", label, line.split(":", 1)[1].strip())
+                    return
+    except OSError:
+        return
+
+
 def _build_ranker():
     from flashrank import Ranker
 
@@ -73,6 +84,7 @@ def _get_ranker():
             raise RuntimeError("reranker unavailable (cooling down)")
         try:
             _ranker = _build_ranker()
+            _log_rss("model loaded")
         except Exception:
             _failed_until = time.monotonic() + _RETRY_SECONDS
             raise
@@ -102,6 +114,7 @@ def score_passages(query: str, passages: list[str]) -> list[float]:
     scores = [0.0] * len(passages)
     for item in _get_ranker().rerank(request):
         scores[int(item["id"])] = float(item["score"])
+    _log_rss(f"scored {len(passages)} passages")
     return scores
 
 
