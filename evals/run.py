@@ -249,6 +249,9 @@ def main() -> int:
     print("\nanswer_ok       ", pct(rows, "answer_ok"))
     for cat, rep in sorted(category_report(cases, rows).items()):
         print(f"  {cat:<22} answer_ok={rep['answer_ok']} citation={rep['citation_present']} span={rep['span_non_null']} verified={rep['verified']} covers={rep['citation_covers_answer']} p50={rep['latency']['p50']} p90={rep['latency']['p90']}")
+    if any(r['id'].startswith('bank-q') for r in rows):
+        from evals.bank import format_summary, summary
+        print(format_summary(summary(rows)))
     return 0
 
 
