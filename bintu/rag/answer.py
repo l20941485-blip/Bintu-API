@@ -838,13 +838,24 @@ class RagAnswerService:
         re.IGNORECASE,
     )
 
+    _CONTRIBUTION_WORDS = (
+        "contribution contributions contribute contributed propose proposes "
+        "proposed introduce introduces introduced"
+    )
+
     def _expand_evidence_terms(self, terms):
-        group = getattr(self, "_syn_group_cache", None)
-        if group is None:
-            group = self._terms(self._SYNONYM_WORDS)
-            self._syn_group_cache = group
+        groups = getattr(self, "_syn_groups_cache", None)
+        if groups is None:
+            groups = (
+                self._terms(self._SYNONYM_WORDS),
+                self._terms(self._CONTRIBUTION_WORDS),
+            )
+            self._syn_groups_cache = groups
         terms = frozenset(terms)
-        return terms | group if terms & group else terms
+        for group in groups:
+            if terms & group:
+                terms = terms | group
+        return terms
 
     def _satisfies_agent(self, query: str, statement: str) -> bool:
         if not self._AGENT_QUERY_RE.match(query):
