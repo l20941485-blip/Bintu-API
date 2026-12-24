@@ -201,6 +201,36 @@ class RagAnswerService:
         self._observer = observer
         self._revision_source_repository = revision_source_repository
 
+    def _focus_query(self, query: str) -> str:
+        content = self._content_terms(self._query_terms(query))
+        words = re.findall(r"[A-Za-z0-9][\w.-]*", query)
+        kept = [w for w in words if self._terms(w) & content]
+        return " ".join(kept)
+
+    async def _search_chunks(
+        self, search_method, parameters, query, limit, access_context, document_id
+    ):
+        if "access_context" in parameters:
+            return await search_method(
+                query=query,
+                limit=limit,
+                access_context=access_context,
+                document_id=document_id,
+            )
+        if "owner_identity" in parameters or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in parameters.values()
+        ):
+            return await search_method(
+                query=query,
+                limit=limit,
+                access_labels=access_context.permitted_access_labels,
+                owner_identity=access_context.user_id or None,
+                document_id=document_id,
+            )
+        return await search_method(
+            query=query, limit=limit, document_id=document_id
+        )
+
     async def answer(
         self,
         *,
@@ -351,6 +381,20 @@ class RagAnswerService:
                     break
         if not evidence:
             evidence = self._select_evidence(chunks, query)
+        if not evidence and document_id is not None:
+            focus = self._focus_query(query)
+            if focus and focus != query:
+                extra = await self._search_chunks(
+                    search_method, parameters, focus, limit,
+                    access_context, document_id,
+                )
+                known = {chunk.chunk_id for chunk in chunks}
+                new = tuple(c for c in extra if c.chunk_id not in known)
+                if new:
+                    merged = (*chunks, *new)
+                    evidence = self._select_evidence(merged, query)
+                    if evidence:
+                        chunks = merged
 
         if not evidence:
             related = await self._related_passages(
