@@ -1132,6 +1132,8 @@ async def _call_assistant_tool_impl(
             "answer": answer.answer,
             "insufficient_evidence": answer.insufficient_evidence,
             "abstention_reason": answer.abstention_reason,
+            "evidence_score": answer.evidence_score,
+            "evidence_confidence": answer.confidence,
             "status": (
                 "answered"
                 if not answer.insufficient_evidence
