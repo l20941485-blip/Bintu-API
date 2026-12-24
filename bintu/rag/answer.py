@@ -570,12 +570,12 @@ class RagAnswerService:
         return 0
 
     _PROBLEM_STRONG_RE = re.compile(
-        r"\b(?:because of|due to|harder|precludes?|constraint|bottleneck|"
+        r"\b(?:because of|harder|precludes?|constraint|bottleneck|"
         r"drawbacks?|limitations?)\b",
         re.IGNORECASE,
     )
     _PROBLEM_CUE_RE = re.compile(
-        r"\b(?:because of|due to|constraint|precludes?|bottleneck|harder|"
+        r"\b(?:because of|due to|constraint|precludes?|bottleneck|harder|recurren\w*|"
         r"difficult|challenges?|limitations?|drawbacks?|however|"
         r"sequential|parallel\w*)\b",
         re.IGNORECASE,
