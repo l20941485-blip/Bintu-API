@@ -319,9 +319,9 @@ class RagAnswerService:
             )
             return answer
 
-        evidence = self._select_evidence(chunks, query)
+        evidence = self._overview_fallback(chunks, query)
         if not evidence:
-            evidence = self._overview_fallback(chunks, query)
+            evidence = self._select_evidence(chunks, query)
 
         if not evidence:
             related = await self._related_passages(
@@ -636,6 +636,7 @@ class RagAnswerService:
                     candidate[4], self._candidate_path(candidate), content_terms
                 )
                 and not self._is_low_information(candidate[4])
+                and not candidate[4].rstrip().endswith("?")
                 and self._satisfies_quantity(candidate[4], clause_terms)
                 and self._satisfies_agent(query, candidate[4])
                 and self._respects_exclusion(
@@ -682,6 +683,7 @@ class RagAnswerService:
 
             matching.sort(
                 key=lambda c: (
+                    -self._quantity_digit_bonus(query, c[4]),
                     -self._row_label_bonus(c[4], content_terms),
                     -self._weighted_score(c, clause_terms, weights),
                     c[1],
@@ -738,6 +740,18 @@ class RagAnswerService:
                     added += 1
                 following += 1
 
+        if re.match(r"\s*why\b", query, re.IGNORECASE):
+            for chunk_index, statement_index in primary_positions:
+                if statement_index == 0 or len(selected) >= 5:
+                    continue
+                previous = statements_by_chunk[chunk_index][statement_index - 1]
+                if (
+                    len(previous.split()) >= 6
+                    and not self._is_low_information(previous)
+                    and not previous.rstrip().endswith(("?", ":"))
+                ):
+                    add(chunk_index, statement_index - 1)
+
         ordered_indexes = sorted(
             range(len(selected)),
             key=lambda index: selected_keys[index],
@@ -769,6 +783,12 @@ class RagAnswerService:
         if len(normalized) < 10:
             return True
         return cls._is_procedural_lead_in(statement)
+
+    @staticmethod
+    def _quantity_digit_bonus(query: str, statement: str) -> int:
+        if re.match(r"\s*how\s+(?:many|much)\b", query, re.IGNORECASE):
+            return 1 if re.search(r"\d", statement) else 0
+        return 0
 
     def _satisfies_quantity(
         self, statement: str, clause_terms: frozenset[str]
