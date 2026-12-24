@@ -137,6 +137,16 @@ _OVERVIEW_SECTION_RE = re.compile(
     r"\b(?:abstract|introduction|summary|conclusions?|overview|main messages?)\b",
     re.IGNORECASE,
 )
+_OVERVIEW_SECTION_RANKS = (
+    ("abstract", 0),
+    ("executive summary", 1),
+    ("main messages", 1),
+    ("key messages", 1),
+    ("summary", 2),
+    ("overview", 2),
+    ("introduction", 3),
+    ("conclusion", 4),
+)
 _OVERVIEW_WORDS = ["central", "main", "key", "core", "primary", "claim", "claims", "contribution", "contributions", "idea", "finding", "findings", "argument", "point", "innovation", "message", "paper", "document", "article", "report", "study", "research", "introduced", "introduce", "summarize", "summarise", "summary", "sentence", "one"]
 _CLAIM_CUE_RE = re.compile(
     r"\b(?:we\s+(?:propose|present|introduce|show|argue|find|develop)|"
@@ -520,6 +530,12 @@ class RagAnswerService:
 
         return candidates
 
+    @staticmethod
+    def _overview_rank(heading_path: tuple[str, ...]) -> int | None:
+        path = " ".join(heading_path).lower()
+        ranks = [rank for key, rank in _OVERVIEW_SECTION_RANKS if key in path]
+        return min(ranks) if ranks else None
+
     def _overview_fallback(
         self, chunks: tuple[RetrievedChunk, ...], query: str
     ) -> list[tuple[RetrievedChunk, str, int]]:
@@ -529,8 +545,10 @@ class RagAnswerService:
         topic = frozenset(
             self._content_terms(self._query_terms(query)) - skip
         )
-        for chunk in chunks:
-            if not any(_OVERVIEW_SECTION_RE.search(h) for h in chunk.heading_path):
+        best: tuple[tuple[int, int], RetrievedChunk, str] | None = None
+        for index, chunk in enumerate(chunks):
+            rank = self._overview_rank(chunk.heading_path)
+            if rank is None:
                 continue
             if topic and not (
                 topic & self._terms(" ".join((*chunk.heading_path, chunk.text)))
@@ -539,11 +557,16 @@ class RagAnswerService:
             for statement in self._candidate_statements(chunk.text):
                 if len(statement.split()) < 8:
                     continue
+                if statement.rstrip().endswith("?"):
+                    continue
                 if self._is_low_information(statement):
                     continue
-                if _CLAIM_CUE_RE.search(statement):
-                    return [(chunk, statement, 0)]
-        return []
+                if not _CLAIM_CUE_RE.search(statement):
+                    continue
+                if best is None or (rank, index) < best[0]:
+                    best = ((rank, index), chunk, statement)
+                break
+        return [(best[1], best[2], 0)] if best else []
 
     def _select_evidence(
         self,

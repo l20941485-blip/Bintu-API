@@ -26,9 +26,19 @@ RESULTS_DIR = Path("evals/results")
 
 
 DOC_ANCHORS = {
-    "D1": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms",
-    "D2": "The Framework is intended to be voluntary, rights-preserving, non-sector-specific, and use-case agnostic",
-    "D3": "Since the 1990s, only 34 middle-income economies have succeeded",
+    "D1": [
+        "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms",
+        "Transformer encoder decoder stack of identical layers",
+        "scaled dot-product attention",
+    ],
+    "D2": [
+        "The Framework is intended to be voluntary, rights-preserving, non-sector-specific, and use-case agnostic",
+        "AI RMF Core Govern Map Measure Manage",
+    ],
+    "D3": [
+        "Since the 1990s, only 34 middle-income economies have succeeded",
+        "middle-income trap",
+    ],
 }
 
 
@@ -224,13 +234,16 @@ def compare(a_path: str, b_path: str) -> str:
 
 def resolve_doc_ids(key: str) -> dict[str, str]:
     out: dict[str, str] = {}
-    for doc, anchor in DOC_ANCHORS.items():
-        _, body, _ = ask(key, anchor)
-        cites = body.get("citations") or []
-        if cites:
-            out[doc] = cites[0]["document_id"]
-        else:
-            print(f"WARN: could not resolve {doc}; its cases run unscoped")
+    for doc, anchors in DOC_ANCHORS.items():
+        for anchor in anchors:
+            _, body, _ = ask(key, anchor)
+            cites = body.get("citations") or []
+            if cites:
+                out[doc] = cites[0]["document_id"]
+                break
+    missing = [d for d in DOC_ANCHORS if d not in out]
+    if missing:
+        raise SystemExit(f"could not resolve documents {missing}; rerun or use --unscoped")
     print("scoped documents:", {k: v[:8] for k, v in out.items()})
     return out
 
@@ -239,6 +252,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run the Bintu eval suite")
     parser.add_argument("--compare", nargs=2, metavar=("A", "B"), help="compare two result files")
     parser.add_argument("--unscoped", action="store_true", help="do not send document_id")
+    parser.add_argument("--only", help="comma-separated case ids to run")
     args = parser.parse_args()
 
     if args.compare:
@@ -250,7 +264,10 @@ def main() -> int:
     doc_ids = {} if args.unscoped else resolve_doc_ids(key)
     rows = []
     skipped = 0
+    only = set(args.only.split(",")) if args.only else None
     for c in cases:
+        if only and c["id"] not in only:
+            continue
         if c.get("needs_review"):
             skipped += 1
             print(f"SKIP {c['id']} (needs_review)")

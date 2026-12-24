@@ -191,7 +191,7 @@ class RagAnswerCitation(BaseModel):
 
 class RagAnswerRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
-    limit: int = Field(default=5, ge=1, le=20)
+    limit: int = Field(default=10, ge=1, le=20)
     organization_id: str | None = Field(default=None, min_length=1, max_length=100)
     collection_id: str | None = Field(default=None, min_length=1, max_length=100)
     document_id: str | None = Field(default=None, min_length=1, max_length=100)
