@@ -655,6 +655,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                 answer="Summary answer.",
                 insufficient_evidence=False,
                 abstention_reason=None,
+                related_passages=(),
                 citations=[
                     SimpleNamespace(
                         chunk_id="chk_0",
@@ -709,6 +710,89 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
     assert payload["citations"][0]["quote"] == "Summary answer."
     assert payload["citations"][0]["citation_origin"] == "stored_offsets"
     assert payload["abstention_reason"] is None
+    assert payload["status"] == "answered"
+    assert payload["related_passages"] == []
+
+
+def test_ask_knowledge_returns_partial_status_with_related_passages(monkeypatch) -> None:
+    import asyncio
+    import json
+    from types import SimpleNamespace
+
+    from bintu.mcp import assistant as assistant_module
+
+    async def _valid_access_context(_request, **_kwargs):
+        return _access_context("user_42")
+
+    class _FakeRepo:
+        def __init__(self, _client) -> None:
+            pass
+
+    class _FakeRetrieval:
+        def __init__(self, _repo) -> None:
+            pass
+
+    class _FakeAnswerService:
+        def __init__(self, _retrieval) -> None:
+            pass
+
+        async def answer(self, *, query, limit, access_context, document_id, mode="question"):
+            return SimpleNamespace(
+                answer="",
+                insufficient_evidence=True,
+                abstention_reason="below_term_threshold",
+                citations=[],
+                related_passages=[
+                    SimpleNamespace(
+                        chunk_id="chk_rel",
+                        revision_id="rev_1",
+                        document_id="00000000-0000-4000-8000-000000000001",
+                        source_url="https://example.com/doc",
+                        final_url="https://example.com/doc",
+                        heading_path=("Intro",),
+                        char_start=0,
+                        char_end=31,
+                        quote="The Transformer was proposed.",
+                        citation_origin="stored_offsets",
+                    )
+                ],
+            )
+
+    monkeypatch.setattr(
+        assistant_module, "_resolve_knowledge_access_context", _valid_access_context
+    )
+    monkeypatch.setattr(assistant_module, "SupabaseRetrievalRepository", _FakeRepo)
+    monkeypatch.setattr(assistant_module, "RagRetrievalService", _FakeRetrieval)
+    monkeypatch.setattr(assistant_module, "RagAnswerService", _FakeAnswerService)
+
+    req = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(supabase_client=object())),
+        state=SimpleNamespace(),
+    )
+    res = asyncio.run(
+        assistant_module.call_assistant_tool(
+            req,
+            SimpleNamespace(),
+            "req_partial",
+            {
+                "arguments": {
+                    "domain": "knowledge",
+                    "action": "ask_knowledge",
+                    "document_id": "00000000-0000-4000-8000-000000000001",
+                    "query": "How many layers does the Transformer encoder have?",
+                }
+            },
+        )
+    )
+    assert not res.get("isError")
+    payload = json.loads(res["content"][0]["text"])
+    assert payload["status"] == "partial"
+    assert payload["answer"] == ""
+    assert payload["insufficient_evidence"] is True
+    assert payload["abstention_reason"] == "below_term_threshold"
+    assert payload["citations"] == []
+    assert [p["chunk_id"] for p in payload["related_passages"]] == ["chk_rel"]
+    assert payload["related_passages"][0]["quote"] == "The Transformer was proposed."
 
 
 def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> None:

@@ -88,6 +88,7 @@ class RagAnswer:
     retrieved_chunks: tuple[RetrievedChunk, ...]
     insufficient_evidence: bool
     abstention_reason: str | None = None
+    related_passages: tuple[RagCitation, ...] = ()
 
 
 _GENERIC_QUERY_WORDS = frozenset(
@@ -111,7 +112,8 @@ _ASKED_NOUN_RE = re.compile(
 # Question-form words with no topical meaning; excluded from the coverage
 # denominator so they cannot cause an otherwise supported answer to abstain.
 _QUESTION_SCAFFOLD_WORDS = frozenset(
-    {"again", "being", "frequently", "try"}
+    {"again", "being", "frequently", "try", "summarize", "summarise",
+     "sentence", "work", "works", "working"}
 )
 
 _DEICTIC_RE = re.compile(
@@ -281,12 +283,16 @@ class RagAnswerService:
         evidence = self._select_evidence(chunks, query)
 
         if not evidence:
+            related = await self._related_passages(
+                chunks, query, access_context=access_context
+            )
             answer = RagAnswer(
                 answer="",
                 citations=(),
                 retrieved_chunks=tuple(chunks),
                 insufficient_evidence=True,
                 abstention_reason="below_term_threshold",
+                related_passages=related,
             )
             self._record(
                 query=query,
@@ -354,7 +360,7 @@ class RagAnswerService:
 
         answer = RagAnswer(
             answer=" ".join(
-            statement.strip() for _, statement, _ in evidence
+            " ".join(statement.split()) for _, statement, _ in evidence
         ),
             citations=tuple(citations),
             retrieved_chunks=tuple(chunks),
@@ -368,6 +374,51 @@ class RagAnswerService:
             started_at=started_at,
         )
         return answer
+
+    _MAX_RELATED_PASSAGES = 2
+
+    async def _related_passages(
+        self,
+        chunks: tuple[RetrievedChunk, ...],
+        query: str,
+        *,
+        access_context: AccessContext,
+    ) -> tuple[RagCitation, ...]:
+        query_terms = self._query_terms(query)
+        content_terms = self._content_terms(query_terms)
+        if not content_terms:
+            return ()
+        entities = self._entity_terms(query) & query_terms
+        min_count = 1 if entities else min(2, len(content_terms))
+        candidates = [
+            c
+            for c in self._score_candidates(chunks, query_terms)
+            if self._content_match_count(c, content_terms) >= min_count
+            and self._has_entity_terms(c[4], self._candidate_path(c), entities)
+            and not self._is_low_information(c[4])
+        ]
+        candidates.sort(
+            key=lambda c: (
+                -self._content_match_count(c, content_terms),
+                c[1],
+                c[2],
+            )
+        )
+        passages: list[RagCitation] = []
+        seen: set[str] = set()
+        for _, _, _, chunk, statement in candidates:
+            if chunk.chunk_id in seen:
+                continue
+            citation = await self._to_citation(
+                chunk, access_context=access_context, statements=(statement,)
+            )
+            if citation is None:
+                continue
+            seen.add(chunk.chunk_id)
+            passages.append(citation)
+            if len(passages) >= self._MAX_RELATED_PASSAGES:
+                break
+        return tuple(passages)
 
     def _qualifiers_satisfied(
         self,
@@ -838,13 +889,25 @@ class RagAnswerService:
         re.IGNORECASE,
     )
 
+    _CONTRIBUTION_WORDS = (
+        "contribution contributions contribute contributed propose proposes "
+        "proposed introduce introduces introduced innovation innovations "
+        "innovative idea ideas"
+    )
+
     def _expand_evidence_terms(self, terms):
-        group = getattr(self, "_syn_group_cache", None)
-        if group is None:
-            group = self._terms(self._SYNONYM_WORDS)
-            self._syn_group_cache = group
+        groups = getattr(self, "_syn_groups_cache", None)
+        if groups is None:
+            groups = (
+                self._terms(self._SYNONYM_WORDS, initialisms=False),
+                self._terms(self._CONTRIBUTION_WORDS, initialisms=False),
+            )
+            self._syn_groups_cache = groups
         terms = frozenset(terms)
-        return terms | group if terms & group else terms
+        for group in groups:
+            if terms & group:
+                terms = terms | group
+        return terms
 
     def _satisfies_agent(self, query: str, statement: str) -> bool:
         if not self._AGENT_QUERY_RE.match(query):
@@ -996,17 +1059,32 @@ class RagAnswerService:
                 or re.match(r"^(?:[-*\u2022]|\d+[.)])\s", stripped)
             ):
                 flush()
-            buffer.append(stripped)
+            buffer.append(raw_line.rstrip())
         flush()
 
         statements: list[str] = []
         for block in blocks:
             statements.extend(
                 statement.strip()
-                for statement in re.split(r"(?<=[.!?])\s+|;\s+", block)
+                for statement in self._SENTENCE_SPLIT_RE.split(block)
                 if statement.strip()
+                and not self._is_caption_or_math(statement.strip())
             )
         return statements
+
+    _SENTENCE_SPLIT_RE = re.compile(
+        r"(?<=[.!?])(?<!\bP\.L\.)(?<!\bU\.S\.)(?<!\bNo\.)(?<!\bFig\.)"
+        r"(?<!\bEq\.)(?<!\bSec\.)(?<!\bDr\.)(?<!\bMr\.)(?<!\bMrs\.)(?<!\bSt\.)"
+        r"\s+(?![a-z])|;\s+"
+    )
+    _CAPTION_RE = re.compile(r"^(?:Figure|Fig\.|Table)\s*\d+[A-Za-z]?\s*[:.]", re.IGNORECASE)
+    _LATEX_RE = re.compile(
+        r"\\(?:mathrm|mathbf|frac|sqrt|text|displaystyle|cdot|sum|left|right|times)\b|[_^]\{"
+    )
+
+    @classmethod
+    def _is_caption_or_math(cls, statement: str) -> bool:
+        return bool(cls._CAPTION_RE.match(statement) or cls._LATEX_RE.search(statement))
 
     _REFERENCE_HEADINGS = frozenset({
         "references", "external links", "further reading", "notes",
@@ -1069,7 +1147,25 @@ class RagAnswerService:
             score = 0.25 * sum(weights.get(term, 1.0) for term in heading_only)
         if self._LEADING_PRONOUN_RE.match(candidate[4].strip()):
             score *= 0.6
+        if terms & self._terms(
+            " ".join(self._OVERVIEW_CUES), initialisms=False
+        ) and any(
+            self._OVERVIEW_HEADING_RE.match(str(h).strip())
+            for h in candidate[3].heading_path
+        ):
+            score *= 1.5
         return score
+
+    _OVERVIEW_CUES = (
+        "contribution", "contributions", "innovation", "innovative", "idea",
+        "claim", "claims", "purpose", "goal", "summary", "overview", "novel",
+        "proposed", "introduced",
+    )
+    _OVERVIEW_HEADING_RE = re.compile(
+        r"^(?:\d+(?:\.\d+)*\.?\s*)?(?:abstract|introduction|conclusions?|summary|"
+        r"overview|executive summary|main messages|key messages)\b",
+        re.IGNORECASE,
+    )
 
     def _is_ambiguous_reference(self, query: str) -> bool:
         """True when a pronoun points at nothing the question names."""
@@ -1081,7 +1177,7 @@ class RagAnswerService:
     def _query_terms(self, query: str) -> frozenset[str]:
         return frozenset(
             term
-            for term in self._terms(query)
+            for term in self._terms(query, initialisms=False)
             if term and term not in _STOPWORDS
         )
 
@@ -1104,12 +1200,26 @@ class RagAnswerService:
         matched_terms = query_terms & statement_terms
         return len(matched_terms) >= self._min_matches_required(query_terms)
 
-    def _terms(self, text: str) -> frozenset[str]:
-        return frozenset(
+    def _terms(self, text: str, *, initialisms: bool = True) -> frozenset[str]:
+        terms = {
             self._normalize_term(term)
             for term in re.findall(r"\w+", text)
             if term
-        )
+        }
+        if initialisms:
+            terms |= self._initialism_terms(text)
+        return frozenset(terms)
+
+    def _initialism_terms(self, text: str) -> frozenset[str]:
+        words = re.findall(r"[A-Za-z]+", text)
+        found: set[str] = set()
+        for size in (2, 3):
+            for i in range(len(words) - size + 1):
+                window = words[i : i + size]
+                if any(len(w) < 3 or w.casefold() in _STOPWORDS for w in window):
+                    continue
+                found.add("".join(w[0] for w in window).casefold())
+        return frozenset(found)
 
     def _normalize_term(self, term: str) -> str:
         normalized = term.casefold()

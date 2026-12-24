@@ -172,6 +172,18 @@ The answerer is extractive; it does not generate unsupported multi-hop
 reasoning. An empty answer with `insufficient_evidence=true` is an intentional
 refusal when retrieved evidence is not adequate.
 
+Responses also include a computed `status` and a `related_passages` list.
+`status` is `answered` when an answer was produced, `partial` when the request
+abstained but nearby evidence is available, and `insufficient_evidence` when
+there is neither an answer nor related evidence. `related_passages` uses the
+same citation shape as `citations`, holds at most two passages, and is empty
+unless the abstention reason is `below_term_threshold`. Passages are returned
+only when they mention the question's named subject, or at least two of its
+content terms when no subject is named. For `partial` results `answer` stays
+empty and `citations` is empty; clients must present related passages as nearby
+evidence, never as an answer. The MCP `ask_knowledge` tool returns the same
+`status` and `related_passages` fields.
+
 The document-detail endpoint intentionally returns short previews, not the
 whole document. Continue reading by opening its source URL or ask a
 document-scoped question using `document_id`; citations link back to the

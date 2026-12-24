@@ -1132,6 +1132,26 @@ async def _call_assistant_tool_impl(
             "answer": answer.answer,
             "insufficient_evidence": answer.insufficient_evidence,
             "abstention_reason": answer.abstention_reason,
+            "status": (
+                "answered"
+                if not answer.insufficient_evidence
+                else ("partial" if answer.related_passages else "insufficient_evidence")
+            ),
+            "related_passages": [
+                {
+                    "chunk_id": citation.chunk_id,
+                    "revision_id": citation.revision_id,
+                    "document_id": citation.document_id,
+                    "source_url": citation.source_url,
+                    "final_url": citation.final_url,
+                    "heading_path": list(citation.heading_path),
+                    "char_start": citation.char_start,
+                    "char_end": citation.char_end,
+                    "quote": citation.quote,
+                    "citation_origin": citation.citation_origin,
+                }
+                for citation in answer.related_passages
+            ],
             "citations": [
                 {
                     "chunk_id": citation.chunk_id,
