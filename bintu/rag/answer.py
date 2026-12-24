@@ -553,6 +553,27 @@ class RagAnswerService:
             return True
         return any(_QUALIFIER_PHRASES.search(s) for _, s, _ in evidence)
 
+    _PROBLEM_QUERY_RE = re.compile(
+        r"\b(?:why|problems?|harder|challenges?|limitations?|drawbacks?|"
+        r"difficult\w*|obstacles?)\b",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def _problem_cue_bonus(cls, query: str, statement: str) -> int:
+        if not cls._PROBLEM_QUERY_RE.search(query):
+            return 0
+        if cls._PROBLEM_STRONG_RE.search(statement):
+            return 2
+        if cls._PROBLEM_CUE_RE.search(statement):
+            return 1
+        return 0
+
+    _PROBLEM_STRONG_RE = re.compile(
+        r"\b(?:because of|due to|harder|precludes?|constraint|bottleneck|"
+        r"drawbacks?|limitations?)\b",
+        re.IGNORECASE,
+    )
     _PROBLEM_CUE_RE = re.compile(
         r"\b(?:because of|due to|constraint|precludes?|bottleneck|harder|"
         r"difficult|challenges?|limitations?|drawbacks?|however|"
@@ -607,8 +628,11 @@ class RagAnswerService:
                     | self._group_terms(chunk.text, statement)
                 )
                 score = len(matched_terms)
-                if problem_mode and self._PROBLEM_CUE_RE.search(statement):
-                    score += 2
+                if problem_mode:
+                    if self._PROBLEM_STRONG_RE.search(statement):
+                        score += 5
+                    elif self._PROBLEM_CUE_RE.search(statement):
+                        score += 2
 
                 seen_statements.add(statement_key)
                 candidates.append(
@@ -718,13 +742,25 @@ class RagAnswerService:
                 required_matches = 2
             clause_candidates = self._score_candidates(chunks, clause_terms)
             weights = self._term_weights(clause_terms, clause_candidates)
+            def coverage_ok(
+                candidate,
+                content_terms=content_terms,
+                required_matches=required_matches,
+                clause_entities=clause_entities,
+            ) -> bool:
+                matched = self._content_match_count(candidate, content_terms)
+                if matched >= required_matches and matched >= (
+                    _MIN_CONTENT_COVERAGE * len(content_terms)
+                ):
+                    return True
+                if self._problem_cue_bonus(query, candidate[4]) > 0:
+                    return matched >= (1 if clause_entities else 2)
+                return False
+
             matching = [
                 candidate
                 for candidate in clause_candidates
-                if self._content_match_count(candidate, content_terms)
-                >= required_matches
-                and self._content_match_count(candidate, content_terms)
-                >= _MIN_CONTENT_COVERAGE * len(content_terms)
+                if coverage_ok(candidate)
                 and self._has_distinctive_match(
                     candidate[4], self._candidate_path(candidate), content_terms
                 )
@@ -781,6 +817,7 @@ class RagAnswerService:
                 key=lambda c: (
                     -self._quantity_digit_bonus(query, c[4]),
                     -self._row_label_bonus(c[4], content_terms),
+                    -self._problem_cue_bonus(query, c[4]),
                     -self._weighted_score(c, clause_terms, weights),
                     c[1],
                     c[2],
