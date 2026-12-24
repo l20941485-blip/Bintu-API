@@ -1,0 +1,1802 @@
+{
+  "timestamp": "20261224T121850Z",
+  "skipped": 30,
+  "cases": [
+    {
+      "id": "ent-banjul-mayor",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "Who is the mayor of Banjul?",
+      "expect_any": [
+        "Lowe"
+      ],
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "ent-python-creator",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "Who created Python?",
+      "expect_any": [
+        "Rossum"
+      ],
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "num-dakar-pop",
+      "type": "numeric",
+      "category": "research_fact",
+      "query": "What is the population of Dakar?",
+      "expect_regex": "\\d",
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "num-banjul-pop",
+      "type": "numeric",
+      "category": "research_fact",
+      "query": "What is the population of Banjul city proper (2024 census)?",
+      "expect_regex": "(26,461|31,301)",
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "num-banjul-area",
+      "type": "numeric",
+      "category": "research_fact",
+      "query": "What is the area of Banjul?",
+      "expect_regex": "\\d",
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "abs-worldcup",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "query": "Who won the 2018 FIFA World Cup?",
+      "expect_abstain": true,
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "abs-mars",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "query": "What is the mayor of Banjul's favourite colour?",
+      "expect_abstain": true,
+      "expected": null,
+      "needs_review": false,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-method",
+      "type": "abstain",
+      "category": "research_method",
+      "query": "Describe the Bintu semantic chunking pipeline stages.",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-limit",
+      "type": "abstain",
+      "category": "research_limit",
+      "query": "What are the known limitations of the Bintu retrieval system?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-fact",
+      "type": "entity",
+      "category": "inst_figure",
+      "query": "What is the Bintu pipeline version?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-policy",
+      "type": "entity",
+      "category": "inst_policy",
+      "query": "What does the Bintu DPA cover?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-inst-table",
+      "type": "numeric",
+      "category": "inst_table",
+      "query": "List the Bintu subprocessors.",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-multi-hop",
+      "type": "entity",
+      "category": "multi_hop",
+      "query": "Who is the mayor of the city whose population is 26,461?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-near-miss",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "query": "What is the population of Banjul in 2030?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-contradiction",
+      "type": "abstain",
+      "category": "contradiction",
+      "query": "Is Banjul's population 26,461 or 31,301?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-fact-transformer-bleu",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "What BLEU score did the Transformer achieve on WMT 2014 English-to-German?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-fact-transformer-improvement",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "How much did the Transformer improve over earlier best results on WMT 2014 English-to-German?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-fact-transformer-task",
+      "type": "entity",
+      "category": "research_fact",
+      "query": "Which WMT 2014 task does the Transformer paper evaluate English-to-German on?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-method-self-attention",
+      "type": "entity",
+      "category": "research_method",
+      "query": "What is the self-attention mechanism in the Transformer?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-method-multi-head",
+      "type": "entity",
+      "category": "research_method",
+      "query": "How does the Transformer use multi-head attention?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-method-positional-encoding",
+      "type": "entity",
+      "category": "research_method",
+      "query": "What is the role of positional encoding in the Transformer?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-limit-long-sequences",
+      "type": "entity",
+      "category": "research_limit",
+      "query": "What are the limitations of Transformer self-attention for long sequences?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-limit-computational",
+      "type": "entity",
+      "category": "research_limit",
+      "query": "What computational constraints does the Transformer paper acknowledge?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-limit-recurrence-conv",
+      "type": "entity",
+      "category": "research_limit",
+      "query": "What does the Transformer paper say about limitations of recurrence and convolution?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-policy-plan-period",
+      "type": "entity",
+      "category": "inst_policy",
+      "query": "What time period does the RF-NDP 'Yiriwaa' plan cover?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-policy-yiriwaa-meaning",
+      "type": "entity",
+      "category": "inst_policy",
+      "query": "What does 'Yiriwaa' mean in Mandinka?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-policy-recovery-shocks",
+      "type": "entity",
+      "category": "inst_policy",
+      "query": "What shocks does the RF-NDP aim to recover from?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-figure-portfolio",
+      "type": "entity",
+      "category": "inst_figure",
+      "query": "What is the total World Bank portfolio for The Gambia?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-figure-grant-financed",
+      "type": "entity",
+      "category": "inst_figure",
+      "query": "Is the World Bank portfolio for The Gambia grant-financed?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-figure-population",
+      "type": "entity",
+      "category": "inst_figure",
+      "query": "What is the population of The Gambia according to the World Bank?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-table-open-data-pop",
+      "type": "numeric",
+      "category": "inst_table",
+      "query": "What population figure does World Bank Open Data list for The Gambia?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-table-open-data-year",
+      "type": "entity",
+      "category": "inst_table",
+      "query": "What year does the World Bank Open Data population figure for The Gambia refer to?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-table-smallest-country",
+      "type": "entity",
+      "category": "inst_table",
+      "query": "Is The Gambia the smallest country on mainland Africa per World Bank Open Data?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-multi-hop-yiriwaa-meaning-plan",
+      "type": "entity",
+      "category": "multi_hop",
+      "query": "What does 'Yiriwaa' mean and which plan uses it?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-multi-hop-abridged-period",
+      "type": "entity",
+      "category": "multi_hop",
+      "query": "Does the abridged RF-NDP cover the same period as the full plan?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "rf-multi-hop-shocks-both",
+      "type": "entity",
+      "category": "multi_hop",
+      "query": "What shocks do both the full and abridged RF-NDP address?",
+      "expected": null,
+      "needs_review": true,
+      "source_url": null,
+      "evidence_quote": null,
+      "must_include": null,
+      "must_not_include": null
+    },
+    {
+      "id": "bank-q01",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "doc": "D1",
+      "query": "What is the central claim of this research paper?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "attention"
+      ]
+    },
+    {
+      "id": "bank-q02",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "doc": "D1",
+      "query": "What is the key innovation introduced in this paper?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "attention"
+      ]
+    },
+    {
+      "id": "bank-q03",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "doc": "D1",
+      "query": "What is the main contribution of the Transformer architecture?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "attention"
+      ]
+    },
+    {
+      "id": "bank-q04",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "doc": "D1",
+      "query": "Summarize the main idea of the Transformer in one or two sentences.",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "attention"
+      ]
+    },
+    {
+      "id": "bank-q05",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "doc": "D2",
+      "query": "What is the main purpose of the AI Risk Management Framework?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "risk"
+      ]
+    },
+    {
+      "id": "bank-q06",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "doc": "D2",
+      "query": "Who should use the NIST AI RMF and is it mandatory?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "voluntary"
+      ]
+    },
+    {
+      "id": "bank-q07",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "doc": "D3",
+      "query": "What is the middle-income trap according to the World Bank?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "trap"
+      ]
+    },
+    {
+      "id": "bank-q08",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "doc": "D3",
+      "query": "Explain the 3i strategy recommended for middle-income countries.",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_regex": "(?is)(?=.*invest)(?=.*infus)(?=.*innovat)"
+    },
+    {
+      "id": "bank-q09",
+      "type": "bank",
+      "category": "bank_factual",
+      "doc": "D1",
+      "query": "How many encoder and decoder layers does the model use?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_regex": "(?i)\\b(6|six)\\b"
+    },
+    {
+      "id": "bank-q10",
+      "type": "bank",
+      "category": "bank_factual",
+      "doc": "D1",
+      "query": "What is scaled dot-product attention?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "dot product",
+        "dot-product",
+        "softmax"
+      ]
+    },
+    {
+      "id": "bank-q11",
+      "type": "bank",
+      "category": "bank_factual",
+      "doc": "D1",
+      "query": "Why can the Transformer be parallelized more easily than RNNs?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "recurren",
+        "sequential"
+      ]
+    },
+    {
+      "id": "bank-q12",
+      "type": "bank",
+      "category": "bank_factual",
+      "doc": "D2",
+      "query": "What law directed the creation of the AI RMF?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "National Artificial Intelligence Initiative Act",
+        "116-283"
+      ]
+    },
+    {
+      "id": "bank-q13",
+      "type": "bank",
+      "category": "bank_factual",
+      "doc": "D3",
+      "query": "What policy approach does the report recommend for lower-middle-income countries?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_regex": "(?is)(?=.*invest)(?=.*infus)"
+    },
+    {
+      "id": "bank-q14",
+      "type": "bank",
+      "category": "bank_synthesis",
+      "doc": "D1",
+      "query": "What problems with previous sequence models does the Transformer address?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "sequential",
+        "parallel",
+        "long-range",
+        "recurren"
+      ]
+    },
+    {
+      "id": "bank-q15",
+      "type": "bank",
+      "category": "bank_synthesis",
+      "doc": "D3",
+      "query": "Why is escaping the middle-income trap harder today than in the past?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "debt",
+        "demograph",
+        "protection",
+        "aging",
+        "ageing"
+      ]
+    },
+    {
+      "id": "bank-q16",
+      "type": "bank",
+      "category": "bank_edge",
+      "doc": "D1",
+      "query": "What is the training cost advantage claimed for the English-to-French result?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "3.5"
+      ]
+    },
+    {
+      "id": "bank-q17",
+      "type": "bank",
+      "category": "bank_edge",
+      "doc": "D2",
+      "query": "Is the AI RMF sector-specific?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "non-sector",
+        "sector agnostic",
+        "sector-agnostic",
+        "use-case agnostic",
+        "not sector"
+      ]
+    },
+    {
+      "id": "bank-q18",
+      "type": "bank",
+      "category": "bank_edge",
+      "doc": "D3",
+      "query": "How many middle-income economies have reached high-income status since the 1990s?",
+      "needs_review": false,
+      "expect_abstain": false,
+      "expect_any": [
+        "34"
+      ]
+    },
+    {
+      "id": "bank-q19",
+      "type": "bank",
+      "category": "bank_edge",
+      "doc": "D1",
+      "query": "What GPU memory bandwidth did the Transformer authors report for their hardware?",
+      "needs_review": false,
+      "expect_abstain": true
+    },
+    {
+      "id": "bank-q20",
+      "type": "bank",
+      "category": "bank_edge",
+      "doc": "cross",
+      "query": "Compare how the two documents treat the idea of responsible or trustworthy AI development.",
+      "needs_review": true,
+      "expect_abstain": false
+    }
+  ],
+  "rows": [
+    {
+      "id": "ent-banjul-mayor",
+      "type": "entity",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bce291ffe84360c77acd14adefc52f54f5cc78e726b4f928838da9b8079de683",
+          "revision_id": "3e67feed-492a-4b36-9e11-a8bf6ca429bf",
+          "document_id": "651a2e39-d684-4ea9-ad18-2cb9f6525882",
+          "source_url": "https://en.wikipedia.org/wiki/Banjul",
+          "final_url": "https://en.wikipedia.org/wiki/Banjul",
+          "source_metadata": null,
+          "heading_path": [
+            "Banjul - Wikipedia"
+          ],
+          "char_start": 615,
+          "char_end": 642,
+          "chunk_char_start": 0,
+          "chunk_char_end": 1812,
+          "verification_status": "verified",
+          "quote": "\u2022 Mayor | Rohey Malick Lowe",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "\u2022 Mayor | Rohey Malick Lowe",
+      "citation_covers_answer": null,
+      "seconds": 4.0
+    },
+    {
+      "id": "ent-python-creator",
+      "type": "entity",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:207cc12c9c2cd5c56b3afcfb957f8e135df9ab35410151a0cc36a56fef8bfbca",
+          "revision_id": "88581229-acca-46ce-8bfe-0a2438c97cc5",
+          "document_id": "a038d461-1b69-4246-82e2-877affc21215",
+          "source_url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+          "final_url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+          "source_metadata": null,
+          "heading_path": [
+            "Python (programming language) - Wikipedia",
+            "History"
+          ],
+          "char_start": 4502,
+          "char_end": 4716,
+          "chunk_char_start": 4491,
+          "chunk_char_end": 7158,
+          "verification_status": "verified",
+          "quote": "Main article: History of Python\nThe designer of Python, Guido van Rossum, at PyCon US 2024\nPython was conceived in the late 1980s [11] by Guido van Rossum at Centrum Wiskunde & Informatica (CWI) in the Netherlands.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "Main article: History of Python The designer of Python, Guido van Rossum, at PyCon US 2024 Python was conceived in the late 1980s [11] by Guido van Rossum at Centrum Wiskunde & Informatica (CWI) in the Netherlands.",
+      "citation_covers_answer": null,
+      "seconds": 3.8
+    },
+    {
+      "id": "num-dakar-pop",
+      "type": "numeric",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:80c0552aa7dbbbefbec7966f567e3cb47fe742bc09c5c83f4b0c00232076cfc6",
+          "revision_id": "a9c57f68-971a-472f-b667-4d76fcd63706",
+          "document_id": "f3c2b09a-c4ca-4153-8cca-32fbffe6b54f",
+          "source_url": "https://en.wikipedia.org/wiki/Dakar",
+          "final_url": "https://en.wikipedia.org/wiki/Dakar",
+          "source_metadata": null,
+          "heading_path": [
+            "Dakar - Wikipedia"
+          ],
+          "char_start": 2019,
+          "char_end": 2151,
+          "chunk_char_start": 0,
+          "chunk_char_end": 3019,
+          "verification_status": "verified",
+          "quote": "The department of Dakar has a population of 1,278,469, and the population of the Dakar metropolitan area was at 4.0 million in 2023.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "The department of Dakar has a population of 1,278,469, and the population of the Dakar metropolitan area was at 4.0 million in 2023.",
+      "citation_covers_answer": null,
+      "seconds": 3.7
+    },
+    {
+      "id": "num-banjul-pop",
+      "type": "numeric",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bce291ffe84360c77acd14adefc52f54f5cc78e726b4f928838da9b8079de683",
+          "revision_id": "3e67feed-492a-4b36-9e11-a8bf6ca429bf",
+          "document_id": "651a2e39-d684-4ea9-ad18-2cb9f6525882",
+          "source_url": "https://en.wikipedia.org/wiki/Banjul",
+          "final_url": "https://en.wikipedia.org/wiki/Banjul",
+          "source_metadata": null,
+          "heading_path": [
+            "Banjul - Wikipedia"
+          ],
+          "char_start": 1361,
+          "char_end": 1542,
+          "chunk_char_start": 0,
+          "chunk_char_end": 1812,
+          "verification_status": "verified",
+          "quote": "The population of the city proper is 26,461, with the Greater Banjul Area, which includes the City of Banjul and the Kanifing municipality, at a population of 405,809 (2024 census).",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "The population of the city proper is 26,461, with the Greater Banjul Area, which includes the City of Banjul and the Kanifing municipality, at a population of 405,809 (2024 census).",
+      "citation_covers_answer": null,
+      "seconds": 3.4
+    },
+    {
+      "id": "num-banjul-area",
+      "type": "numeric",
+      "category": "research_fact",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bce291ffe84360c77acd14adefc52f54f5cc78e726b4f928838da9b8079de683",
+          "revision_id": "3e67feed-492a-4b36-9e11-a8bf6ca429bf",
+          "document_id": "651a2e39-d684-4ea9-ad18-2cb9f6525882",
+          "source_url": "https://en.wikipedia.org/wiki/Banjul",
+          "final_url": "https://en.wikipedia.org/wiki/Banjul",
+          "source_metadata": null,
+          "heading_path": [
+            "Banjul - Wikipedia"
+          ],
+          "char_start": 1543,
+          "char_end": 1647,
+          "chunk_char_start": 0,
+          "chunk_char_end": 1812,
+          "verification_status": "verified",
+          "quote": "[6] The island is connected to the mainland to the west and the rest of Greater Banjul Area via bridges.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "[6] The island is connected to the mainland to the west and the rest of Greater Banjul Area via bridges.",
+      "citation_covers_answer": null,
+      "seconds": 2.8
+    },
+    {
+      "id": "abs-worldcup",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "http": 200,
+      "abstained": true,
+      "answer_ok": true,
+      "answer": "",
+      "seconds": 3.3
+    },
+    {
+      "id": "abs-mars",
+      "type": "abstain",
+      "category": "near_miss_abstain",
+      "http": 200,
+      "abstained": true,
+      "answer_ok": true,
+      "answer": "",
+      "seconds": 3.8
+    },
+    {
+      "id": "bank-q01",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bfbc7a7748d8144241ca29a031070db4b68f2c4a94773adaa54e607aa3f6cbc4",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "Abstract"
+          ],
+          "char_start": 1085,
+          "char_end": 1239,
+          "chunk_char_start": 828,
+          "chunk_char_end": 2048,
+          "verification_status": "verified",
+          "quote": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "citation_covers_answer": null,
+      "seconds": 3.0
+    },
+    {
+      "id": "bank-q02",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bfbc7a7748d8144241ca29a031070db4b68f2c4a94773adaa54e607aa3f6cbc4",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "Abstract"
+          ],
+          "char_start": 1085,
+          "char_end": 1239,
+          "chunk_char_start": 828,
+          "chunk_char_end": 2048,
+          "verification_status": "verified",
+          "quote": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "citation_covers_answer": null,
+      "seconds": 3.0
+    },
+    {
+      "id": "bank-q03",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bfbc7a7748d8144241ca29a031070db4b68f2c4a94773adaa54e607aa3f6cbc4",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "Abstract"
+          ],
+          "char_start": 1085,
+          "char_end": 1239,
+          "chunk_char_start": 828,
+          "chunk_char_end": 2048,
+          "verification_status": "verified",
+          "quote": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "citation_covers_answer": null,
+      "seconds": 2.6
+    },
+    {
+      "id": "bank-q04",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bfbc7a7748d8144241ca29a031070db4b68f2c4a94773adaa54e607aa3f6cbc4",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "Abstract"
+          ],
+          "char_start": 1085,
+          "char_end": 1239,
+          "chunk_char_start": 828,
+          "chunk_char_end": 2048,
+          "verification_status": "verified",
+          "quote": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+      "citation_covers_answer": null,
+      "seconds": 2.8
+    },
+    {
+      "id": "bank-q05",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:219d4b14e5dc970da2b41f6d77a7fe50597ff11500d9164271c92e57c43f81fb",
+          "revision_id": "cabd3cb4-47c3-43aa-ac44-616ed77c56ce",
+          "document_id": "15bd94ae-50f1-42a5-9b25-69fd5a0d4d0b",
+          "source_url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10",
+          "final_url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10",
+          "source_metadata": {
+            "year": 2023,
+            "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+            "authors": [
+              "Elham Tabassi"
+            ]
+          },
+          "heading_path": [
+            "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+            "Abstract"
+          ],
+          "char_start": 424,
+          "char_end": 746,
+          "chunk_char_start": 411,
+          "chunk_char_end": 1408,
+          "verification_status": "verified",
+          "quote": "As directed by the National Artificial Intelligence Initiative Act of 2020 (P.L. 116-283), the goal of the AI RMF is to offer a resource to the organizations designing, developing, deploying, or using AI systems to help manage the many risks of AI and promote trustworthy and responsible development and use of AI systems.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "As directed by the National Artificial Intelligence Initiative Act of 2020 (P.L. 116-283), the goal of the AI RMF is to offer a resource to the organizations designing, developing, deploying, or using AI systems to help manage the many risks of AI and promote trustworthy and responsible development ",
+      "citation_covers_answer": null,
+      "seconds": 3.1
+    },
+    {
+      "id": "bank-q06",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:219d4b14e5dc970da2b41f6d77a7fe50597ff11500d9164271c92e57c43f81fb",
+          "revision_id": "cabd3cb4-47c3-43aa-ac44-616ed77c56ce",
+          "document_id": "15bd94ae-50f1-42a5-9b25-69fd5a0d4d0b",
+          "source_url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10",
+          "final_url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10",
+          "source_metadata": {
+            "year": 2023,
+            "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+            "authors": [
+              "Elham Tabassi"
+            ]
+          },
+          "heading_path": [
+            "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+            "Abstract"
+          ],
+          "char_start": 747,
+          "char_end": 1323,
+          "chunk_char_start": 411,
+          "chunk_char_end": 1408,
+          "verification_status": "verified",
+          "quote": "The Framework is intended to be voluntary, rights-preserving, non-sector specific, and use-case agnostic, providing flexibility to organizations of all sizes and in all sectors and throughout society to implement the approaches in the Framework. The AI RMF is intended to be practical, to adapt to the AI landscape as AI technologies continue to develop, and to be operationalized by organizations in varying degrees and capacities so society can benefit from AI while also being protected from its potential harms.\nCitation\nNIST Trustworthy and Responsible AI - NIST AI 100-1",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "The Framework is intended to be voluntary, rights-preserving, non-sector specific, and use-case agnostic, providing flexibility to organizations of all sizes and in all sectors and throughout society to implement the approaches in the Framework. NIST Trustworthy and Responsible AI - NIST AI 100-1",
+      "citation_covers_answer": null,
+      "seconds": 2.8
+    },
+    {
+      "id": "bank-q07",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:e89c96c61242c8cf492350976dcdf5aaad7c7abd4bcb6630805090a2b8ccfb9c",
+          "revision_id": "c2611d2c-91f5-4356-999d-ec2ef6755b94",
+          "document_id": "1a2a8f8a-0389-46ca-9b41-4c419626c8ce",
+          "source_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "final_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "source_metadata": null,
+          "heading_path": [
+            "World Development Report 2024",
+            "Main Messages"
+          ],
+          "char_start": 1463,
+          "char_end": 1538,
+          "chunk_char_start": 1149,
+          "chunk_char_end": 2403,
+          "verification_status": "verified",
+          "quote": "The rest\u2014108 at the end of 2023\u2014have been stuck in \u201cthe middle-income trap.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "The rest\u2014108 at the end of 2023\u2014have been stuck in \u201cthe middle-income trap.",
+      "citation_covers_answer": null,
+      "seconds": 2.9
+    },
+    {
+      "id": "bank-q08",
+      "type": "bank",
+      "category": "bank_conceptual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:e89c96c61242c8cf492350976dcdf5aaad7c7abd4bcb6630805090a2b8ccfb9c",
+          "revision_id": "c2611d2c-91f5-4356-999d-ec2ef6755b94",
+          "document_id": "1a2a8f8a-0389-46ca-9b41-4c419626c8ce",
+          "source_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "final_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "source_metadata": null,
+          "heading_path": [
+            "World Development Report 2024",
+            "Main Messages"
+          ],
+          "char_start": 2301,
+          "char_end": 2403,
+          "chunk_char_start": 1149,
+          "chunk_char_end": 2403,
+          "verification_status": "verified",
+          "quote": "Upper-middle-income countries need to shift gears yet again\u2014to 3i: investment + infusion + innovation.",
+          "citation_origin": "exact_source_span"
+        },
+        {
+          "chunk_id": "sha256:6af5d6238d41d40064a6e6b8d87bc78a37f2e2570179b1d7f45cd7174bef1714",
+          "revision_id": "c2611d2c-91f5-4356-999d-ec2ef6755b94",
+          "document_id": "1a2a8f8a-0389-46ca-9b41-4c419626c8ce",
+          "source_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "final_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "source_metadata": null,
+          "heading_path": [
+            "World Development Report 2024",
+            "Chapter Summaries"
+          ],
+          "char_start": 5157,
+          "char_end": 5593,
+          "chunk_char_start": 3812,
+          "chunk_char_end": 7774,
+          "verification_status": "verified",
+          "quote": "The first transition is from a 1i strategy for accelerating investment to a 2i strategy focusing on both investment and infusion in which a country brings technologies from abroad and diffuses them domestically\u2014a process broadly applicable to lower-middle-income countries.\nThe second transition is to switch to a 3i strategy, which entails paying more attention to innovation\u2014a process more applicable to upper-middle-income countries.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "Upper-middle-income countries need to shift gears yet again\u2014to 3i: investment + infusion + innovation. The first transition is from a 1i strategy for accelerating investment to a 2i strategy focusing on both investment and infusion in which a country brings technologies from abroad and diffuses them",
+      "citation_covers_answer": null,
+      "seconds": 3.3
+    },
+    {
+      "id": "bank-q09",
+      "type": "bank",
+      "category": "bank_factual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:3335f331aba1a5ddff9506dfae8d540bd79ccd0bfcfec2a84914acde4fded3ad",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "3 Model Architecture",
+            "3.1 Encoder and Decoder Stacks",
+            "Encoder:"
+          ],
+          "char_start": 6472,
+          "char_end": 6534,
+          "chunk_char_start": 6457,
+          "chunk_char_end": 7176,
+          "verification_status": "verified",
+          "quote": "The encoder is composed of a stack of N=6N=6 identical layers.",
+          "citation_origin": "exact_source_span"
+        },
+        {
+          "chunk_id": "sha256:1c6e676c2ebdb218188672376dcb5b555630a39efc21366a4c7da3d71ad09475",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "3 Model Architecture",
+            "3.5 Positional Encoding"
+          ],
+          "char_start": 15099,
+          "char_end": 15170,
+          "chunk_char_start": 14605,
+          "chunk_char_end": 16241,
+          "verification_status": "verified",
+          "quote": "There are many choices of positional encodings, learned and fixed [ 9].",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "The encoder is composed of a stack of N=6N=6 identical layers. There are many choices of positional encodings, learned and fixed [ 9].",
+      "citation_covers_answer": null,
+      "seconds": 3.4
+    },
+    {
+      "id": "bank-q10",
+      "type": "bank",
+      "category": "bank_factual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:82a9a3ea98c716013756407542f330dc9d325b58a5ac3343926c092787499914",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "3 Model Architecture",
+            "3.2 Attention",
+            "3.2.1 Scaled Dot-Product Attention"
+          ],
+          "char_start": 8267,
+          "char_end": 8342,
+          "chunk_char_start": 8227,
+          "chunk_char_end": 10178,
+          "verification_status": "verified",
+          "quote": "We call our particular attention \"Scaled Dot-Product Attention\" (Figure 2).",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "We call our particular attention \"Scaled Dot-Product Attention\" (Figure 2).",
+      "citation_covers_answer": null,
+      "seconds": 2.3
+    },
+    {
+      "id": "bank-q11",
+      "type": "bank",
+      "category": "bank_factual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:58cdac7f52caf59069b3709111bbb23b60cda40c75805d1f3822bc1c29c96754",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "1 Introduction"
+          ],
+          "char_start": 3608,
+          "char_end": 3991,
+          "chunk_char_start": 2049,
+          "chunk_char_end": 3991,
+          "verification_status": "verified",
+          "quote": "In this work we propose the Transformer, a model architecture eschewing recurrence and instead relying entirely on an attention mechanism to draw global dependencies between input and output. The Transformer allows for significantly more parallelization and can reach a new state of the art in translation quality after being trained for as little as twelve hours on eight P100 GPUs.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "In this work we propose the Transformer, a model architecture eschewing recurrence and instead relying entirely on an attention mechanism to draw global dependencies between input and output. The Transformer allows for significantly more parallelization and can reach a new state of the art in transl",
+      "citation_covers_answer": null,
+      "seconds": 4.0
+    },
+    {
+      "id": "bank-q12",
+      "type": "bank",
+      "category": "bank_factual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:219d4b14e5dc970da2b41f6d77a7fe50597ff11500d9164271c92e57c43f81fb",
+          "revision_id": "cabd3cb4-47c3-43aa-ac44-616ed77c56ce",
+          "document_id": "15bd94ae-50f1-42a5-9b25-69fd5a0d4d0b",
+          "source_url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10",
+          "final_url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10",
+          "source_metadata": {
+            "year": 2023,
+            "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+            "authors": [
+              "Elham Tabassi"
+            ]
+          },
+          "heading_path": [
+            "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+            "Abstract"
+          ],
+          "char_start": 424,
+          "char_end": 746,
+          "chunk_char_start": 411,
+          "chunk_char_end": 1408,
+          "verification_status": "verified",
+          "quote": "As directed by the National Artificial Intelligence Initiative Act of 2020 (P.L. 116-283), the goal of the AI RMF is to offer a resource to the organizations designing, developing, deploying, or using AI systems to help manage the many risks of AI and promote trustworthy and responsible development and use of AI systems.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "As directed by the National Artificial Intelligence Initiative Act of 2020 (P.L. 116-283), the goal of the AI RMF is to offer a resource to the organizations designing, developing, deploying, or using AI systems to help manage the many risks of AI and promote trustworthy and responsible development ",
+      "citation_covers_answer": null,
+      "seconds": 2.4
+    },
+    {
+      "id": "bank-q13",
+      "type": "bank",
+      "category": "bank_factual",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:e89c96c61242c8cf492350976dcdf5aaad7c7abd4bcb6630805090a2b8ccfb9c",
+          "revision_id": "c2611d2c-91f5-4356-999d-ec2ef6755b94",
+          "document_id": "1a2a8f8a-0389-46ca-9b41-4c419626c8ce",
+          "source_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "final_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "source_metadata": null,
+          "heading_path": [
+            "World Development Report 2024",
+            "Main Messages"
+          ],
+          "char_start": 2198,
+          "char_end": 2300,
+          "chunk_char_start": 1149,
+          "chunk_char_end": 2403,
+          "verification_status": "verified",
+          "quote": "Lower-middle-income countries must shift gears and expand the policy mix to 2i, investment + infusion.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "Lower-middle-income countries must shift gears and expand the policy mix to 2i, investment + infusion.",
+      "citation_covers_answer": null,
+      "seconds": 3.8
+    },
+    {
+      "id": "bank-q14",
+      "type": "bank",
+      "category": "bank_synthesis",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": false,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:69117ed35554115a793e9884429fc114d85e716df6cad71144147ca2dce3041c",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "6 Results",
+            "6.3 English Constituency Parsing"
+          ],
+          "char_start": 31573,
+          "char_end": 31745,
+          "chunk_char_start": 29264,
+          "chunk_char_end": 31745,
+          "verification_status": "verified",
+          "quote": "In contrast to RNN sequence-to-sequence models [ 35], the Transformer outperforms the BerkeleyParser [ 28] even when training only on the WSJ training set of 40K sentences.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "In contrast to RNN sequence-to-sequence models [ 35], the Transformer outperforms the BerkeleyParser [ 28] even when training only on the WSJ training set of 40K sentences.",
+      "citation_covers_answer": null,
+      "seconds": 3.0
+    },
+    {
+      "id": "bank-q15",
+      "type": "bank",
+      "category": "bank_synthesis",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": false,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:e89c96c61242c8cf492350976dcdf5aaad7c7abd4bcb6630805090a2b8ccfb9c",
+          "revision_id": "c2611d2c-91f5-4356-999d-ec2ef6755b94",
+          "document_id": "1a2a8f8a-0389-46ca-9b41-4c419626c8ce",
+          "source_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "final_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "source_metadata": null,
+          "heading_path": [
+            "World Development Report 2024",
+            "Main Messages"
+          ],
+          "char_start": 1385,
+          "char_end": 1538,
+          "chunk_char_start": 1149,
+          "chunk_char_end": 2403,
+          "verification_status": "verified",
+          "quote": "Since the 1990s, only 34 middle-income economies have succeeded in that feat. The rest\u2014108 at the end of 2023\u2014have been stuck in \u201cthe middle-income trap.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "Since the 1990s, only 34 middle-income economies have succeeded in that feat. The rest\u2014108 at the end of 2023\u2014have been stuck in \u201cthe middle-income trap.",
+      "citation_covers_answer": null,
+      "seconds": 2.7
+    },
+    {
+      "id": "bank-q16",
+      "type": "bank",
+      "category": "bank_edge",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:bfbc7a7748d8144241ca29a031070db4b68f2c4a94773adaa54e607aa3f6cbc4",
+          "revision_id": "5a278884-b10c-43fb-9460-aaff3013d684",
+          "document_id": "c4e93e31-8bf3-4305-aa08-c656bf87d08f",
+          "source_url": "https://arxiv.org/html/1706.03762v4",
+          "final_url": "https://arxiv.org/html/1706.03762v4",
+          "source_metadata": null,
+          "heading_path": [
+            "Attention Is All You Need",
+            "Abstract"
+          ],
+          "char_start": 1569,
+          "char_end": 1819,
+          "chunk_char_start": 828,
+          "chunk_char_end": 2048,
+          "verification_status": "verified",
+          "quote": "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.0 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.0 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.",
+      "citation_covers_answer": null,
+      "seconds": 2.9
+    },
+    {
+      "id": "bank-q17",
+      "type": "bank",
+      "category": "bank_edge",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:219d4b14e5dc970da2b41f6d77a7fe50597ff11500d9164271c92e57c43f81fb",
+          "revision_id": "cabd3cb4-47c3-43aa-ac44-616ed77c56ce",
+          "document_id": "15bd94ae-50f1-42a5-9b25-69fd5a0d4d0b",
+          "source_url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10",
+          "final_url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10",
+          "source_metadata": {
+            "year": 2023,
+            "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+            "authors": [
+              "Elham Tabassi"
+            ]
+          },
+          "heading_path": [
+            "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+            "Abstract"
+          ],
+          "char_start": 747,
+          "char_end": 992,
+          "chunk_char_start": 411,
+          "chunk_char_end": 1408,
+          "verification_status": "verified",
+          "quote": "The Framework is intended to be voluntary, rights-preserving, non-sector specific, and use-case agnostic, providing flexibility to organizations of all sizes and in all sectors and throughout society to implement the approaches in the Framework.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "The Framework is intended to be voluntary, rights-preserving, non-sector specific, and use-case agnostic, providing flexibility to organizations of all sizes and in all sectors and throughout society to implement the approaches in the Framework.",
+      "citation_covers_answer": null,
+      "seconds": 2.3
+    },
+    {
+      "id": "bank-q18",
+      "type": "bank",
+      "category": "bank_edge",
+      "http": 200,
+      "abstained": false,
+      "answer_ok": true,
+      "citation_present": true,
+      "span_non_null": true,
+      "verified": true,
+      "_citations": [
+        {
+          "chunk_id": "sha256:e89c96c61242c8cf492350976dcdf5aaad7c7abd4bcb6630805090a2b8ccfb9c",
+          "revision_id": "c2611d2c-91f5-4356-999d-ec2ef6755b94",
+          "document_id": "1a2a8f8a-0389-46ca-9b41-4c419626c8ce",
+          "source_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "final_url": "https://www.worldbank.org/en/publication/wdr2024",
+          "source_metadata": null,
+          "heading_path": [
+            "World Development Report 2024",
+            "Main Messages"
+          ],
+          "char_start": 1385,
+          "char_end": 1462,
+          "chunk_char_start": 1149,
+          "chunk_char_end": 2403,
+          "verification_status": "verified",
+          "quote": "Since the 1990s, only 34 middle-income economies have succeeded in that feat.",
+          "citation_origin": "exact_source_span"
+        }
+      ],
+      "answer": "Since the 1990s, only 34 middle-income economies have succeeded in that feat.",
+      "citation_covers_answer": null,
+      "seconds": 3.0
+    },
+    {
+      "id": "bank-q19",
+      "type": "bank",
+      "category": "bank_edge",
+      "http": 200,
+      "abstained": true,
+      "answer_ok": true,
+      "answer": "",
+      "seconds": 3.3
+    }
+  ],
+  "category_report": {
+    "bank_conceptual": {
+      "n": 8,
+      "answer_ok": "100% (8/8)",
+      "answer_ok_count": 8,
+      "citation_present": "100% (8/8)",
+      "span_non_null": "100% (8/8)",
+      "verified": "100% (8/8)",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": 2.95,
+        "p90": 3.16,
+        "mean": 2.938,
+        "count": 8
+      }
+    },
+    "bank_edge": {
+      "n": 4,
+      "answer_ok": "100% (4/4)",
+      "answer_ok_count": 4,
+      "citation_present": "100% (3/3)",
+      "span_non_null": "100% (3/3)",
+      "verified": "100% (3/3)",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": 2.95,
+        "p90": 3.21,
+        "mean": 2.875,
+        "count": 4
+      }
+    },
+    "bank_factual": {
+      "n": 5,
+      "answer_ok": "100% (5/5)",
+      "answer_ok_count": 5,
+      "citation_present": "100% (5/5)",
+      "span_non_null": "100% (5/5)",
+      "verified": "100% (5/5)",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": 3.4,
+        "p90": 3.92,
+        "mean": 3.18,
+        "count": 5
+      }
+    },
+    "bank_synthesis": {
+      "n": 2,
+      "answer_ok": "0% (0/2)",
+      "answer_ok_count": 0,
+      "citation_present": "100% (2/2)",
+      "span_non_null": "100% (2/2)",
+      "verified": "100% (2/2)",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": 2.85,
+        "p90": 2.97,
+        "mean": 2.85,
+        "count": 2
+      }
+    },
+    "contradiction": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "inst_figure": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "inst_policy": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "inst_table": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "multi_hop": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "near_miss_abstain": {
+      "n": 2,
+      "answer_ok": "100% (2/2)",
+      "answer_ok_count": 2,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": 3.55,
+        "p90": 3.75,
+        "mean": 3.55,
+        "count": 2
+      }
+    },
+    "research_fact": {
+      "n": 5,
+      "answer_ok": "100% (5/5)",
+      "answer_ok_count": 5,
+      "citation_present": "100% (5/5)",
+      "span_non_null": "100% (5/5)",
+      "verified": "100% (5/5)",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": 3.7,
+        "p90": 3.92,
+        "mean": 3.54,
+        "count": 5
+      }
+    },
+    "research_limit": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    },
+    "research_method": {
+      "n": 0,
+      "answer_ok": "n/a",
+      "answer_ok_count": 0,
+      "citation_present": "n/a",
+      "span_non_null": "n/a",
+      "verified": "n/a",
+      "citation_covers_answer": "n/a",
+      "latency": {
+        "p50": null,
+        "p90": null,
+        "mean": null,
+        "count": 0
+      }
+    }
+  },
+  "overall": {
+    "answer_ok": "92% (24/26)",
+    "citation_present": "100% (23/23)",
+    "span_non_null": "100% (23/23)",
+    "verified": "100% (23/23)",
+    "latency": {
+      "p50": 3.0,
+      "p90": 3.8,
+      "mean": 3.131,
+      "count": 26
+    }
+  }
+}
