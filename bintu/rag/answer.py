@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from bintu.rag import rerank
+
 import inspect
 import math
 import re
@@ -89,6 +91,8 @@ class RagAnswer:
     insufficient_evidence: bool
     abstention_reason: str | None = None
     related_passages: tuple[RagCitation, ...] = ()
+    confidence: str | None = None
+    evidence_score: float | None = None
 
 
 _GENERIC_QUERY_WORDS = frozenset(
@@ -100,6 +104,7 @@ _GENERIC_QUERY_WORDS = frozenset(
 
 
 _MIN_CONTENT_COVERAGE = 0.5
+_RERANK_POOL_MAX = 40
 
 _EXCLUSION_RE = re.compile(
     r"\b(?:besides|other than|apart from|aside from|except(?: for)?)\s+(\w[\w-]*)",
@@ -472,6 +477,11 @@ class RagAnswerService:
             )
             return answer
 
+        evidence_score = None
+        confidence = None
+        if rerank.rerank_enabled():
+            evidence_score = self._evidence_score(query, evidence)
+            confidence = rerank.confidence_label(evidence_score)
         answer = RagAnswer(
             answer=" ".join(
             " ".join(statement.split()) for _, statement, _ in evidence
@@ -479,6 +489,8 @@ class RagAnswerService:
             citations=tuple(citations),
             retrieved_chunks=tuple(chunks),
             insufficient_evidence=False,
+            confidence=confidence,
+            evidence_score=evidence_score,
         )
         self._record(
             query=query,
@@ -488,6 +500,35 @@ class RagAnswerService:
             started_at=started_at,
         )
         return answer
+
+    @staticmethod
+    def _rerank_text(chunk, statement: str) -> str:
+        prefix = " > ".join(chunk.heading_path[-2:]) + ": " if chunk.heading_path else ""
+        return prefix + statement
+
+    def _rerank_order(self, query, matching):
+        pool = matching[:_RERANK_POOL_MAX]
+        if not pool:
+            return []
+        base = rerank.score_passages(
+            query, [self._rerank_text(c[3], c[4]) for c in pool]
+        )
+        scored = [
+            (round(s + rerank.answer_type_bonus(query, c[4]), 2), i, c)
+            for i, (s, c) in enumerate(zip(base, pool))
+        ]
+        scored = [t for t in scored if t[0] >= rerank.low_threshold()]
+        scored.sort(key=lambda t: (-t[0], t[1]))
+        return [c for _, _, c in scored]
+
+    def _evidence_score(self, query, evidence) -> float:
+        base = rerank.score_passages(
+            query, [self._rerank_text(c, s) for c, s, _ in evidence]
+        )
+        return max(
+            b + rerank.answer_type_bonus(query, s)
+            for b, (_, s, _) in zip(base, evidence)
+        )
 
     _MAX_RELATED_PASSAGES = 2
 
@@ -823,6 +864,10 @@ class RagAnswerService:
                     c[2],
                 )
             )
+            if rerank.rerank_enabled():
+                matching = self._rerank_order(query, matching)
+                if not matching:
+                    continue
             per_clause = (
                 3
                 if re.match(r"\s*(?:explain|describe)\b", query, re.IGNORECASE)

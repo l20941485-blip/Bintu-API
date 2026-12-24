@@ -217,6 +217,20 @@ class RagAnswerResponse(BaseModel):
             "but passages mention its subject. Not an answer."
         ),
     )
+    evidence_score: float | None = Field(
+        default=None,
+        description=(
+            "Relevance score of the best cited sentence to the question. "
+            "Null when the legacy answer path produced the answer."
+        ),
+    )
+    evidence_confidence: Literal["high", "low", "none"] | None = Field(
+        default=None,
+        description=(
+            "How strongly the cited sentence answers the question: high at or "
+            "above the high cutoff, low between the cutoffs. Null in legacy mode."
+        ),
+    )
 
     @computed_field(  # type: ignore[prop-decorator]
         description=(
@@ -264,6 +278,8 @@ class RagAnswerResponse(BaseModel):
     @property
     def confidence(self) -> Literal["high", "medium", "low"]:
         if self.insufficient_evidence or not self.citations:
+            return "low"
+        if self.evidence_confidence == "low":
             return "low"
         all_verified = all(c.verification_status == "verified" for c in self.citations)
         has_exact_span = any(

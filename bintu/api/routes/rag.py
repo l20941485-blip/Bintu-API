@@ -157,6 +157,8 @@ async def answer_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        evidence_score=answer.evidence_score,
+        evidence_confidence=answer.confidence,
         related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
@@ -253,6 +255,8 @@ async def mobile_answer_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        evidence_score=answer.evidence_score,
+        evidence_confidence=answer.confidence,
         related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
@@ -418,6 +422,8 @@ async def answer_documentation_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        evidence_score=answer.evidence_score,
+        evidence_confidence=answer.confidence,
         related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
