@@ -112,7 +112,8 @@ _ASKED_NOUN_RE = re.compile(
 # Question-form words with no topical meaning; excluded from the coverage
 # denominator so they cannot cause an otherwise supported answer to abstain.
 _QUESTION_SCAFFOLD_WORDS = frozenset(
-    {"again", "being", "frequently", "try"}
+    {"again", "being", "frequently", "try", "summarize", "summarise",
+     "sentence", "work", "works", "working"}
 )
 
 _DEICTIC_RE = re.compile(
@@ -890,15 +891,16 @@ class RagAnswerService:
 
     _CONTRIBUTION_WORDS = (
         "contribution contributions contribute contributed propose proposes "
-        "proposed introduce introduces introduced"
+        "proposed introduce introduces introduced innovation innovations "
+        "innovative idea ideas"
     )
 
     def _expand_evidence_terms(self, terms):
         groups = getattr(self, "_syn_groups_cache", None)
         if groups is None:
             groups = (
-                self._terms(self._SYNONYM_WORDS),
-                self._terms(self._CONTRIBUTION_WORDS),
+                self._terms(self._SYNONYM_WORDS, initialisms=False),
+                self._terms(self._CONTRIBUTION_WORDS, initialisms=False),
             )
             self._syn_groups_cache = groups
         terms = frozenset(terms)
@@ -1057,7 +1059,7 @@ class RagAnswerService:
                 or re.match(r"^(?:[-*\u2022]|\d+[.)])\s", stripped)
             ):
                 flush()
-            buffer.append(stripped)
+            buffer.append(raw_line.rstrip())
         flush()
 
         statements: list[str] = []
@@ -1142,7 +1144,7 @@ class RagAnswerService:
     def _query_terms(self, query: str) -> frozenset[str]:
         return frozenset(
             term
-            for term in self._terms(query)
+            for term in self._terms(query, initialisms=False)
             if term and term not in _STOPWORDS
         )
 
@@ -1165,12 +1167,26 @@ class RagAnswerService:
         matched_terms = query_terms & statement_terms
         return len(matched_terms) >= self._min_matches_required(query_terms)
 
-    def _terms(self, text: str) -> frozenset[str]:
-        return frozenset(
+    def _terms(self, text: str, *, initialisms: bool = True) -> frozenset[str]:
+        terms = {
             self._normalize_term(term)
             for term in re.findall(r"\w+", text)
             if term
-        )
+        }
+        if initialisms:
+            terms |= self._initialism_terms(text)
+        return frozenset(terms)
+
+    def _initialism_terms(self, text: str) -> frozenset[str]:
+        words = re.findall(r"[A-Za-z]+", text)
+        found: set[str] = set()
+        for size in (2, 3):
+            for i in range(len(words) - size + 1):
+                window = words[i : i + size]
+                if any(len(w) < 3 or w.casefold() in _STOPWORDS for w in window):
+                    continue
+                found.add("".join(w[0] for w in window).casefold())
+        return frozenset(found)
 
     def _normalize_term(self, term: str) -> str:
         normalized = term.casefold()
