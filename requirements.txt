@@ -19,3 +19,4 @@ python-multipart==0.0.34
 defusedxml==0.7.1
 PyJWT[crypto]==2.15.1
 FlashRank==0.2.10
+tokenizers==0.23.3
