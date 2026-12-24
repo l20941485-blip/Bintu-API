@@ -210,6 +210,26 @@ class RagAnswerResponse(BaseModel):
     insufficient_evidence: bool
     abstention_reason: str | None = None
     citations: list[RagAnswerCitation]
+    related_passages: list[RagAnswerCitation] = Field(
+        default_factory=list,
+        description=(
+            "Nearby evidence returned when the question could not be answered "
+            "but passages mention its subject. Not an answer."
+        ),
+    )
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description=(
+            "answered when an answer was produced; partial when the request "
+            "abstained but related_passages are available; otherwise "
+            "insufficient_evidence."
+        )
+    )
+    @property
+    def status(self) -> Literal["answered", "partial", "insufficient_evidence"]:
+        if not self.insufficient_evidence:
+            return "answered"
+        return "partial" if self.related_passages else "insufficient_evidence"
 
     @computed_field(  # type: ignore[prop-decorator]
         description=(

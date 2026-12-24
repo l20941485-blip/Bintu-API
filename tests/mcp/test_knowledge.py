@@ -655,6 +655,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
                 answer="Summary answer.",
                 insufficient_evidence=False,
                 abstention_reason=None,
+                related_passages=(),
                 citations=[
                     SimpleNamespace(
                         chunk_id="chk_0",

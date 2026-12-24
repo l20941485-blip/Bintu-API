@@ -157,6 +157,7 @@ async def answer_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -252,6 +253,7 @@ async def mobile_answer_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -416,6 +418,7 @@ async def answer_documentation_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -884,3 +887,25 @@ async def _citation_source_metadata(request: Request, answer) -> dict[str, dict]
     if client is None or not document_ids:
         return {}
     return await load_source_metadata(client, document_ids)
+
+
+def _related_passage_models(answer, citation_metadata):
+    return [
+        RagAnswerCitation(
+            chunk_id=citation.chunk_id,
+            revision_id=citation.revision_id,
+            document_id=citation.document_id,
+            source_url=citation.source_url,
+            final_url=citation.final_url,
+            heading_path=list(citation.heading_path),
+            char_start=citation.char_start,
+            char_end=citation.char_end,
+            chunk_char_start=citation.chunk_char_start,
+            chunk_char_end=citation.chunk_char_end,
+            quote=citation.quote,
+            citation_origin=citation.citation_origin,
+            verification_status=citation.verification_status,
+            source_metadata=citation_metadata.get(citation.document_id),
+        )
+        for citation in answer.related_passages
+    ]
