@@ -553,6 +553,13 @@ class RagAnswerService:
             return True
         return any(_QUALIFIER_PHRASES.search(s) for _, s, _ in evidence)
 
+    _PROBLEM_CUE_RE = re.compile(
+        r"\b(?:because of|due to|constraint|precludes?|bottleneck|harder|"
+        r"difficult|challenges?|limitations?|drawbacks?|however|"
+        r"sequential|parallel\w*)\b",
+        re.IGNORECASE,
+    )
+
     def _score_candidates(
         self,
         chunks: tuple[RetrievedChunk, ...],
@@ -560,6 +567,17 @@ class RagAnswerService:
     ) -> list[tuple[int, int, int, RetrievedChunk, str]]:
         candidates: list[tuple[int, int, int, RetrievedChunk, str]] = []
         seen_statements: set[tuple[str, str]] = set()
+        problem_mode = bool(
+            query_terms
+            & {
+                self._normalize_term(w)
+                for w in (
+                    "problem", "problems", "harder", "challenge", "challenges",
+                    "limitation", "limitations", "difficult", "drawback",
+                    "drawbacks", "obstacle", "obstacles", "why",
+                )
+            }
+        )
 
         for chunk_index, chunk in enumerate(chunks):
             if self._is_reference_section(chunk.heading_path):
@@ -589,6 +607,8 @@ class RagAnswerService:
                     | self._group_terms(chunk.text, statement)
                 )
                 score = len(matched_terms)
+                if problem_mode and self._PROBLEM_CUE_RE.search(statement):
+                    score += 2
 
                 seen_statements.add(statement_key)
                 candidates.append(
