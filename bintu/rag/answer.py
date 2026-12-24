@@ -292,7 +292,7 @@ class RagAnswerService:
             )
             return answer
 
-        if self._is_ambiguous_reference(query):
+        if document_id is None and self._is_ambiguous_reference(query):
             answer = RagAnswer(
                 answer="",
                 citations=(),

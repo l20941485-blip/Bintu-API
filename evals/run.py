@@ -25,10 +25,20 @@ SCOPE = {
 RESULTS_DIR = Path("evals/results")
 
 
-def ask(key: str, query: str) -> tuple[int, dict, float]:
+DOC_ANCHORS = {
+    "D1": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms",
+    "D2": "The Framework is intended to be voluntary, rights-preserving, non-sector-specific, and use-case agnostic",
+    "D3": "Since the 1990s, only 34 middle-income economies have succeeded",
+}
+
+
+def ask(key: str, query: str, document_id: str | None = None) -> tuple[int, dict, float]:
+    payload = {"query": query, **SCOPE}
+    if document_id:
+        payload["document_id"] = document_id
     req = urllib.request.Request(
         BASE + ROUTE,
-        data=json.dumps({"query": query, **SCOPE}).encode(),
+        data=json.dumps(payload).encode(),
         headers={"X-API-Key": key, "Content-Type": "application/json"},
         method="POST",
     )
@@ -212,9 +222,23 @@ def compare(a_path: str, b_path: str) -> str:
     return "\n".join(lines)
 
 
+def resolve_doc_ids(key: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for doc, anchor in DOC_ANCHORS.items():
+        _, body, _ = ask(key, anchor)
+        cites = body.get("citations") or []
+        if cites:
+            out[doc] = cites[0]["document_id"]
+        else:
+            print(f"WARN: could not resolve {doc}; its cases run unscoped")
+    print("scoped documents:", {k: v[:8] for k, v in out.items()})
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the Bintu eval suite")
     parser.add_argument("--compare", nargs=2, metavar=("A", "B"), help="compare two result files")
+    parser.add_argument("--unscoped", action="store_true", help="do not send document_id")
     args = parser.parse_args()
 
     if args.compare:
@@ -223,6 +247,7 @@ def main() -> int:
 
     key = os.environ.get("BINTU_API_KEY") or "".join(getpass.getpass("API key: ").split())
     cases = json.loads(Path("evals/cases.json").read_text(encoding="utf-8"))
+    doc_ids = {} if args.unscoped else resolve_doc_ids(key)
     rows = []
     skipped = 0
     for c in cases:
@@ -230,7 +255,7 @@ def main() -> int:
             skipped += 1
             print(f"SKIP {c['id']} (needs_review)")
             continue
-        status, body, secs = ask(key, c["query"])
+        status, body, secs = ask(key, c["query"], doc_ids.get(c.get("doc")))
         row = grade(c, status, body)
         row["seconds"] = round(secs, 1)
         rows.append(row)
