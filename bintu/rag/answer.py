@@ -722,7 +722,10 @@ class RagAnswerService:
                     candidate[4], self._candidate_path(candidate), clause_terms, why_called
                 )
                 and self._has_entity_terms(
-                    candidate[4], self._candidate_path(candidate), clause_entities
+                    candidate[4],
+                    self._candidate_path(candidate),
+                    clause_entities,
+                    candidate[3].text,
                 )
                 and (
                     len(clause_terms) < 4
@@ -1183,16 +1186,27 @@ class RagAnswerService:
             if not t.isupper() and not any(ch.isdigit() for ch in t)
         )
 
+    _SELF_REFERENCE_RE = re.compile(
+        r"^\W*(?:our|we|this\s+(?:paper|work|study|article)|"
+        r"in\s+this\s+(?:paper|work|study|article))\b",
+        re.IGNORECASE,
+    )
+
     def _has_entity_terms(
         self,
         statement: str,
         heading_path: tuple[str, ...],
         entities: frozenset[str],
+        chunk_text: str = "",
     ) -> bool:
         if not entities:
             return True
         evidence = self._terms(statement) | self._terms(" ".join(heading_path))
-        return entities <= evidence
+        if entities <= evidence:
+            return True
+        if chunk_text and self._SELF_REFERENCE_RE.match(statement):
+            return entities <= (evidence | self._terms(chunk_text))
+        return False
 
     @staticmethod
     def _is_fenced_prose(stripped: str) -> bool:
