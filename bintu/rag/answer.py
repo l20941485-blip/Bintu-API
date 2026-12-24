@@ -526,7 +526,7 @@ class RagAnswerService:
             query, [self._rerank_text(c[3], c[4]) for c in pool]
         )
         scored = [
-            (round(s + rerank.answer_type_bonus(query, c[4]), 2), i, c)
+            (round(s + rerank.answer_type_bonus(query, c[4]), 4), i, c)
             for i, (s, c) in enumerate(zip(base, pool, strict=True))
         ]
         scored = [t for t in scored if t[0] >= rerank.low_threshold()]
