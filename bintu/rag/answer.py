@@ -123,6 +123,9 @@ _ATTRIBUTION_RE = re.compile(
     re.IGNORECASE,
 )
 
+_WHY_HOW_RE = re.compile(r"\s*(?:why|how)\b", re.IGNORECASE)
+_COMPARISON_TAIL_RE = re.compile(r"\bthan\b[^?.;]*", re.IGNORECASE)
+
 _OVERVIEW_QUERY_RE = re.compile(
     r"\b(?:central|main|key|core|primary)\s+"
     r"(?:claim|contribution|idea|finding|argument|point|innovation|message)s?\b"
@@ -1229,6 +1232,8 @@ class RagAnswerService:
 
     def _query_terms(self, query: str) -> frozenset[str]:
         query = _ATTRIBUTION_RE.sub(" ", query)
+        if _WHY_HOW_RE.match(query):
+            query = _COMPARISON_TAIL_RE.sub(" ", query)
         return frozenset(
             term
             for term in self._terms(query, initialisms=False)

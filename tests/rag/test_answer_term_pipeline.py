@@ -27,3 +27,16 @@ def test_mandatory_matches_voluntary_and_decade_normalizes():
     svc = _svc()
     assert svc._normalize_term("mandatory") == svc._normalize_term("voluntary")
     assert svc._normalize_term("1990s") == svc._normalize_term("1990")
+
+
+def test_why_question_drops_comparison_baseline():
+    terms = _svc()._query_terms(
+        "Why can the Transformer be parallelized more easily than RNNs?"
+    )
+    assert "than" not in terms and "recurrent" not in terms
+    assert "paralleliz" in terms and "transformer" in terms
+
+
+def test_numeric_more_than_question_keeps_than():
+    terms = _svc()._query_terms("Which countries have more than 5 million people?")
+    assert "than" in terms
