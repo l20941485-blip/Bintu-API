@@ -123,6 +123,25 @@ _ATTRIBUTION_RE = re.compile(
     re.IGNORECASE,
 )
 
+_OVERVIEW_QUERY_RE = re.compile(
+    r"\b(?:central|main|key|core|primary)\s+"
+    r"(?:claim|contribution|idea|finding|argument|point|innovation|message)s?\b"
+    r"|\bwhat\s+(?:is|does)\s+(?:this|the)\s+"
+    r"(?:paper|document|article|report|study)\b",
+    re.IGNORECASE,
+)
+_OVERVIEW_SECTION_RE = re.compile(
+    r"\b(?:abstract|introduction|summary|conclusions?|overview|main messages?)\b",
+    re.IGNORECASE,
+)
+_OVERVIEW_WORDS = ["central", "main", "key", "core", "primary", "claim", "claims", "contribution", "contributions", "idea", "finding", "findings", "argument", "point", "innovation", "message", "paper", "document", "article", "report", "study", "research", "introduced", "introduce", "summarize", "summarise", "summary", "sentence", "one"]
+_CLAIM_CUE_RE = re.compile(
+    r"\b(?:we\s+(?:propose|present|introduce|show|argue|find|develop)|"
+    r"this\s+(?:paper|report|study|article)|our\s+(?:model|method|approach|"
+    r"results?|findings?)|the\s+goal\s+of)\b",
+    re.IGNORECASE,
+)
+
 _DEICTIC_RE = re.compile(
     r"\b(?:it|its|this|that|these|those|they|them)\b", re.IGNORECASE
 )
@@ -288,6 +307,8 @@ class RagAnswerService:
             return answer
 
         evidence = self._select_evidence(chunks, query)
+        if not evidence:
+            evidence = self._overview_fallback(chunks, query)
 
         if not evidence:
             related = await self._related_passages(
@@ -495,6 +516,31 @@ class RagAnswerService:
                 )
 
         return candidates
+
+    def _overview_fallback(
+        self, chunks: tuple[RetrievedChunk, ...], query: str
+    ) -> list[tuple[RetrievedChunk, str, int]]:
+        if not _OVERVIEW_QUERY_RE.search(query):
+            return []
+        skip = {self._normalize_term(w) for w in _OVERVIEW_WORDS}
+        topic = frozenset(
+            self._content_terms(self._query_terms(query)) - skip
+        )
+        for chunk in chunks:
+            if not any(_OVERVIEW_SECTION_RE.search(h) for h in chunk.heading_path):
+                continue
+            if topic and not (
+                topic & self._terms(" ".join((*chunk.heading_path, chunk.text)))
+            ):
+                continue
+            for statement in self._candidate_statements(chunk.text):
+                if len(statement.split()) < 8:
+                    continue
+                if self._is_low_information(statement):
+                    continue
+                if _CLAIM_CUE_RE.search(statement):
+                    return [(chunk, statement, 0)]
+        return []
 
     def _select_evidence(
         self,
