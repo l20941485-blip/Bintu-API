@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 import threading
 
 _MODEL = os.environ.get("RAG_RERANK_MODEL", "ms-marco-MiniLM-L-12-v2")
-_CACHE = os.environ.get("RAG_RERANK_CACHE", ".cache/flashrank")
+_CACHE = os.environ.get("RAG_RERANK_CACHE") or os.path.join(
+    tempfile.gettempdir(), "flashrank"
+)
 _lock = threading.Lock()
 _ranker = None
 
@@ -37,6 +40,7 @@ def _get_ranker():
         with _lock:
             if _ranker is None:
                 from flashrank import Ranker
+                os.makedirs(_CACHE, exist_ok=True)
                 _ranker = Ranker(model_name=_MODEL, cache_dir=_CACHE)
     return _ranker
 

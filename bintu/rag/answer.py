@@ -480,8 +480,14 @@ class RagAnswerService:
         evidence_score = None
         confidence = None
         if rerank.rerank_enabled():
-            evidence_score = self._evidence_score(query, evidence)
-            confidence = rerank.confidence_label(evidence_score)
+            try:
+                evidence_score = self._evidence_score(query, evidence)
+                confidence = rerank.confidence_label(evidence_score)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception("rerank scoring failed")
+                evidence_score = None
+                confidence = None
         answer = RagAnswer(
             answer=" ".join(
             " ".join(statement.split()) for _, statement, _ in evidence
@@ -865,9 +871,16 @@ class RagAnswerService:
                 )
             )
             if rerank.rerank_enabled():
-                matching = self._rerank_order(query, matching)
-                if not matching:
-                    continue
+                try:
+                    reranked = self._rerank_order(query, matching)
+                except Exception:
+                    import logging
+                    logging.getLogger(__name__).exception("rerank failed")
+                    reranked = None
+                if reranked is not None:
+                    matching = reranked
+                    if not matching:
+                        continue
             per_clause = (
                 3
                 if re.match(r"\s*(?:explain|describe)\b", query, re.IGNORECASE)
