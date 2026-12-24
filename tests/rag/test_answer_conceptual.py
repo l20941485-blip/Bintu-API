@@ -94,3 +94,15 @@ class PrecisionProbeTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+def test_wrapped_indented_answer_is_single_line_but_citation_exact():
+    import asyncio
+
+    result = asyncio.run(
+        service(rfc_chunk()).answer(query="How does fragmentation work in IP?")
+    )
+    assert "\n" not in result.answer
+    assert "  " not in result.answer
+    assert "protocol also provides for fragmentation" in result.answer
+    assert "\n  also provides" in result.citations[0].quote

@@ -360,7 +360,7 @@ class RagAnswerService:
 
         answer = RagAnswer(
             answer=" ".join(
-            statement.strip() for _, statement, _ in evidence
+            " ".join(statement.split()) for _, statement, _ in evidence
         ),
             citations=tuple(citations),
             retrieved_chunks=tuple(chunks),
