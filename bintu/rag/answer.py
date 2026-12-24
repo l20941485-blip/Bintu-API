@@ -1147,7 +1147,25 @@ class RagAnswerService:
             score = 0.25 * sum(weights.get(term, 1.0) for term in heading_only)
         if self._LEADING_PRONOUN_RE.match(candidate[4].strip()):
             score *= 0.6
+        if terms & self._terms(
+            " ".join(self._OVERVIEW_CUES), initialisms=False
+        ) and any(
+            self._OVERVIEW_HEADING_RE.match(str(h).strip())
+            for h in candidate[3].heading_path
+        ):
+            score *= 1.5
         return score
+
+    _OVERVIEW_CUES = (
+        "contribution", "contributions", "innovation", "innovative", "idea",
+        "claim", "claims", "purpose", "goal", "summary", "overview", "novel",
+        "proposed", "introduced",
+    )
+    _OVERVIEW_HEADING_RE = re.compile(
+        r"^(?:\d+(?:\.\d+)*\.?\s*)?(?:abstract|introduction|conclusions?|summary|"
+        r"overview|executive summary|main messages|key messages)\b",
+        re.IGNORECASE,
+    )
 
     def _is_ambiguous_reference(self, query: str) -> bool:
         """True when a pronoun points at nothing the question names."""

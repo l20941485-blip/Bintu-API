@@ -126,4 +126,5 @@ def install(cases_path="evals/cases.json", corpus_path="evals/corpus.json") -> t
 
 
 if __name__ == "__main__":
-    print("cases added: %d, corpus urls added: %d" % install())
+    cases_added, urls_added = install()
+    print(f"cases added: {cases_added}, corpus urls added: {urls_added}")
