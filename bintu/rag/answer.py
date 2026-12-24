@@ -1066,10 +1066,25 @@ class RagAnswerService:
         for block in blocks:
             statements.extend(
                 statement.strip()
-                for statement in re.split(r"(?<=[.!?])\s+|;\s+", block)
+                for statement in self._SENTENCE_SPLIT_RE.split(block)
                 if statement.strip()
+                and not self._is_caption_or_math(statement.strip())
             )
         return statements
+
+    _SENTENCE_SPLIT_RE = re.compile(
+        r"(?<=[.!?])(?<!\bP\.L\.)(?<!\bU\.S\.)(?<!\bNo\.)(?<!\bFig\.)"
+        r"(?<!\bEq\.)(?<!\bSec\.)(?<!\bDr\.)(?<!\bMr\.)(?<!\bMrs\.)(?<!\bSt\.)"
+        r"\s+(?![a-z])|;\s+"
+    )
+    _CAPTION_RE = re.compile(r"^(?:Figure|Fig\.|Table)\s*\d+[A-Za-z]?\s*[:.]", re.IGNORECASE)
+    _LATEX_RE = re.compile(
+        r"\\(?:mathrm|mathbf|frac|sqrt|text|displaystyle|cdot|sum|left|right|times)\b|[_^]\{"
+    )
+
+    @classmethod
+    def _is_caption_or_math(cls, statement: str) -> bool:
+        return bool(cls._CAPTION_RE.match(statement) or cls._LATEX_RE.search(statement))
 
     _REFERENCE_HEADINGS = frozenset({
         "references", "external links", "further reading", "notes",
