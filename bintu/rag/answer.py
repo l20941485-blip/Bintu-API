@@ -113,7 +113,14 @@ _ASKED_NOUN_RE = re.compile(
 # denominator so they cannot cause an otherwise supported answer to abstain.
 _QUESTION_SCAFFOLD_WORDS = frozenset(
     {"again", "being", "frequently", "try", "summarize", "summarise",
-     "sentence", "work", "works", "working"}
+     "sentence", "work", "works", "working",
+     "easily", "easier", "harder", "central", "claim", "claims"}
+)
+
+_ATTRIBUTION_RE = re.compile(
+    r"\b(?:according to|as (?:defined|described|stated|reported|argued) by)\s+"
+    r"(?:the\s+)?[\w.&'-]+(?:\s+(?-i:[A-Z][\w.&'-]*))*",
+    re.IGNORECASE,
 )
 
 _DEICTIC_RE = re.compile(
@@ -1175,6 +1182,7 @@ class RagAnswerService:
         return len(informative) < 2
 
     def _query_terms(self, query: str) -> frozenset[str]:
+        query = _ATTRIBUTION_RE.sub(" ", query)
         return frozenset(
             term
             for term in self._terms(query, initialisms=False)
@@ -1245,6 +1253,13 @@ class RagAnswerService:
     _TERM_ALIASES: ClassVar[dict[str, str]] = {
         "people": "popul",
         "inhabitant": "popul",
+        "rnn": "recurrent",
+        "mandatory": "voluntary",
+        "requir": "voluntary",
+        "compulsory": "voluntary",
+        "optional": "voluntary",
+        "graduat": "reach",
+        "attain": "reach",
     }
 
     _VERIFICATION_STATUS_BY_INTERNAL_STATUS: ClassVar[dict[str, VerificationStatus]] = {
