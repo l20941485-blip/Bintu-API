@@ -320,6 +320,35 @@ class RagAnswerService:
             return answer
 
         evidence = self._overview_fallback(chunks, query)
+        if (
+            not evidence
+            and document_id is not None
+            and _OVERVIEW_QUERY_RE.search(query)
+        ):
+            for extra_query in (
+                "abstract we propose present introduce",
+                "executive summary main messages key findings",
+            ):
+                try:
+                    extra = await search_method(
+                        query=extra_query,
+                        limit=limit,
+                        access_labels=access_context.permitted_access_labels,
+                        owner_identity=access_context.user_id or None,
+                        document_id=document_id,
+                    )
+                except TypeError:
+                    extra = await search_method(
+                        query=extra_query, limit=limit, document_id=document_id
+                    )
+                evidence = self._overview_fallback(tuple(extra), query)
+                if evidence:
+                    known = {chunk.chunk_id for chunk in chunks}
+                    chunks = (
+                        *chunks,
+                        *(c for c in extra if c.chunk_id not in known),
+                    )
+                    break
         if not evidence:
             evidence = self._select_evidence(chunks, query)
 
