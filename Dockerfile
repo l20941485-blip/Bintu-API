@@ -59,6 +59,11 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
+# Bake the reranker model into the image so requests never download it.
+ENV RAG_RERANK_CACHE=/opt/flashrank
+RUN python -c "from flashrank import Ranker; Ranker(model_name='ms-marco-MiniLM-L-12-v2', cache_dir='/opt/flashrank')" \
+    && chmod -R a+rX /opt/flashrank
+
 # Install the Chromium browser binary without Playwright's apt-based dependency bootstrap.
 # This keeps the setup compatible with the manually provisioned Debian bookworm libraries above.
 RUN python -m playwright install chromium
