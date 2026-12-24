@@ -78,7 +78,7 @@ then returns retrieval-ready Markdown chunks with semantic section boundaries,
 stable chunk metadata, and source provenance for RAG pipelines. The JSON body accepts `url`,
 `include_nav`, `include_header`, `include_footer`, and `render_js`.
 The `max_tokens` query parameter defaults to 6000 and accepts 100–50,000;
-it budgets each chunk. The decoded upstream HTML limit is 1 MiB, and the
+it budgets each chunk. The decoded upstream HTML limit is 4 MiB by default (`MAX_HTML_BYTES`), and the
 extracted-text ceiling is 200,000 characters.
 
 ### `POST /api/v1/mobile/scrape/text`
@@ -205,7 +205,7 @@ and optional `retry_with`), and render the same code and message in
 | Upstream returns HTTP 429 | HTTP 502, `upstream_rate_limited` | `upstream_rate_limited` |
 | Upstream returns HTTP 401, 402, or 403 | HTTP 502, `upstream_access_denied` | `upstream_access_denied` |
 | Other upstream HTTP error | HTTP 502, `upstream_http_error` | `upstream_http_error` |
-| Upstream body exceeds 1 MiB | HTTP 413, `payload_too_large` | `payload_too_large` |
+| Upstream body exceeds the limit (4 MiB default) | HTTP 413, `payload_too_large` | `payload_too_large` |
 | Unsupported response media type | HTTP 415, `unsupported_media_type` | `unsupported_media_type` |
 | Invalid tool arguments | Not applicable | `invalid_arguments` |
 | Unsupported content encoding | HTTP 415, `unsupported_content_encoding` | `unsupported_content_encoding` |
@@ -218,7 +218,7 @@ and optional `retry_with`), and render the same code and message in
 
 | Limit | Value |
 |---|---:|
-| Decoded upstream HTML | 1 MiB |
+| Decoded upstream HTML | 4 MiB (default) |
 | Redirects | 5 |
 | Default scrape/MCP token budget | 6000 |
 | Scrape/MCP token budget range | 100–50,000 |

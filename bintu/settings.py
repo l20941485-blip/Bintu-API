@@ -180,7 +180,7 @@ class Settings:
     supabase_service_role_key: str = ""
     request_timeout_seconds: float = 10.0
     max_redirects: int = 5
-    max_html_bytes: int = 1024 * 1024
+    max_html_bytes: int = 4 * 1024 * 1024
     max_text_characters: int = 6000
     rate_limit_requests: int = 60
     rate_limit_window_seconds: int = 60
@@ -290,6 +290,7 @@ class Settings:
             quality_minimum_score=_quality_float_0_1_env("QUALITY_MINIMUM_SCORE", 0.0),
             quality_min_extracted_tokens=_bounded_int_env("QUALITY_MIN_EXTRACTED_TOKENS", 0, minimum=0, maximum=100000),
             quality_min_yield_ratio=_quality_float_0_1_env("QUALITY_MIN_YIELD_RATIO", 0.0),
+            max_html_bytes=_bounded_int_env("MAX_HTML_BYTES", 4 * 1024 * 1024, minimum=1024 * 1024, maximum=16 * 1024 * 1024),
         )
         if settings.render_js_enabled:
             logger.warning(

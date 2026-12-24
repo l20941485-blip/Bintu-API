@@ -147,8 +147,8 @@ def translate_upstream_error(error: Exception, *, url: str, request_id: str) -> 
             status_code=413,
             detail={
                 "code": "payload_too_large",
-                "message": "The page exceeds the 1 MiB size limit.",
-                "hint": "The page exceeds the 1 MiB size limit.",
+                "message": "The page exceeds the size limit.",
+                "hint": "The page exceeds the size limit.",
             },
         )
     if isinstance(error, UpstreamHTTPError):

@@ -34,7 +34,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.headers["content-type"].startswith("text/plain"))
         for expected in (
-            "1 MiB",
+            "4 MiB",
             "6,000",
             "HTML/XHTML",
             "ingest",

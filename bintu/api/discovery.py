@@ -27,7 +27,7 @@ LLMS_TEXT = """# Bintu
 ## Limits and access
 
 - HTML/XHTML only; JSON, PDF, images, and other media are unsupported.
-- Maximum decoded upstream body: 1 MiB.
+- Maximum decoded upstream body: 4 MiB by default (operator-configurable).
 - Extracted text is capped at 6,000 characters in the deployed configuration.
 - Token counts are approximate character-based estimates, not tokenizer counts.
 - Authentication, rate limits, robots policy, and target safety checks apply.

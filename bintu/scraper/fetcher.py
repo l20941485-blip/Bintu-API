@@ -888,7 +888,7 @@ async def fetch_rendered_html_document(
             body = html.encode("utf-8")
 
             if len(body) > settings.max_html_bytes:
-                raise PayloadTooLarge("Rendered HTML may not exceed 1 MiB")
+                raise PayloadTooLarge("Rendered HTML may not exceed the size limit")
 
             redirects = _rendered_redirect_hops(response.request)
 
@@ -969,7 +969,7 @@ def _read_html_response(
     if content_length is not None:
         try:
             if int(content_length) > max_bytes:
-                raise PayloadTooLarge("HTML responses may not exceed 1 MiB")
+                raise PayloadTooLarge("HTML responses may not exceed the size limit")
         except ValueError:
             pass
 
@@ -983,7 +983,7 @@ def _read_html_response(
             break
 
         if len(html_bytes) + len(chunk) > max_bytes:
-            raise PayloadTooLarge("HTML responses may not exceed 1 MiB")
+            raise PayloadTooLarge("HTML responses may not exceed the size limit")
 
         html_bytes.extend(chunk)
 
@@ -1001,7 +1001,7 @@ def _read_html_response(
             raise UnsupportedContentEncoding("The gzip-compressed responseis invalid") from error
 
         if len(decoded) > max_bytes or decompressor.unconsumed_tail:
-            raise PayloadTooLarge("Decompressed HTML responses may not exceed 1 MiB")
+            raise PayloadTooLarge("Decompressed HTML responses may not exceed the size limit")
 
         try:
             decoded += decompressor.flush(max_bytes - len(decoded) + 1)
