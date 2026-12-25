@@ -635,7 +635,7 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
             pass
 
     class _FakeAnswerService:
-        def __init__(self, _retrieval) -> None:
+        def __init__(self) -> None:
             pass
 
         async def answer(
@@ -677,9 +677,11 @@ def test_ask_knowledge_handles_missing_client_auth_error_and_answer(monkeypatch)
         "_resolve_knowledge_access_context",
         _valid_access_context,
     )
-    monkeypatch.setattr(assistant_module, "SupabaseRetrievalRepository", _FakeRepo)
-    monkeypatch.setattr(assistant_module, "RagRetrievalService", _FakeRetrieval)
-    monkeypatch.setattr(assistant_module, "RagAnswerService", _FakeAnswerService)
+    monkeypatch.setattr(
+        assistant_module,
+        "build_rag_answer_service",
+        lambda _client: _FakeAnswerService(),
+    )
 
     ok_res = asyncio.run(
         assistant_module.call_assistant_tool(
@@ -733,7 +735,7 @@ def test_ask_knowledge_returns_partial_status_with_related_passages(monkeypatch)
             pass
 
     class _FakeAnswerService:
-        def __init__(self, _retrieval) -> None:
+        def __init__(self) -> None:
             pass
 
         async def answer(self, *, query, limit, access_context, document_id, mode="question"):
@@ -761,9 +763,11 @@ def test_ask_knowledge_returns_partial_status_with_related_passages(monkeypatch)
     monkeypatch.setattr(
         assistant_module, "_resolve_knowledge_access_context", _valid_access_context
     )
-    monkeypatch.setattr(assistant_module, "SupabaseRetrievalRepository", _FakeRepo)
-    monkeypatch.setattr(assistant_module, "RagRetrievalService", _FakeRetrieval)
-    monkeypatch.setattr(assistant_module, "RagAnswerService", _FakeAnswerService)
+    monkeypatch.setattr(
+        assistant_module,
+        "build_rag_answer_service",
+        lambda _client: _FakeAnswerService(),
+    )
 
     req = SimpleNamespace(
         app=SimpleNamespace(state=SimpleNamespace(supabase_client=object())),
@@ -937,14 +941,15 @@ def test_knowledge_timeout_handling_and_access_context(monkeypatch) -> None:
 
     asyncio.run(_run_off_loop())
 
-    class _TimeoutRepo:
-        def __init__(self, _client):
-            pass
-
-        async def search_chunks(self, **_kwargs):
+    class _TimeoutAnswerService:
+        async def answer(self, *, query, limit, access_context, document_id, mode="question"):
             raise SupabaseRpcTimeoutError("timed out")
 
-    monkeypatch.setattr(assistant_module, "SupabaseRetrievalRepository", _TimeoutRepo)
+    monkeypatch.setattr(
+        assistant_module,
+        "build_rag_answer_service",
+        lambda _client: _TimeoutAnswerService(),
+    )
 
     req = SimpleNamespace(
         headers={},

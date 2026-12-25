@@ -6,6 +6,7 @@ Important boundaries, invariants, and compatibility notes are documented here so
 """
 
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, computed_field, field_validator
 
@@ -204,6 +205,17 @@ class RagAnswerRequest(BaseModel):
             raise ValueError("query must not be blank")
         return query
 
+    @field_validator("document_id")
+    @classmethod
+    def validate_document_id(cls, value):
+        if value is None:
+            return value
+        try:
+            UUID(str(value))
+        except (ValueError, AttributeError, TypeError):
+            raise ValueError("document_id must be a valid UUID") from None
+        return value
+
 
 class RagAnswerResponse(BaseModel):
     answer: str
@@ -303,6 +315,17 @@ class MobileRagAnswerRequest(BaseModel):
         if not query:
             raise ValueError("query must not be blank")
         return query
+
+    @field_validator("document_id")
+    @classmethod
+    def validate_document_id(cls, value):
+        if value is None:
+            return value
+        try:
+            UUID(str(value))
+        except (ValueError, AttributeError, TypeError):
+            raise ValueError("document_id must be a valid UUID") from None
+        return value
 
 
 class MobileRagIngestRequest(BaseModel):

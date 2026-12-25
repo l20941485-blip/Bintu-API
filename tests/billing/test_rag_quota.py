@@ -52,7 +52,7 @@ def _run(checker):
         patch.object(rag, "authenticate_principal", new=AsyncMock(return_value=principal)),
         patch.object(rag, "authorize_access", new=AsyncMock(return_value=decision)),
         patch.object(rag.routes_common, "rate_limit_identity", return_value="id-1"),
-        patch.object(rag, "RagAnswerService", return_value=service),
+        patch.object(rag, "build_rag_answer_service", return_value=service),
         patch.object(rag, "_queue_usage") as queue,
     ):
         response = client.post(URL, json=BODY, headers=HEADERS)

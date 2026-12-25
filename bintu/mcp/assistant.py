@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 from fastapi import HTTPException, Request
 from postgrest.exceptions import APIError
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from bintu.access.models import AccessContext
 from bintu.api.dependencies import (
@@ -29,16 +29,14 @@ from bintu.mcp.schemas import TOOL_NAME
 from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
-from bintu.rag.answer import RagAnswerService
+from bintu.rag.answer_factory import build_rag_answer_service
 from bintu.rag.ingestion_workflow import ingest_public_knowledge
 from bintu.rag.refresh_workflow import refresh_user_knowledge
-from bintu.rag.retrieval import RagRetrievalService
 from bintu.rag.supabase import (
     SupabaseDocumentDeletionRepository,
     SupabaseDocumentDetailRepository,
     SupabaseDocumentRepository,
 )
-from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 from bintu.settings import Settings
 
 CHAT_TOOL_NAME = "assist"
@@ -140,6 +138,16 @@ class AssistantArguments(BaseModel):
     limit: int = Field(default=5, ge=1, le=20)
     offset: int = Field(default=0, ge=0)
 
+    @field_validator("document_id")
+    @classmethod
+    def _validate_document_id(cls, value):
+        if value is None:
+            return value
+        try:
+            uuid.UUID(str(value))
+        except (ValueError, AttributeError, TypeError):
+            raise ValueError("document_id must be a valid UUID") from None
+        return value
     @model_validator(mode="after")
     def _validate_action(self) -> AssistantArguments:
         if self.url is not None:
@@ -1098,9 +1106,7 @@ async def _call_assistant_tool_impl(
             "Upgrade your plan or wait for the next billing period.",
         )
 
-    repository = SupabaseRetrievalRepository(supabase_client)
-    retrieval = RagRetrievalService(repository)
-    answer_service = RagAnswerService(retrieval)
+    answer_service = build_rag_answer_service(supabase_client)
 
     try:
         answer = await answer_service.answer(

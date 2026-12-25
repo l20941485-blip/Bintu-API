@@ -45,19 +45,15 @@ from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
-from bintu.rag.answer import RagAnswerService
+from bintu.rag.answer_factory import build_rag_answer_service
 from bintu.rag.ingestion import RagIngestionService
 from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
-from bintu.rag.observability import LoggingRagAnswerObserver
-from bintu.rag.retrieval import RagRetrievalService
 from bintu.rag.supabase import (
     SupabaseChunkRepository,
     SupabaseDocumentDeletionRepository,
     SupabaseDocumentDetailRepository,
     SupabaseDocumentRepository,
-    SupabaseRevisionSourceRepository,
 )
-from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 from bintu.security.auth import (
     api_key_scheme,
     bearer_scheme,
@@ -130,13 +126,7 @@ async def answer_question(
 
     await enforce_entitlement(request, principal, "rag.answer")
 
-    repository = SupabaseRetrievalRepository(supabase_client)
-    retrieval = RagRetrievalService(repository)
-    answer_service = RagAnswerService(
-        retrieval,
-        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
-        observer=LoggingRagAnswerObserver(),
-    )
+    answer_service = build_rag_answer_service(supabase_client)
 
     answer = await answer_service.answer(
         query=payload.query,
@@ -228,13 +218,7 @@ async def mobile_answer_question(
 
     await enforce_entitlement(request, principal, "rag.answer")
 
-    repository = SupabaseRetrievalRepository(supabase_client)
-    retrieval = RagRetrievalService(repository)
-    answer_service = RagAnswerService(
-        retrieval,
-        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
-        observer=LoggingRagAnswerObserver(),
-    )
+    answer_service = build_rag_answer_service(supabase_client)
 
     answer = await answer_service.answer(
         query=payload.query,
@@ -396,13 +380,7 @@ async def answer_documentation_question(
         identity,
     )
 
-    repository = SupabaseRetrievalRepository(supabase_client)
-    retrieval = RagRetrievalService(repository)
-    answer_service = RagAnswerService(
-        retrieval,
-        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
-        observer=LoggingRagAnswerObserver(),
-    )
+    answer_service = build_rag_answer_service(supabase_client)
 
     answer = await answer_service.answer(
         query=payload.query,
