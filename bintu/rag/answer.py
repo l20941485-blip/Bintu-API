@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import math
 import re
@@ -391,7 +392,7 @@ class RagAnswerService:
                     )
                     break
         if not evidence:
-            evidence = self._select_evidence(chunks, query)
+            evidence = await asyncio.to_thread(self._select_evidence, chunks, query)
         if not evidence and document_id is not None:
             focus = self._focus_query(query)
             if focus and focus != query:
@@ -403,7 +404,7 @@ class RagAnswerService:
                 new = tuple(c for c in extra if c.chunk_id not in known)
                 if new:
                     merged = (*chunks, *new)
-                    evidence = self._select_evidence(merged, query)
+                    evidence = await asyncio.to_thread(self._select_evidence, merged, query)
                     if evidence:
                         chunks = merged
 
@@ -487,7 +488,9 @@ class RagAnswerService:
         confidence = None
         if rerank.rerank_enabled():
             try:
-                evidence_score = self._evidence_score(query, evidence)
+                evidence_score = await asyncio.to_thread(
+                    self._evidence_score, query, evidence
+                )
                 confidence = rerank.confidence_label(evidence_score)
             except Exception:
                 import logging
