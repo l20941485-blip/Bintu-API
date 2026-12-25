@@ -21,6 +21,7 @@ from bintu.mcp import router as mcp_router
 from bintu.mcp.streamable import router as mcp_streamable_router
 from bintu.middleware.usage import UsageMeteringMiddleware
 from bintu.observability import RequestObservabilityMiddleware, metrics_response
+from bintu.rag import rerank
 from bintu.reader.routes import router as reader_router
 from bintu.reader.store import SnapshotStore
 from bintu.scraper.cache import TTLCache
@@ -82,6 +83,10 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
                     "missing_columns": [],
                     "error": type(error).__name__,
                 }
+        if rerank.rerank_enabled():
+            application.state.rerank_warmup = asyncio.create_task(
+                asyncio.to_thread(rerank.warm_up)
+            )
         try:
             yield
         finally:

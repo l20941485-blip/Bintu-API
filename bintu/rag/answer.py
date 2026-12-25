@@ -104,7 +104,6 @@ _GENERIC_QUERY_WORDS = frozenset(
 
 
 _MIN_CONTENT_COVERAGE = 0.5
-_RERANK_POOL_MAX = 40
 
 _EXCLUSION_RE = re.compile(
     r"\b(?:besides|other than|apart from|aside from|except(?: for)?)\s+(\w[\w-]*)",
@@ -522,7 +521,7 @@ class RagAnswerService:
         return prefix + statement
 
     def _rerank_order(self, query, matching):
-        pool = matching[:_RERANK_POOL_MAX]
+        pool = matching[: rerank.pool_max()]
         if not pool:
             return []
         base = rerank.score_passages(

@@ -103,19 +103,52 @@ def warm_up() -> bool:
         return False
 
 
+_SCORE_CACHE: dict[tuple[str, str, str], float] = {}
+_SCORE_CACHE_MAX = 512
+_cache_lock = threading.Lock()
+_gate = threading.BoundedSemaphore(int(os.environ.get("RAG_RERANK_CONCURRENCY", "1")))
+
+
+class RerankBusy(RuntimeError):
+    pass
+
+
+def pool_max() -> int:
+    return max(1, int(os.environ.get("RAG_RERANK_POOL", "12")))
+
+
 def score_passages(query: str, passages: list[str]) -> list[float]:
     if not passages:
         return []
-    from flashrank import RerankRequest
-    request = RerankRequest(
-        query=query,
-        passages=[{"id": i, "text": p} for i, p in enumerate(passages)],
-    )
-    scores = [0.0] * len(passages)
-    for item in _get_ranker().rerank(request):
-        scores[int(item["id"])] = float(item["score"])
-    _log_rss(f"scored {len(passages)} passages")
-    return scores
+    scores: list[float | None] = [None] * len(passages)
+    with _cache_lock:
+        for i, p in enumerate(passages):
+            cached = _SCORE_CACHE.get((_MODEL, query, p))
+            if cached is not None:
+                scores[i] = cached
+    missing = [i for i, s in enumerate(scores) if s is None]
+    if not missing:
+        return [float(s) for s in scores]
+    if not _gate.acquire(blocking=False):
+        raise RerankBusy("reranker busy")
+    try:
+        from flashrank import RerankRequest
+        request = RerankRequest(
+            query=query,
+            passages=[{"id": n, "text": passages[i]} for n, i in enumerate(missing)],
+        )
+        for item in _get_ranker().rerank(request):
+            scores[missing[int(item["id"])]] = float(item["score"])
+        _log_rss(f"scored {len(missing)} of {len(passages)} passages")
+    finally:
+        _gate.release()
+    result = [0.0 if s is None else float(s) for s in scores]
+    with _cache_lock:
+        for i in missing:
+            _SCORE_CACHE[(_MODEL, query, passages[i])] = result[i]
+        while len(_SCORE_CACHE) > _SCORE_CACHE_MAX:
+            del _SCORE_CACHE[next(iter(_SCORE_CACHE))]
+    return result
 
 
 _NUMERIC_Q = re.compile(
