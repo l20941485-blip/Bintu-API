@@ -68,7 +68,7 @@ export function AppHeader({
             <span id="statusDot" className={`w-2 h-2 rounded-full ${statusDotClass}`} />
             <span id="statusLabel" className="hidden md:inline">{statusText}</span>
             <span id="statusLatency" className="hidden md:inline font-mono text-xs text-ink-muted">
-              {rttMs !== null ? `${rttMs}ms` : '—'}
+              {rttMs !== null ? `${rttMs}ms` : 'â€”'}
             </span>
           </button>
 

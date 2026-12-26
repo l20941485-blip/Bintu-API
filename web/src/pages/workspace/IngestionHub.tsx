@@ -290,7 +290,7 @@ export function IngestionHub({
               rows={3}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              placeholder="Paste raw notes, markdown sections, table rows, or specifications to chunk and index…"
+              placeholder="Paste raw notes, markdown sections, table rows, or specifications to chunk and indexâ€¦"
               aria-label="Raw text or markdown content"
               className="w-full px-3 py-2 rounded-xl text-xs bg-surface border border-line-strong focus:outline-none focus:border-accent"
             />
