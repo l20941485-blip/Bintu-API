@@ -972,6 +972,7 @@ export function WorkspacePage() {
                 type="button"
                 onClick={() => setActiveDrawer('diag')}
                 title="Open CORS & Latency Diagnostics"
+                aria-label={`Connection status: ${statusText}. Open diagnostics`}
                 className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] hover:border-[#1A73E8]/50 transition-colors"
               >
                 <span id="statusDot" className={`w-2 h-2 rounded-full ${statusDotClass}`} />
@@ -981,6 +982,9 @@ export function WorkspacePage() {
                 </span>
               </button>
 
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
               {!token && (
                 <button
                   id="openAuthBtn"
@@ -991,22 +995,21 @@ export function WorkspacePage() {
                   Sign in
                 </button>
               )}
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
               <button
                 id="printWorkspaceBtn"
                 type="button"
                 onClick={() => window.print()}
                 title="Print or Save Thread & Provenance as PDF"
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#1A73E8] hover:bg-[#155EC0] text-white shadow-sm transition-colors"
+                aria-label="Print or save as PDF"
+                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] text-[#334155] dark:text-[#CBD5E1] transition-colors"
               >
                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="6 9 6 2 18 2 18 9" />
                   <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                   <rect x="6" y="14" width="12" height="8" />
                 </svg>
-                <span>Print / PDF</span>
+                <span className="hidden sm:inline">Print / PDF</span>
               </button>
 
               <button
