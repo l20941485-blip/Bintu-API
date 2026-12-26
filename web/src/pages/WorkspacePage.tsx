@@ -934,7 +934,7 @@ export function WorkspacePage() {
         {/* Top Header Bar */}
         <header
           id="topHeader"
-          className="sticky top-0 z-30 shrink-0 bg-white/90 dark:bg-[#161920]/90 backdrop-blur-md border-b border-line px-3 sm:px-5 py-2.5"
+          className="sticky top-0 z-30 shrink-0 bg-white/90 dark:bg-surface/90 backdrop-blur-md border-b border-line px-3 sm:px-5 py-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -1024,7 +1024,7 @@ export function WorkspacePage() {
                   <circle cx="12" cy="12" r="4" />
                   <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
                 </svg>
-                <svg className="w-4 h-4 block dark:hidden text-[#334155]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 block dark:hidden text-ink-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                 </svg>
               </button>
@@ -1058,7 +1058,7 @@ export function WorkspacePage() {
                 title="New thread"
                 type="button"
                 onClick={handleNewThread}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-[#1E232D] hover:bg-[#F8FAFC] dark:hover:bg-[#262C39] border border-line text-xs font-semibold shadow-sm transition-colors"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-surface-muted hover:bg-[#F8FAFC] dark:hover:bg-[#262C39] border border-line text-xs font-semibold shadow-sm transition-colors"
               >
                 <svg className="w-4 h-4 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="M12 5v14M5 12h14" />
@@ -1072,7 +1072,7 @@ export function WorkspacePage() {
                 onClick={() => setLeftCollapsed((prev) => !prev)}
                 title="Collapse rail ([)"
                 aria-label={leftCollapsed ? 'Expand left navigation rail' : 'Collapse left navigation rail'}
-                className={`p-2 rounded-xl hover:bg-white/70 dark:hover:bg-[#1E232D] text-ink-muted transition-all shrink-0 ${leftCollapsed ? 'lg:rotate-180' : ''}`}
+                className={`p-2 rounded-xl hover:bg-white/70 dark:hover:bg-surface-muted text-ink-muted transition-all shrink-0 ${leftCollapsed ? 'lg:rotate-180' : ''}`}
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M15 18l-6-6 6-6" />
@@ -1096,9 +1096,9 @@ export function WorkspacePage() {
                 }}
                 title="Upload files, URLs or raw text"
                 aria-label="Upload and ingest hub"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-white/80 dark:hover:bg-surface-muted transition-colors"
               >
-                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-success shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
@@ -1132,7 +1132,7 @@ export function WorkspacePage() {
               id="ingestionHubPanel"
               hidden={!hubOpen}
               aria-label="Multi-Format File, URL, and Raw Text Ingestion"
-              className={`no-print border-b border-line bg-white/80 dark:bg-[#12151C] px-3 py-3 max-h-[52vh] overflow-y-auto shrink-0 ${
+              className={`no-print border-b border-line bg-white/80 dark:bg-canvas px-3 py-3 max-h-[52vh] overflow-y-auto shrink-0 ${
                 leftCollapsed ? 'lg:hidden' : ''
               }`}
             >
@@ -1158,7 +1158,7 @@ export function WorkspacePage() {
                           className={`ingest-tab-btn px-3 py-1 rounded-xl text-xs transition-colors ${
                             active
                               ? 'font-semibold bg-surface text-accent shadow-sm'
-                              : 'font-medium text-ink-muted hover:text-[#0F172A] dark:hover:text-white'
+                              : 'font-medium text-ink-muted hover:text-ink dark:hover:text-white'
                           }`}
                         >
                           {tabLabel}
@@ -1182,7 +1182,7 @@ export function WorkspacePage() {
                           prev.filter((item) => item.progress < 100 && !item.error)
                         )
                       }
-                      className="px-2.5 py-1 rounded-xl font-medium bg-surface-muted hover:bg-line text-[#475569] dark:text-[#CBD5E1] transition-colors"
+                      className="px-2.5 py-1 rounded-xl font-medium bg-surface-muted hover:bg-line text-ink-muted dark:text-ink-soft transition-colors"
                     >
                       Clear Done
                     </button>
@@ -1316,7 +1316,7 @@ export function WorkspacePage() {
                           setBatchUrls('');
                           void ingestUrlList(lines);
                         }}
-                        className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors shrink-0 self-end sm:self-stretch"
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-success hover:bg-success-hover text-white transition-colors shrink-0 self-end sm:self-stretch"
                       >
                         Queue Batch
                       </button>
@@ -1384,13 +1384,13 @@ export function WorkspacePage() {
                             {item.format}
                           </span>
                           <span className="font-medium truncate">{item.name}</span>
-                          <span className="text-xs text-[#64748B] shrink-0">
+                          <span className="text-xs text-ink-muted shrink-0">
                             {formatBytes(item.sizeBytes)}
                           </span>
                         </div>
                         <span
                           className={`font-mono text-xs shrink-0 ${
-                            item.error ? 'text-rose-600' : 'text-[#0D9488] dark:text-teal-400'
+                            item.error ? 'text-rose-600' : 'text-success dark:text-teal-400'
                           }`}
                         >
                           {item.status}
@@ -1433,8 +1433,8 @@ export function WorkspacePage() {
                       title={t.title}
                       className={`thread-item-btn w-full text-left px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-between gap-2 ${
                         active
-                          ? 'bg-white dark:bg-[#1E232D] font-semibold text-accent shadow-sm border border-line'
-                          : 'text-ink-soft hover:bg-white/70 dark:hover:bg-[#1E232D]/70'
+                          ? 'bg-white dark:bg-surface-muted font-semibold text-accent shadow-sm border border-line'
+                          : 'text-ink-soft hover:bg-white/70 dark:hover:bg-surface-muted/70'
                       }`}
                     >
                       <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>{t.title}</span>
@@ -1458,9 +1458,9 @@ export function WorkspacePage() {
                 type="button"
                 onClick={() => window.print()}
                 title="Print or export conversation as PDF"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink-soft hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink-soft hover:bg-white/80 dark:hover:bg-surface-muted transition-colors"
               >
-                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-success shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="6 9 6 2 18 2 18 9" />
                   <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                   <rect x="6" y="14" width="12" height="8" />
@@ -1476,9 +1476,9 @@ export function WorkspacePage() {
                   activeThread && void copyText(formatConversationText(activeThread.title, activeThread.messages), 'Conversation')
                 }
                 title="Copy conversation with citations as Markdown"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink-soft hover:bg-white/80 dark:hover:bg-[#1E232D] disabled:opacity-50 transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink-soft hover:bg-white/80 dark:hover:bg-surface-muted disabled:opacity-50 transition-colors"
               >
-                <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-success shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="9" y="9" width="13" height="13" rx="2" />
                   <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                 </svg>
@@ -1515,7 +1515,7 @@ export function WorkspacePage() {
                 {/* Dynamic Conversation Turns */}
                 <div id="messagesContainer" className="space-y-5">
                   {!activeThread || activeThread.messages.length === 0 ? (
-                    <div className="text-center py-10 px-4 rounded-3xl border border-dashed border-line-strong bg-white/60 dark:bg-[#161920]/60">
+                    <div className="text-center py-10 px-4 rounded-3xl border border-dashed border-line-strong bg-white/60 dark:bg-surface/60">
                       <p className="text-xs font-medium">{emptyCopy.title}</p>
                       <p className="text-xs text-ink-muted mt-1">
                         {emptyCopy.body}
@@ -1591,7 +1591,7 @@ export function WorkspacePage() {
                                       <span className="font-medium truncate max-w-[180px]">
                                         {c.docName}
                                       </span>
-                                      <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-surface text-[#64748B]">
+                                      <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-surface text-ink-muted">
                                         {c.format}
                                       </span>
                                     </button>
@@ -1645,7 +1645,7 @@ export function WorkspacePage() {
                 <p className="px-2 pb-1.5 text-xs text-ink-muted truncate">
                   {activeSource ? `Asking: ${activeSource.name}` : 'No source selected. Pick one in the Sources panel.'}
                 </p>
-                <div className="flex items-center gap-2.5 bg-surface-muted border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-accent rounded-3xl px-4 py-2 shadow-float transition-colors">
+                <div className="flex items-center gap-2.5 bg-surface-muted border border-line-strong/80 dark:border-line-strong focus-within:border-accent rounded-3xl px-4 py-2 shadow-float transition-colors">
                   <textarea
                     ref={promptInputRef}
                     id="promptInput"
@@ -1664,7 +1664,7 @@ export function WorkspacePage() {
                     }}
                     placeholder="Ask Bintu"
                     aria-label="Ask a question about your indexed documents"
-                    className="flex-1 bg-transparent resize-none max-h-36 text-base leading-6 text-[#0F172A] dark:text-[#F1F5F9] placeholder-[#64748B] focus:outline-none py-2"
+                    className="flex-1 bg-transparent resize-none max-h-36 text-base leading-6 text-ink dark:text-ink placeholder-[#64748B] focus:outline-none py-2"
                   />
                   <button
                     id="sendPromptBtn"
@@ -1803,7 +1803,7 @@ export function WorkspacePage() {
                               </span>
                               <span>{src.addedDate}</span>
                             </div>
-                            <div className="no-print flex items-center justify-end gap-2 mt-2 pt-1.5 border-t border-[#E2E8F0]/70 dark:border-[#272C36]">
+                            <div className="no-print flex items-center justify-end gap-2 mt-2 pt-1.5 border-t border-line/70 dark:border-line">
                               <button
                                 type="button"
                                 data-refresh-src={src.id}
@@ -1875,7 +1875,7 @@ export function WorkspacePage() {
             type="button"
             data-close-drawers
             onClick={() => setActiveDrawer(null)}
-            className="p-2 rounded-xl hover:bg-surface-muted dark:hover:bg-[#1E232D] text-[#64748B]"
+            className="p-2 rounded-xl hover:bg-surface-muted dark:hover:bg-surface-muted text-ink-muted"
           >
             ✕
           </button>
@@ -1995,7 +1995,7 @@ export function WorkspacePage() {
                 id="saveBearerBtn"
                 type="button"
                 onClick={handleApplyBearer}
-                className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors"
+                className="px-3 py-1.5 rounded-xl text-xs font-medium bg-success hover:bg-success-hover text-white transition-colors"
               >
                 Apply Token
               </button>
@@ -2031,7 +2031,7 @@ export function WorkspacePage() {
             type="button"
             data-close-drawers
             onClick={() => setActiveDrawer(null)}
-            className="p-2 rounded-xl hover:bg-surface-muted dark:hover:bg-[#1E232D] text-[#64748B]"
+            className="p-2 rounded-xl hover:bg-surface-muted dark:hover:bg-surface-muted text-ink-muted"
           >
             ✕
           </button>

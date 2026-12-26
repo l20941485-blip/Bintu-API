@@ -139,3 +139,11 @@
 @theme inline {
   --color-ink-soft: var(--ink-soft);
 }
+
+:root { --success: #0d9488; --success-hover: #0f766e; }
+.dark { --success: #2dd4bf; --success-hover: #14b8a6; }
+
+@theme inline {
+  --color-success: var(--success);
+  --color-success-hover: var(--success-hover);
+}
