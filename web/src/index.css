@@ -147,3 +147,8 @@
   --color-success: var(--success);
   --color-success-hover: var(--success-hover);
 }
+
+/* Composer: the pill wrapper shows focus via focus-within, so suppress the inner textarea outline */
+#promptInput:focus-visible {
+  outline: none;
+}
