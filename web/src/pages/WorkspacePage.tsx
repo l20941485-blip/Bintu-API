@@ -905,64 +905,6 @@ export function WorkspacePage() {
 
   return (
     <div className="bg-[#F8FAFD] dark:bg-[#0F1115] text-[#0F172A] dark:text-[#E2E8F0] font-sans antialiased selection:bg-[#1A73E8]/15 selection:text-[#1A73E8]">
-      <style>{`
-        .chunk-active-highlight {
-          outline: 2px solid #1A73E8;
-          background-color: rgba(26, 115, 232, 0.08);
-        }
-        @keyframes bintuPulse {
-          0% { box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.42); }
-          70% { box-shadow: 0 0 0 7px rgba(26, 115, 232, 0); }
-          100% { box-shadow: 0 0 0 0 rgba(26, 115, 232, 0); }
-        }
-        .gemini-pulse {
-          box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.45);
-          animation: bintuPulse 2.4s infinite;
-        }
-        @keyframes cardFadeUp {
-          from { opacity: 0; transform: translateY(6px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .card-enter {
-          animation: cardFadeUp 0.22s ease-out;
-        }
-        @media print {
-          @page { size: auto; margin: 14mm; }
-          html, body {
-            background: #FFFFFF !important;
-            color: #0F172A !important;
-            height: auto !important;
-            overflow: visible !important;
-            font-size: 11pt;
-          }
-          .no-print { display: none !important; }
-          #appShell, #workspaceGrid, #centerPane, #rightInspector, #threadFeed {
-            display: block !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            height: auto !important;
-            overflow: visible !important;
-            border: none !important;
-            box-shadow: none !important;
-            background: #FFFFFF !important;
-            padding: 0 !important;
-            margin: 0 !important;
-          }
-          .print-section-break {
-            page-break-before: always;
-            break-before: page;
-            margin-top: 16pt;
-          }
-          .print-avoid-break, article {
-            break-inside: avoid;
-            page-break-inside: avoid;
-            box-shadow: none !important;
-            border: 1px solid #CBD5E1 !important;
-            background: #FFFFFF !important;
-            color: #0F172A !important;
-          }
-        }
-      `}</style>
 
       {/* Toast Notification Stack */}
       <div
