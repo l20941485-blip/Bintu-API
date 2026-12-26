@@ -132,3 +132,10 @@
 @theme inline {
   --color-line-strong: var(--line-strong);
 }
+
+:root { --ink-soft: #334155; }
+.dark { --ink-soft: #cbd5e1; }
+
+@theme inline {
+  --color-ink-soft: var(--ink-soft);
+}

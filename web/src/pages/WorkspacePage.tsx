@@ -904,7 +904,7 @@ export function WorkspacePage() {
       : 'Local Mode';
 
   return (
-    <div className="bg-canvas text-ink font-sans antialiased selection:bg-[#1A73E8]/15 selection:text-[#1A73E8]">
+    <div className="bg-canvas text-ink font-sans antialiased selection:bg-accent/15 selection:text-accent">
 
       {/* Toast Notification Stack */}
       <div
@@ -944,7 +944,7 @@ export function WorkspacePage() {
                 onClick={toggleLeftRail}
                 title="Toggle left navigation rail ([ or Ctrl/Cmd+B)"
                 aria-label="Toggle left navigation rail"
-                className="no-print p-2.5 rounded-xl bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] text-[#334155] dark:text-[#CBD5E1] transition-colors shrink-0"
+                className="no-print p-2.5 rounded-xl bg-surface-muted hover:bg-line text-ink-soft transition-colors shrink-0"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -973,7 +973,7 @@ export function WorkspacePage() {
                 onClick={() => setActiveDrawer('diag')}
                 title="Open CORS & Latency Diagnostics"
                 aria-label={`Connection status: ${statusText}. Open diagnostics`}
-                className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-surface-muted border border-line hover:border-[#1A73E8]/50 transition-colors"
+                className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-surface-muted border border-line hover:border-accent/50 transition-colors"
               >
                 <span id="statusDot" className={`w-2 h-2 rounded-full ${statusDotClass}`} />
                 <span id="statusLabel" className="hidden md:inline">{statusText}</span>
@@ -990,7 +990,7 @@ export function WorkspacePage() {
                   id="openAuthBtn"
                   type="button"
                   onClick={() => setActiveDrawer('auth')}
-                  className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white shadow-sm transition-colors"
+                  className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-accent hover:bg-accent-hover text-white shadow-sm transition-colors"
                 >
                   Sign in
                 </button>
@@ -1002,7 +1002,7 @@ export function WorkspacePage() {
                 onClick={() => window.print()}
                 title="Print or Save Thread & Provenance as PDF"
                 aria-label="Print or save as PDF"
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] border border-line text-[#334155] dark:text-[#CBD5E1] transition-colors"
+                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-surface-muted hover:bg-line border border-line text-ink-soft transition-colors"
               >
                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="6 9 6 2 18 2 18 9" />
@@ -1018,7 +1018,7 @@ export function WorkspacePage() {
                 onClick={toggleTheme}
                 aria-label="Toggle light or dark mode"
                 title="Toggle light or dark mode"
-                className="no-print p-2 rounded-xl bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] border border-line transition-colors"
+                className="no-print p-2 rounded-xl bg-surface-muted hover:bg-line border border-line transition-colors"
               >
                 <svg className="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="4" />
@@ -1060,7 +1060,7 @@ export function WorkspacePage() {
                 onClick={handleNewThread}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-[#1E232D] hover:bg-[#F8FAFC] dark:hover:bg-[#262C39] border border-line text-xs font-semibold shadow-sm transition-colors"
               >
-                <svg className="w-4 h-4 text-[#1A73E8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <svg className="w-4 h-4 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="M12 5v14M5 12h14" />
                 </svg>
                 <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>New Thread</span>
@@ -1106,7 +1106,7 @@ export function WorkspacePage() {
                 <span className={`flex-1 text-left truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Upload &amp; Ingest Hub</span>
                 {activeJobsCount > 0 && (
                   <span
-                    className={`font-mono text-xs px-1.5 py-0.5 rounded-full bg-[#1A73E8]/12 text-[#1A73E8] ${
+                    className={`font-mono text-xs px-1.5 py-0.5 rounded-full bg-accent/12 text-accent ${
                       leftCollapsed ? 'lg:hidden' : ''
                     }`}
                   >
@@ -1157,7 +1157,7 @@ export function WorkspacePage() {
                           onClick={() => setActiveIngestTab(tabKey)}
                           className={`ingest-tab-btn px-3 py-1 rounded-xl text-xs transition-colors ${
                             active
-                              ? 'font-semibold bg-white dark:bg-[#161920] text-[#1A73E8] shadow-sm'
+                              ? 'font-semibold bg-surface text-accent shadow-sm'
                               : 'font-medium text-ink-muted hover:text-[#0F172A] dark:hover:text-white'
                           }`}
                         >
@@ -1182,7 +1182,7 @@ export function WorkspacePage() {
                           prev.filter((item) => item.progress < 100 && !item.error)
                         )
                       }
-                      className="px-2.5 py-1 rounded-xl font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] text-[#475569] dark:text-[#CBD5E1] transition-colors"
+                      className="px-2.5 py-1 rounded-xl font-medium bg-surface-muted hover:bg-line text-[#475569] dark:text-[#CBD5E1] transition-colors"
                     >
                       Clear Done
                     </button>
@@ -1217,8 +1217,8 @@ export function WorkspacePage() {
                     aria-label="Drop PDF, Word, or Spreadsheet files here or click to browse"
                     className={`border-2 border-dashed rounded-2xl p-3 sm:p-3.5 transition-all cursor-pointer ${
                       dropActive
-                        ? 'border-[#1A73E8] bg-[#1A73E8]/5'
-                        : 'border-line-strong hover:border-[#1A73E8] dark:hover:border-[#1A73E8] bg-canvas'
+                        ? 'border-accent bg-accent/5'
+                        : 'border-line-strong hover:border-accent dark:hover:border-accent bg-canvas'
                     }`}
                   >
                     <input
@@ -1234,14 +1234,14 @@ export function WorkspacePage() {
                       className="hidden"
                     />
                     <div className="flex flex-col items-center justify-center gap-1.5 py-1.5 text-center">
-                      <div className="w-8 h-8 rounded-xl bg-[#1A73E8]/10 text-[#1A73E8] flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-xl bg-accent/10 text-accent flex items-center justify-center">
                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                           <polyline points="17 8 12 3 7 8" />
                           <line x1="12" y1="3" x2="12" y2="15" />
                         </svg>
                       </div>
-                      <p className="text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
+                      <p className="text-xs font-medium text-ink-soft">
                         Drop files here or click to browse
                       </p>
                       <p className="text-xs text-ink-muted">
@@ -1266,7 +1266,7 @@ export function WorkspacePage() {
                       onChange={(e) => setSingleUrl(e.target.value)}
                       placeholder="https://example.com/documentation-or-article"
                       aria-label="Single URL to ingest"
-                      className="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#161920] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+                      className="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-surface border border-line-strong focus:outline-none focus:border-accent"
                     />
                     <button
                       id="ingestSingleUrlBtn"
@@ -1280,7 +1280,7 @@ export function WorkspacePage() {
                         setSingleUrl('');
                         void ingestUrlList([val]);
                       }}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white transition-colors shrink-0"
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-accent hover:bg-accent-hover text-white transition-colors shrink-0"
                     >
                       Ingest URL
                     </button>
@@ -1299,7 +1299,7 @@ export function WorkspacePage() {
                         value={batchUrls}
                         onChange={(e) => setBatchUrls(e.target.value)}
                         placeholder={'https://docs.example.com/overview\nhttps://docs.example.com/security'}
-                        className="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#161920] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+                        className="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-surface border border-line-strong focus:outline-none focus:border-accent"
                       />
                       <button
                         id="ingestBatchUrlsBtn"
@@ -1339,7 +1339,7 @@ export function WorkspacePage() {
                       onChange={(e) => setRawTitle(e.target.value)}
                       placeholder="Source title (e.g., Architecture_Notes.md)"
                       aria-label="Raw text source title"
-                      className="sm:w-64 px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-[#161920] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+                      className="sm:w-64 px-3 py-1.5 rounded-xl text-xs bg-surface border border-line-strong focus:outline-none focus:border-accent"
                     />
                     <button
                       id="ingestRawTextBtn"
@@ -1355,7 +1355,7 @@ export function WorkspacePage() {
                         setRawText('');
                         void ingestRawText(titleCopy, textCopy);
                       }}
-                      className="sm:ml-auto px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white transition-colors shrink-0"
+                      className="sm:ml-auto px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-accent hover:bg-accent-hover text-white transition-colors shrink-0"
                     >
                       Ingest Text / Markdown
                     </button>
@@ -1367,7 +1367,7 @@ export function WorkspacePage() {
                     onChange={(e) => setRawText(e.target.value)}
                     placeholder="Paste raw notes, markdown sections, table rows, or specifications to chunk and index…"
                     aria-label="Raw text or markdown content"
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#161920] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-surface border border-line-strong focus:outline-none focus:border-accent"
                   />
 
                 {/* Ingestion Job Progress & Status Queue */}
@@ -1380,7 +1380,7 @@ export function WorkspacePage() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-[#1A73E8]/12 text-[#1A73E8] shrink-0">
+                          <span className="font-mono text-xs font-semibold px-1.5 py-0.5 rounded bg-accent/12 text-accent shrink-0">
                             {item.format}
                           </span>
                           <span className="font-medium truncate">{item.name}</span>
@@ -1399,7 +1399,7 @@ export function WorkspacePage() {
                       <div className="w-full h-1.5 rounded-full bg-line overflow-hidden">
                         <div
                           className={`h-full transition-all duration-200 ${
-                            item.error ? 'bg-rose-500' : 'bg-[#1A73E8]'
+                            item.error ? 'bg-rose-500' : 'bg-accent'
                           }`}
                           style={{ width: `${item.progress}%` }}
                         />
@@ -1433,8 +1433,8 @@ export function WorkspacePage() {
                       title={t.title}
                       className={`thread-item-btn w-full text-left px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-between gap-2 ${
                         active
-                          ? 'bg-white dark:bg-[#1E232D] font-semibold text-[#1A73E8] shadow-sm border border-line'
-                          : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-white/70 dark:hover:bg-[#1E232D]/70'
+                          ? 'bg-white dark:bg-[#1E232D] font-semibold text-accent shadow-sm border border-line'
+                          : 'text-ink-soft hover:bg-white/70 dark:hover:bg-[#1E232D]/70'
                       }`}
                     >
                       <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>{t.title}</span>
@@ -1458,7 +1458,7 @@ export function WorkspacePage() {
                 type="button"
                 onClick={() => window.print()}
                 title="Print or export conversation as PDF"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink-soft hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
               >
                 <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="6 9 6 2 18 2 18 9" />
@@ -1476,7 +1476,7 @@ export function WorkspacePage() {
                   activeThread && void copyText(formatConversationText(activeThread.title, activeThread.messages), 'Conversation')
                 }
                 title="Copy conversation with citations as Markdown"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#334155] dark:text-[#CBD5E1] hover:bg-white/80 dark:hover:bg-[#1E232D] disabled:opacity-50 transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink-soft hover:bg-white/80 dark:hover:bg-[#1E232D] disabled:opacity-50 transition-colors"
               >
                 <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="9" y="9" width="13" height="13" rx="2" />
@@ -1526,7 +1526,7 @@ export function WorkspacePage() {
                       if (msg.role === 'user') {
                         return (
                           <div key={msg.id} className="card-enter print-avoid-break flex justify-end">
-                            <div className="max-w-2xl rounded-3xl rounded-tr-lg bg-[#1A73E8] text-white px-4 py-3 text-sm shadow-card">
+                            <div className="max-w-2xl rounded-3xl rounded-tr-lg bg-accent text-white px-4 py-3 text-sm shadow-card">
                               {msg.text}
                             </div>
                           </div>
@@ -1539,7 +1539,7 @@ export function WorkspacePage() {
                       return (
                         <article
                           key={msg.id}
-                          className={`card-enter print-avoid-break bg-white dark:bg-[#161920] border ${tone.border} rounded-3xl p-4 sm:p-5 shadow-card space-y-3`}
+                          className={`card-enter print-avoid-break bg-surface border ${tone.border} rounded-3xl p-4 sm:p-5 shadow-card space-y-3`}
                         >
                           <div className="flex items-start gap-3">
                             <div
@@ -1583,7 +1583,7 @@ export function WorkspacePage() {
                                       data-source-id={c.sourceId}
                                       data-chunk-id={c.chunkId}
                                       onClick={() => selectProvenance(c.sourceId, c.chunkId)}
-                                      className="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] border border-line transition-colors"
+                                      className="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs bg-surface-muted hover:bg-line border border-line transition-colors"
                                     >
                                       <span className={`font-mono font-semibold ${citationColor(c.ref).text}`}>
                                         [{c.ref}]
@@ -1591,7 +1591,7 @@ export function WorkspacePage() {
                                       <span className="font-medium truncate max-w-[180px]">
                                         {c.docName}
                                       </span>
-                                      <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-white dark:bg-[#161920] text-[#64748B]">
+                                      <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-surface text-[#64748B]">
                                         {c.format}
                                       </span>
                                     </button>
@@ -1603,7 +1603,7 @@ export function WorkspacePage() {
                                 <button
                                   type="button"
                                   onClick={() => void copyText(formatAnswerText(msg), 'Answer')}
-                                  className="text-xs font-medium text-ink-muted hover:text-[#1A73E8] transition-colors"
+                                  className="text-xs font-medium text-ink-muted hover:text-accent transition-colors"
                                 >
                                   Copy answer
                                 </button>
@@ -1620,9 +1620,9 @@ export function WorkspacePage() {
                   <div
                     role="status"
                     aria-live="polite"
-                    className="card-enter flex items-center gap-3 rounded-3xl border border-line bg-white dark:bg-[#161920] px-4 py-3 text-sm text-ink-muted"
+                    className="card-enter flex items-center gap-3 rounded-3xl border border-line bg-surface px-4 py-3 text-sm text-ink-muted"
                   >
-                    <span className="inline-block w-2 h-2 rounded-full bg-[#1A73E8] animate-pulse" />
+                    <span className="inline-block w-2 h-2 rounded-full bg-accent animate-pulse" />
                     <span>{pendingLabel(activeSource?.name ?? null)}</span>
                   </div>
                 )}
@@ -1645,7 +1645,7 @@ export function WorkspacePage() {
                 <p className="px-2 pb-1.5 text-xs text-ink-muted truncate">
                   {activeSource ? `Asking: ${activeSource.name}` : 'No source selected. Pick one in the Sources panel.'}
                 </p>
-                <div className="flex items-center gap-2.5 bg-surface-muted border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2 shadow-float transition-colors">
+                <div className="flex items-center gap-2.5 bg-surface-muted border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-accent rounded-3xl px-4 py-2 shadow-float transition-colors">
                   <textarea
                     ref={promptInputRef}
                     id="promptInput"
@@ -1670,7 +1670,7 @@ export function WorkspacePage() {
                     id="sendPromptBtn"
                     type="submit"
                     disabled={sendingPrompt}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#1A73E8] hover:bg-[#155EC0] disabled:opacity-50 text-white text-[15px] font-medium leading-6 shrink-0 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-[15px] font-medium leading-6 shrink-0 transition-colors"
                   >
                     <span>Ask</span>
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1691,7 +1691,7 @@ export function WorkspacePage() {
             <aside
               id="rightInspectorCollapsed"
               aria-label="Collapsed Provenance Inspector"
-              className="no-print shrink-0 bg-white dark:bg-[#161920] border-t lg:border-t-0 lg:border-l border-line flex lg:flex-col items-center justify-between lg:justify-start gap-3 px-3 py-2 lg:w-12 lg:py-3.5"
+              className="no-print shrink-0 bg-surface border-t lg:border-t-0 lg:border-l border-line flex lg:flex-col items-center justify-between lg:justify-start gap-3 px-3 py-2 lg:w-12 lg:py-3.5"
             >
               <button
                 id="rightInspectorExpandBtn"
@@ -1699,7 +1699,7 @@ export function WorkspacePage() {
                 onClick={() => setRightCollapsed(false)}
                 title="Expand provenance inspector"
                 aria-label="Expand provenance inspector"
-                className="p-2 rounded-xl bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] text-[#334155] dark:text-[#CBD5E1] transition-colors shrink-0"
+                className="p-2 rounded-xl bg-surface-muted hover:bg-line text-ink-soft transition-colors shrink-0"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M15 18l-6-6 6-6" />
@@ -1708,7 +1708,7 @@ export function WorkspacePage() {
               <button
                 type="button"
                 onClick={() => setRightCollapsed(false)}
-                className="text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-[#1A73E8] transition-colors lg:[writing-mode:vertical-rl]"
+                className="text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-accent transition-colors lg:[writing-mode:vertical-rl]"
               >
                 Provenance
               </button>
@@ -1717,7 +1717,7 @@ export function WorkspacePage() {
             <aside
               id="rightInspector"
               aria-label="Provenance and Chunk Inspector"
-              className="w-full lg:w-96 xl:w-[26rem] shrink-0 bg-white dark:bg-[#161920] border-t lg:border-t-0 lg:border-l border-line flex flex-col lg:overflow-hidden print-section-break"
+              className="w-full lg:w-96 xl:w-[26rem] shrink-0 bg-surface border-t lg:border-t-0 lg:border-l border-line flex flex-col lg:overflow-hidden print-section-break"
             >
               <div className="px-4 sm:px-5 py-3.5 border-b border-line flex items-center justify-between gap-2 shrink-0">
                 <div>
@@ -1729,7 +1729,7 @@ export function WorkspacePage() {
                 <div className="flex items-center gap-2">
                   <span
                     id="inspectorModeTag"
-                    className="px-2.5 py-1 rounded-full text-xs font-mono bg-surface-muted text-[#334155] dark:text-[#CBD5E1]"
+                    className="px-2.5 py-1 rounded-full text-xs font-mono bg-surface-muted text-ink-soft"
                   >
                     Ready
                   </span>
@@ -1739,7 +1739,7 @@ export function WorkspacePage() {
                     onClick={() => setRightCollapsed(true)}
                     title="Collapse provenance inspector"
                     aria-label="Collapse provenance inspector"
-                    className="no-print p-1.5 rounded-xl bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] text-ink-muted transition-colors"
+                    className="no-print p-1.5 rounded-xl bg-surface-muted hover:bg-line text-ink-muted transition-colors"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M9 18l6-6-6-6" />
@@ -1767,7 +1767,7 @@ export function WorkspacePage() {
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold tracking-wide text-[#334155] dark:text-[#CBD5E1]">
+                    <h3 className="text-sm font-semibold tracking-wide text-ink-soft">
                       Ingested Sources
                     </h3>
                     <span id="sourceFilterLabel" className="text-sm text-ink-muted">
@@ -1787,13 +1787,13 @@ export function WorkspacePage() {
                             onClick={() => selectProvenance(src.id, null)}
                             className={`inspector-src-card p-3 rounded-2xl border transition-colors cursor-pointer ${
                               isSelected
-                                ? 'border-[#1A73E8] bg-[#1A73E8]/5 dark:bg-[#1A73E8]/15'
+                                ? 'border-accent bg-accent/5 dark:bg-accent/15'
                                 : 'border-line bg-canvas hover:border-[#94A3B8]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-sm font-semibold truncate">{src.name}</span>
-                              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white dark:bg-[#161920] border border-line shrink-0">
+                              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-surface border border-line shrink-0">
                                 {src.format}
                               </span>
                             </div>
@@ -1811,7 +1811,7 @@ export function WorkspacePage() {
                                   e.stopPropagation();
                                   void refreshSource(src.id);
                                 }}
-                                className="refresh-src-btn text-xs font-medium text-[#1A73E8] hover:underline"
+                                className="refresh-src-btn text-xs font-medium text-accent hover:underline"
                               >
                                 Re-ingest
                               </button>
@@ -1855,7 +1855,7 @@ export function WorkspacePage() {
       <section
         id="authDrawer"
         aria-label="Authentication and Bearer Token Drawer"
-        className={`no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-[#161920] border-l border-line shadow-float transition-transform duration-200 flex flex-col ${
+        className={`no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-surface border-l border-line shadow-float transition-transform duration-200 flex flex-col ${
           activeDrawer === 'auth' ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -1875,7 +1875,7 @@ export function WorkspacePage() {
             type="button"
             data-close-drawers
             onClick={() => setActiveDrawer(null)}
-            className="p-2 rounded-xl hover:bg-[#F0F4F9] dark:hover:bg-[#1E232D] text-[#64748B]"
+            className="p-2 rounded-xl hover:bg-surface-muted dark:hover:bg-[#1E232D] text-[#64748B]"
           >
             ✕
           </button>
@@ -1921,7 +1921,7 @@ export function WorkspacePage() {
                 id="toggleAuthModeBtn"
                 type="button"
                 onClick={() => setAuthMode((m) => (m === 'signin' ? 'signup' : 'signin'))}
-                className="text-xs font-medium text-[#1A73E8] hover:underline"
+                className="text-xs font-medium text-accent hover:underline"
               >
                 {authMode === 'signup' ? 'Have an account? Sign In' : 'Need an account? Sign Up'}
               </button>
@@ -1937,7 +1937,7 @@ export function WorkspacePage() {
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
                 placeholder="analyst@example.com"
-                className="w-full px-3 py-2 rounded-xl text-xs bg-canvas border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+                className="w-full px-3 py-2 rounded-xl text-xs bg-canvas border border-line-strong focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -1951,7 +1951,7 @@ export function WorkspacePage() {
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full px-3 py-2 rounded-xl text-xs bg-canvas border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+                className="w-full px-3 py-2 rounded-xl text-xs bg-canvas border border-line-strong focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -1960,7 +1960,7 @@ export function WorkspacePage() {
                 id="signInSubmitBtn"
                 type="submit"
                 disabled={authBusy}
-                className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] disabled:opacity-50 text-white transition-colors"
+                className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-accent hover:bg-accent-hover disabled:opacity-50 text-white transition-colors"
               >
                 {authMode === 'signup' ? 'Create Account' : 'Sign In'}
               </button>
@@ -1968,7 +1968,7 @@ export function WorkspacePage() {
                 id="signOutBtn"
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="py-2 px-3 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] transition-colors"
+                className="py-2 px-3 rounded-xl text-xs font-medium bg-surface-muted hover:bg-line transition-colors"
               >
                 Sign Out
               </button>
@@ -1988,7 +1988,7 @@ export function WorkspacePage() {
               value={manualBearer}
               onChange={(e) => setManualBearer(e.target.value)}
               placeholder="eyJhbGciOiJIUzI1NiIs..."
-              className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-canvas border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+              className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-canvas border border-line-strong focus:outline-none focus:border-accent"
             />
             <div className="flex items-center gap-2">
               <button
@@ -2003,7 +2003,7 @@ export function WorkspacePage() {
                 id="verifySessionBtn"
                 type="button"
                 onClick={() => void handleVerifySession()}
-                className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] transition-colors"
+                className="px-3 py-1.5 rounded-xl text-xs font-medium bg-surface-muted hover:bg-line transition-colors"
               >
                 Verify /session
               </button>
@@ -2016,7 +2016,7 @@ export function WorkspacePage() {
       <section
         id="diagDrawer"
         aria-label="CORS and Latency Diagnostics Drawer"
-        className={`no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-[#161920] border-l border-line shadow-float transition-transform duration-200 flex flex-col ${
+        className={`no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-surface border-l border-line shadow-float transition-transform duration-200 flex flex-col ${
           activeDrawer === 'diag' ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -2031,7 +2031,7 @@ export function WorkspacePage() {
             type="button"
             data-close-drawers
             onClick={() => setActiveDrawer(null)}
-            className="p-2 rounded-xl hover:bg-[#F0F4F9] dark:hover:bg-[#1E232D] text-[#64748B]"
+            className="p-2 rounded-xl hover:bg-surface-muted dark:hover:bg-[#1E232D] text-[#64748B]"
           >
             ✕
           </button>
@@ -2063,7 +2063,7 @@ export function WorkspacePage() {
                 }
               }}
               spellCheck={false}
-              className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-mono text-ink focus:outline-none focus:border-[#1A73E8]"
+              className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-mono text-ink focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -2072,7 +2072,7 @@ export function WorkspacePage() {
               id="runDiagnosticsBtn"
               type="button"
               onClick={() => void runDiagnosticsProbe(apiBase)}
-              className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-[#1A73E8] hover:bg-[#155EC0] text-white transition-colors"
+              className="flex-1 py-2 px-3 rounded-xl text-xs font-semibold bg-accent hover:bg-accent-hover text-white transition-colors"
             >
               Run Health &amp; CORS Probe
             </button>
@@ -2080,7 +2080,7 @@ export function WorkspacePage() {
               id="copyOriginBtn"
               type="button"
               onClick={handleCopyOrigin}
-              className="py-2 px-3 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] transition-colors"
+              className="py-2 px-3 rounded-xl text-xs font-medium bg-surface-muted hover:bg-line transition-colors"
             >
               Copy Origin
             </button>
