@@ -904,7 +904,7 @@ export function WorkspacePage() {
       : 'Local Mode';
 
   return (
-    <div className="bg-[#F8FAFD] dark:bg-[#0F1115] text-[#0F172A] dark:text-[#E2E8F0] font-sans antialiased selection:bg-[#1A73E8]/15 selection:text-[#1A73E8]">
+    <div className="bg-canvas text-ink font-sans antialiased selection:bg-[#1A73E8]/15 selection:text-[#1A73E8]">
 
       {/* Toast Notification Stack */}
       <div
@@ -944,7 +944,7 @@ export function WorkspacePage() {
                 onClick={toggleLeftRail}
                 title="Toggle left navigation rail ([ or Ctrl/Cmd+B)"
                 aria-label="Toggle left navigation rail"
-                className="no-print p-2.5 rounded-xl bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] text-[#334155] dark:text-[#CBD5E1] transition-colors shrink-0"
+                className="no-print p-2.5 rounded-xl bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] text-[#334155] dark:text-[#CBD5E1] transition-colors shrink-0"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -953,7 +953,7 @@ export function WorkspacePage() {
               </button>
 
               <a href="#top" className="flex items-center gap-2.5 min-w-0 group">
-                <div className="w-9 h-9 rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-line flex items-center justify-center shrink-0 group-hover:scale-[1.03] transition-transform">
+                <div className="w-9 h-9 rounded-2xl bg-surface-muted border border-line flex items-center justify-center shrink-0 group-hover:scale-[1.03] transition-transform">
                   <BrandMark className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -973,11 +973,11 @@ export function WorkspacePage() {
                 onClick={() => setActiveDrawer('diag')}
                 title="Open CORS & Latency Diagnostics"
                 aria-label={`Connection status: ${statusText}. Open diagnostics`}
-                className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] dark:bg-[#1E232D] border border-line hover:border-[#1A73E8]/50 transition-colors"
+                className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-surface-muted border border-line hover:border-[#1A73E8]/50 transition-colors"
               >
                 <span id="statusDot" className={`w-2 h-2 rounded-full ${statusDotClass}`} />
                 <span id="statusLabel" className="hidden md:inline">{statusText}</span>
-                <span id="statusLatency" className="hidden md:inline font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <span id="statusLatency" className="hidden md:inline font-mono text-xs text-ink-muted">
                   {diagnostics.rttMs !== null ? `${diagnostics.rttMs}ms` : '—'}
                 </span>
               </button>
@@ -1002,7 +1002,7 @@ export function WorkspacePage() {
                 onClick={() => window.print()}
                 title="Print or Save Thread & Provenance as PDF"
                 aria-label="Print or save as PDF"
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-line text-[#334155] dark:text-[#CBD5E1] transition-colors"
+                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] border border-line text-[#334155] dark:text-[#CBD5E1] transition-colors"
               >
                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="6 9 6 2 18 2 18 9" />
@@ -1018,7 +1018,7 @@ export function WorkspacePage() {
                 onClick={toggleTheme}
                 aria-label="Toggle light or dark mode"
                 title="Toggle light or dark mode"
-                className="no-print p-2 rounded-xl bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-line transition-colors"
+                className="no-print p-2 rounded-xl bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] border border-line transition-colors"
               >
                 <svg className="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="4" />
@@ -1047,7 +1047,7 @@ export function WorkspacePage() {
           <aside
             id="leftRail"
             aria-label="Workspace Navigation"
-            className={`no-print fixed lg:static inset-y-0 left-0 z-40 shrink-0 bg-[#F0F4F9] dark:bg-[#161920] border-r border-line flex flex-col transition-all duration-200 ${
+            className={`no-print fixed lg:static inset-y-0 left-0 z-40 shrink-0 bg-surface-muted border-r border-line flex flex-col transition-all duration-200 ${
               leftCollapsed ? 'lg:w-[4.5rem]' : 'lg:w-80 xl:w-96'
             } w-72 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
           >
@@ -1072,7 +1072,7 @@ export function WorkspacePage() {
                 onClick={() => setLeftCollapsed((prev) => !prev)}
                 title="Collapse rail ([)"
                 aria-label={leftCollapsed ? 'Expand left navigation rail' : 'Collapse left navigation rail'}
-                className={`p-2 rounded-xl hover:bg-white/70 dark:hover:bg-[#1E232D] text-[#475569] dark:text-[#94A3B8] transition-all shrink-0 ${leftCollapsed ? 'lg:rotate-180' : ''}`}
+                className={`p-2 rounded-xl hover:bg-white/70 dark:hover:bg-[#1E232D] text-ink-muted transition-all shrink-0 ${leftCollapsed ? 'lg:rotate-180' : ''}`}
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M15 18l-6-6 6-6" />
@@ -1096,7 +1096,7 @@ export function WorkspacePage() {
                 }}
                 title="Upload files, URLs or raw text"
                 aria-label="Upload and ingest hub"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1E293B] dark:text-[#E2E8F0] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-ink hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
               >
                 <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1138,7 +1138,7 @@ export function WorkspacePage() {
             >
               <div className="max-w-4xl mx-auto space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div role="tablist" aria-label="Ingestion source" className="inline-flex rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] p-1 border border-line">
+                  <div role="tablist" aria-label="Ingestion source" className="inline-flex rounded-2xl bg-surface-muted p-1 border border-line">
                     {(
                       [
                         ['files', 'Files (PDF / Doc / Sheet)'],
@@ -1158,7 +1158,7 @@ export function WorkspacePage() {
                           className={`ingest-tab-btn px-3 py-1 rounded-xl text-xs transition-colors ${
                             active
                               ? 'font-semibold bg-white dark:bg-[#161920] text-[#1A73E8] shadow-sm'
-                              : 'font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
+                              : 'font-medium text-ink-muted hover:text-[#0F172A] dark:hover:text-white'
                           }`}
                         >
                           {tabLabel}
@@ -1167,10 +1167,10 @@ export function WorkspacePage() {
                     })}
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  <div className="flex items-center gap-2 text-xs text-ink-muted">
                     <span
                       id="activeJobsBadge"
-                      className="font-mono px-2 py-0.5 rounded-full bg-[#F0F4F9] dark:bg-[#1E232D]"
+                      className="font-mono px-2 py-0.5 rounded-full bg-surface-muted"
                     >
                       {activeJobsCount} active job{activeJobsCount === 1 ? '' : 's'}
                     </span>
@@ -1182,7 +1182,7 @@ export function WorkspacePage() {
                           prev.filter((item) => item.progress < 100 && !item.error)
                         )
                       }
-                      className="px-2.5 py-1 rounded-xl font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] text-[#475569] dark:text-[#CBD5E1] transition-colors"
+                      className="px-2.5 py-1 rounded-xl font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] text-[#475569] dark:text-[#CBD5E1] transition-colors"
                     >
                       Clear Done
                     </button>
@@ -1218,7 +1218,7 @@ export function WorkspacePage() {
                     className={`border-2 border-dashed rounded-2xl p-3 sm:p-3.5 transition-all cursor-pointer ${
                       dropActive
                         ? 'border-[#1A73E8] bg-[#1A73E8]/5'
-                        : 'border-line-strong hover:border-[#1A73E8] dark:hover:border-[#1A73E8] bg-[#F8FAFD] dark:bg-[#12151C]'
+                        : 'border-line-strong hover:border-[#1A73E8] dark:hover:border-[#1A73E8] bg-canvas'
                     }`}
                   >
                     <input
@@ -1244,7 +1244,7 @@ export function WorkspacePage() {
                       <p className="text-xs font-medium text-[#334155] dark:text-[#CBD5E1]">
                         Drop files here or click to browse
                       </p>
-                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      <p className="text-xs text-ink-muted">
                         PDF, Word, CSV, Excel, text and Markdown
                       </p>
                     </div>
@@ -1256,7 +1256,7 @@ export function WorkspacePage() {
                   id="ingestTabUrls"
                   className={`${
                     activeIngestTab === 'urls' ? '' : 'hidden '
-                  }rounded-2xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] p-3 space-y-2.5`}
+                  }rounded-2xl border border-line bg-canvas p-3 space-y-2.5`}
                 >
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
@@ -1288,7 +1288,7 @@ export function WorkspacePage() {
                   <div>
                     <label
                       htmlFor="batchUrlsTextarea"
-                      className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1"
+                      className="block text-xs font-medium text-ink-muted mb-1"
                     >
                       Batch URL Queue (one URL per line)
                     </label>
@@ -1329,7 +1329,7 @@ export function WorkspacePage() {
                   id="ingestTabRaw"
                   className={`${
                     activeIngestTab === 'raw' ? '' : 'hidden '
-                  }rounded-2xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] p-3 space-y-2.5`}
+                  }rounded-2xl border border-line bg-canvas p-3 space-y-2.5`}
                 >
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
@@ -1376,7 +1376,7 @@ export function WorkspacePage() {
                   {uploadQueue.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs space-y-1.5"
+                      className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
@@ -1396,7 +1396,7 @@ export function WorkspacePage() {
                           {item.status}
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] dark:bg-[#252B38] overflow-hidden">
+                      <div className="w-full h-1.5 rounded-full bg-line overflow-hidden">
                         <div
                           className={`h-full transition-all duration-200 ${
                             item.error ? 'bg-rose-500' : 'bg-[#1A73E8]'
@@ -1412,7 +1412,7 @@ export function WorkspacePage() {
 
             <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-1.5">
               <div
-                className={`px-2 py-1 text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] ${
+                className={`px-2 py-1 text-xs font-semibold uppercase tracking-wider text-ink-muted ${
                   leftCollapsed ? 'lg:hidden' : ''
                 }`}
               >
@@ -1439,7 +1439,7 @@ export function WorkspacePage() {
                     >
                       <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>{t.title}</span>
                       <span
-                        className={`text-xs text-[#64748B] dark:text-[#94A3B8] shrink-0 ${
+                        className={`text-xs text-ink-muted shrink-0 ${
                           leftCollapsed ? 'lg:hidden' : ''
                         }`}
                       >
@@ -1503,7 +1503,7 @@ export function WorkspacePage() {
           {/* 2. Center Conversational RAG Pane */}
           <main
             id="centerPane"
-            className="relative flex-1 min-w-0 flex flex-col bg-[#F8FAFD] dark:bg-[#0F1115] lg:overflow-hidden"
+            className="relative flex-1 min-w-0 flex flex-col bg-canvas lg:overflow-hidden"
           >
                         {/* Scrollable Conversation Feed */}
             <div
@@ -1517,7 +1517,7 @@ export function WorkspacePage() {
                   {!activeThread || activeThread.messages.length === 0 ? (
                     <div className="text-center py-10 px-4 rounded-3xl border border-dashed border-line-strong bg-white/60 dark:bg-[#161920]/60">
                       <p className="text-xs font-medium">{emptyCopy.title}</p>
-                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
+                      <p className="text-xs text-ink-muted mt-1">
                         {emptyCopy.body}
                       </p>
                     </div>
@@ -1558,7 +1558,7 @@ export function WorkspacePage() {
                                 </span>
                               </div>
 
-                              <div className="whitespace-pre-line text-[15px] font-medium leading-relaxed text-[#1E293B] dark:text-[#E2E8F0]">
+                              <div className="whitespace-pre-line text-[15px] font-medium leading-relaxed text-ink">
                                 {renderFormattedAnswer(msg.answer || '', citations, (srcId, chkId) =>
                                   selectProvenance(srcId, chkId)
                                 )}
@@ -1583,7 +1583,7 @@ export function WorkspacePage() {
                                       data-source-id={c.sourceId}
                                       data-chunk-id={c.chunkId}
                                       onClick={() => selectProvenance(c.sourceId, c.chunkId)}
-                                      className="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-line transition-colors"
+                                      className="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] border border-line transition-colors"
                                     >
                                       <span className={`font-mono font-semibold ${citationColor(c.ref).text}`}>
                                         [{c.ref}]
@@ -1603,7 +1603,7 @@ export function WorkspacePage() {
                                 <button
                                   type="button"
                                   onClick={() => void copyText(formatAnswerText(msg), 'Answer')}
-                                  className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] hover:text-[#1A73E8] transition-colors"
+                                  className="text-xs font-medium text-ink-muted hover:text-[#1A73E8] transition-colors"
                                 >
                                   Copy answer
                                 </button>
@@ -1620,7 +1620,7 @@ export function WorkspacePage() {
                   <div
                     role="status"
                     aria-live="polite"
-                    className="card-enter flex items-center gap-3 rounded-3xl border border-line bg-white dark:bg-[#161920] px-4 py-3 text-sm text-[#64748B] dark:text-[#94A3B8]"
+                    className="card-enter flex items-center gap-3 rounded-3xl border border-line bg-white dark:bg-[#161920] px-4 py-3 text-sm text-ink-muted"
                   >
                     <span className="inline-block w-2 h-2 rounded-full bg-[#1A73E8] animate-pulse" />
                     <span>{pendingLabel(activeSource?.name ?? null)}</span>
@@ -1642,10 +1642,10 @@ export function WorkspacePage() {
                 }}
                 className="pointer-events-auto max-w-2xl mx-auto"
               >
-                <p className="px-2 pb-1.5 text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
+                <p className="px-2 pb-1.5 text-xs text-ink-muted truncate">
                   {activeSource ? `Asking: ${activeSource.name}` : 'No source selected. Pick one in the Sources panel.'}
                 </p>
-                <div className="flex items-center gap-2.5 bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2 shadow-float transition-colors">
+                <div className="flex items-center gap-2.5 bg-surface-muted border border-[#CBD5E1]/80 dark:border-[#2E3646] focus-within:border-[#1A73E8] rounded-3xl px-4 py-2 shadow-float transition-colors">
                   <textarea
                     ref={promptInputRef}
                     id="promptInput"
@@ -1679,7 +1679,7 @@ export function WorkspacePage() {
                     </svg>
                   </button>
                 </div>
-                <p className="mt-2 text-center text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <p className="mt-2 text-center text-xs text-ink-muted">
                   Bintu can make mistakes.
                 </p>
               </form>
@@ -1699,7 +1699,7 @@ export function WorkspacePage() {
                 onClick={() => setRightCollapsed(false)}
                 title="Expand provenance inspector"
                 aria-label="Expand provenance inspector"
-                className="p-2 rounded-xl bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] text-[#334155] dark:text-[#CBD5E1] transition-colors shrink-0"
+                className="p-2 rounded-xl bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] text-[#334155] dark:text-[#CBD5E1] transition-colors shrink-0"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M15 18l-6-6 6-6" />
@@ -1708,7 +1708,7 @@ export function WorkspacePage() {
               <button
                 type="button"
                 onClick={() => setRightCollapsed(false)}
-                className="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] hover:text-[#1A73E8] transition-colors lg:[writing-mode:vertical-rl]"
+                className="text-xs font-semibold uppercase tracking-wider text-ink-muted hover:text-[#1A73E8] transition-colors lg:[writing-mode:vertical-rl]"
               >
                 Provenance
               </button>
@@ -1722,14 +1722,14 @@ export function WorkspacePage() {
               <div className="px-4 sm:px-5 py-3.5 border-b border-line flex items-center justify-between gap-2 shrink-0">
                 <div>
                   <h2 className="text-base font-semibold tracking-tight">Provenance Inspector</h2>
-                  <p className="text-sm leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+                  <p className="text-sm leading-relaxed text-ink-muted">
                     Format metadata, chunk spans, refresh &amp; citations
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span
                     id="inspectorModeTag"
-                    className="px-2.5 py-1 rounded-full text-xs font-mono bg-[#F0F4F9] dark:bg-[#1E232D] text-[#334155] dark:text-[#CBD5E1]"
+                    className="px-2.5 py-1 rounded-full text-xs font-mono bg-surface-muted text-[#334155] dark:text-[#CBD5E1]"
                   >
                     Ready
                   </span>
@@ -1739,7 +1739,7 @@ export function WorkspacePage() {
                     onClick={() => setRightCollapsed(true)}
                     title="Collapse provenance inspector"
                     aria-label="Collapse provenance inspector"
-                    className="no-print p-1.5 rounded-xl bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] text-[#475569] dark:text-[#94A3B8] transition-colors"
+                    className="no-print p-1.5 rounded-xl bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] text-ink-muted transition-colors"
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M9 18l6-6-6-6" />
@@ -1770,13 +1770,13 @@ export function WorkspacePage() {
                     <h3 className="text-sm font-semibold tracking-wide text-[#334155] dark:text-[#CBD5E1]">
                       Ingested Sources
                     </h3>
-                    <span id="sourceFilterLabel" className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                    <span id="sourceFilterLabel" className="text-sm text-ink-muted">
                       Files, URLs &amp; Text
                     </span>
                   </div>
                   <div id="indexedSourcesList" className="space-y-2">
                     {sources.length === 0 ? (
-                      <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">No sources ingested yet.</p>
+                      <p className="text-sm text-ink-muted">No sources ingested yet.</p>
                     ) : (
                       sources.map((src) => {
                         const isSelected = activeSource?.id === src.id;
@@ -1788,7 +1788,7 @@ export function WorkspacePage() {
                             className={`inspector-src-card p-3 rounded-2xl border transition-colors cursor-pointer ${
                               isSelected
                                 ? 'border-[#1A73E8] bg-[#1A73E8]/5 dark:bg-[#1A73E8]/15'
-                                : 'border-line bg-[#F8FAFD] dark:bg-[#12151C] hover:border-[#94A3B8]'
+                                : 'border-line bg-canvas hover:border-[#94A3B8]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -1797,7 +1797,7 @@ export function WorkspacePage() {
                                 {src.format}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between text-sm text-[#64748B] dark:text-[#94A3B8] mt-1">
+                            <div className="flex items-center justify-between text-sm text-ink-muted mt-1">
                               <span>
                                 {src.chunkCount === null ? 'Chunks —' : src.chunkCount + ' chunks'} · {src.status}
                               </span>
@@ -1861,12 +1861,12 @@ export function WorkspacePage() {
       >
         <div className="px-5 py-4 border-b border-line flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-line flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-surface-muted border border-line flex items-center justify-center">
               <BrandMark className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-sm font-semibold">Bintu Authentication</h2>
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+              <p className="text-xs text-ink-muted">
                 Sign in or create an account via Bintu API
               </p>
             </div>
@@ -1884,7 +1884,7 @@ export function WorkspacePage() {
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <div
             id="authSessionBanner"
-            className="rounded-2xl p-3.5 text-xs bg-[#F0F4F9] dark:bg-[#1E232D] border border-line"
+            className="rounded-2xl p-3.5 text-xs bg-surface-muted border border-line"
           >
             <div className="font-semibold">
               Session Status:{' '}
@@ -1901,7 +1901,7 @@ export function WorkspacePage() {
             </div>
             <div
               id="authUserMeta"
-              className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 font-mono break-all"
+              className="text-xs text-ink-muted mt-1 font-mono break-all"
             >
               {token
                 ? `${userEmail ? `${userEmail} · ` : ''}Token prefix: ${token.slice(0, 18)}…`
@@ -1913,7 +1913,7 @@ export function WorkspacePage() {
             <div className="flex items-center justify-between">
               <h3
                 id="authFormHeading"
-                className="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]"
+                className="text-xs font-semibold uppercase tracking-wider text-ink-muted"
               >
                 {authMode === 'signup' ? 'Create Bintu Account (Sign Up)' : 'Email & Password Sign In'}
               </h3>
@@ -1937,7 +1937,7 @@ export function WorkspacePage() {
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
                 placeholder="analyst@example.com"
-                className="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFD] dark:bg-[#12151C] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+                className="w-full px-3 py-2 rounded-xl text-xs bg-canvas border border-line-strong focus:outline-none focus:border-[#1A73E8]"
               />
             </div>
 
@@ -1951,7 +1951,7 @@ export function WorkspacePage() {
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFD] dark:bg-[#12151C] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+                className="w-full px-3 py-2 rounded-xl text-xs bg-canvas border border-line-strong focus:outline-none focus:border-[#1A73E8]"
               />
             </div>
 
@@ -1968,7 +1968,7 @@ export function WorkspacePage() {
                 id="signOutBtn"
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="py-2 px-3 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] transition-colors"
+                className="py-2 px-3 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] transition-colors"
               >
                 Sign Out
               </button>
@@ -1978,7 +1978,7 @@ export function WorkspacePage() {
           <div className="space-y-2.5 pt-3 border-t border-line">
             <label
               htmlFor="manualBearerInput"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]"
+              className="block text-xs font-semibold uppercase tracking-wider text-ink-muted"
             >
               Manual Bearer Token
             </label>
@@ -1988,7 +1988,7 @@ export function WorkspacePage() {
               value={manualBearer}
               onChange={(e) => setManualBearer(e.target.value)}
               placeholder="eyJhbGciOiJIUzI1NiIs..."
-              className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#F8FAFD] dark:bg-[#12151C] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
+              className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-canvas border border-line-strong focus:outline-none focus:border-[#1A73E8]"
             />
             <div className="flex items-center gap-2">
               <button
@@ -2003,7 +2003,7 @@ export function WorkspacePage() {
                 id="verifySessionBtn"
                 type="button"
                 onClick={() => void handleVerifySession()}
-                className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] transition-colors"
+                className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] transition-colors"
               >
                 Verify /session
               </button>
@@ -2023,7 +2023,7 @@ export function WorkspacePage() {
         <div className="px-5 py-4 border-b border-line flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">CORS &amp; Latency Diagnostics</h2>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+            <p className="text-xs text-ink-muted">
               Preflight probes, RTT timing &amp; Supabase reachability
             </p>
           </div>
@@ -2041,7 +2041,7 @@ export function WorkspacePage() {
           <div className="space-y-1.5">
             <label
               htmlFor="apiBaseInput"
-              className="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]"
+              className="text-xs font-semibold uppercase tracking-wider text-ink-muted"
             >
               Backend API base URL
             </label>
@@ -2063,7 +2063,7 @@ export function WorkspacePage() {
                 }
               }}
               spellCheck={false}
-              className="w-full rounded-xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs font-mono text-[#0F172A] dark:text-[#E2E8F0] focus:outline-none focus:border-[#1A73E8]"
+              className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-mono text-ink focus:outline-none focus:border-[#1A73E8]"
             />
           </div>
 
@@ -2080,45 +2080,45 @@ export function WorkspacePage() {
               id="copyOriginBtn"
               type="button"
               onClick={handleCopyOrigin}
-              className="py-2 px-3 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] transition-colors"
+              className="py-2 px-3 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-line dark:hover:bg-[#2A3140] transition-colors"
             >
               Copy Origin
             </button>
           </div>
 
-          <div className="rounded-2xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] p-3.5 space-y-2 text-xs">
+          <div className="rounded-2xl border border-line bg-canvas p-3.5 space-y-2 text-xs">
             <div className="flex justify-between gap-2">
-              <span className="text-[#64748B] dark:text-[#94A3B8]">Page Origin</span>
+              <span className="text-ink-muted">Page Origin</span>
               <span id="diagPageOrigin" className="font-mono font-medium break-all text-right">
                 {window.location.origin || 'file://'}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#64748B] dark:text-[#94A3B8]">Target API</span>
+              <span className="text-ink-muted">Target API</span>
               <span id="diagTargetApi" className="font-mono font-medium break-all text-right">
                 {apiBase}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#64748B] dark:text-[#94A3B8]">Health Status</span>
+              <span className="text-ink-muted">Health Status</span>
               <span id="diagHealthStatus" className="font-mono font-medium">
                 {diagnostics.healthStatus}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#64748B] dark:text-[#94A3B8]">OPTIONS Preflight</span>
+              <span className="text-ink-muted">OPTIONS Preflight</span>
               <span id="diagPreflightStatus" className="font-mono font-medium">
                 {diagnostics.preflightStatus}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#64748B] dark:text-[#94A3B8]">Supabase Auth RTT</span>
+              <span className="text-ink-muted">Supabase Auth RTT</span>
               <span id="diagSupabaseStatus" className="font-mono font-medium">
                 {diagnostics.supabaseStatus}
               </span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#64748B] dark:text-[#94A3B8]">Last Measured RTT</span>
+              <span className="text-ink-muted">Last Measured RTT</span>
               <span id="diagRttValue" className="font-mono font-medium">
                 {diagnostics.rttMs !== null ? `${diagnostics.rttMs} ms` : '—'}
               </span>
@@ -2140,12 +2140,12 @@ export function WorkspacePage() {
           </div>
 
           <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
               Recent Probe Log
             </h3>
             <pre
               id="diagLogOutput"
-              className="text-xs font-mono bg-[#F8FAFD] dark:bg-[#12151C] border border-line rounded-2xl p-3 max-h-48 overflow-auto whitespace-pre-wrap"
+              className="text-xs font-mono bg-canvas border border-line rounded-2xl p-3 max-h-48 overflow-auto whitespace-pre-wrap"
             >
               {diagnostics.logs.length > 0
                 ? diagnostics.logs.join('\n')
