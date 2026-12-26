@@ -378,3 +378,27 @@ def test_api_key_answer_forwards_optional_document_id(client):
             "p_document_id": "12345678-1234-5678-1234-567812345678",
         },
     )
+
+
+def test_invalid_document_id_returns_422(client):
+    with _auth_patches():
+        for bad in ("abc", ""):
+            response = client.post(
+                "/api/v1/rag/answers",
+                json={"query": "q", "document_id": bad},
+                headers=AUTH,
+            )
+            assert response.status_code == 422, (bad, response.text)
+
+
+def test_valid_document_id_still_works(client):
+    with _auth_patches():
+        response = client.post(
+            "/api/v1/rag/answers",
+            json={
+                "query": "How do I use authentication?",
+                "document_id": "12345678-1234-5678-1234-567812345678",
+            },
+            headers=AUTH,
+        )
+    assert response.status_code == 200, response.text
