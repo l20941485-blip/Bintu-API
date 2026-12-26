@@ -1054,6 +1054,8 @@ export function WorkspacePage() {
             <div className="p-3 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between gap-2">
               <button
                 id="newThreadBtn"
+                aria-label="New thread"
+                title="New thread"
                 type="button"
                 onClick={handleNewThread}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-[#1E232D] hover:bg-[#F8FAFC] dark:hover:bg-[#262C39] border border-[#E2E8F0] dark:border-[#2C3240] text-xs font-semibold shadow-sm transition-colors"
@@ -1069,8 +1071,8 @@ export function WorkspacePage() {
                 type="button"
                 onClick={() => setLeftCollapsed((prev) => !prev)}
                 title="Collapse rail ([)"
-                aria-label="Collapse left navigation rail"
-                className="p-2 rounded-xl hover:bg-white/70 dark:hover:bg-[#1E232D] text-[#475569] dark:text-[#94A3B8] transition-colors shrink-0"
+                aria-label={leftCollapsed ? 'Expand left navigation rail' : 'Collapse left navigation rail'}
+                className={`p-2 rounded-xl hover:bg-white/70 dark:hover:bg-[#1E232D] text-[#475569] dark:text-[#94A3B8] transition-all shrink-0 ${leftCollapsed ? 'lg:rotate-180' : ''}`}
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M15 18l-6-6 6-6" />
@@ -1093,6 +1095,7 @@ export function WorkspacePage() {
                   }
                 }}
                 title="Upload files, URLs or raw text"
+                aria-label="Upload and ingest hub"
                 className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1E293B] dark:text-[#E2E8F0] hover:bg-white/80 dark:hover:bg-[#1E232D] transition-colors"
               >
                 <svg className="w-4 h-4 text-[#0D9488] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1135,7 +1138,7 @@ export function WorkspacePage() {
             >
               <div className="max-w-4xl mx-auto space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] p-1 border border-[#E2E8F0] dark:border-[#2C3240]">
+                  <div role="tablist" aria-label="Ingestion source" className="inline-flex rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] p-1 border border-[#E2E8F0] dark:border-[#2C3240]">
                     {(
                       [
                         ['files', 'Files (PDF / Doc / Sheet)'],
@@ -1149,6 +1152,8 @@ export function WorkspacePage() {
                           key={tabKey}
                           type="button"
                           data-ingest-tab={tabKey}
+                          role="tab"
+                          aria-selected={active}
                           onClick={() => setActiveIngestTab(tabKey)}
                           className={`ingest-tab-btn px-3 py-1 rounded-xl text-xs transition-colors ${
                             active
