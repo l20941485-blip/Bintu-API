@@ -934,7 +934,7 @@ export function WorkspacePage() {
         {/* Top Header Bar */}
         <header
           id="topHeader"
-          className="sticky top-0 z-30 shrink-0 bg-white/90 dark:bg-[#161920]/90 backdrop-blur-md border-b border-[#E2E8F0] dark:border-[#272C36] px-3 sm:px-5 py-2.5"
+          className="sticky top-0 z-30 shrink-0 bg-white/90 dark:bg-[#161920]/90 backdrop-blur-md border-b border-line px-3 sm:px-5 py-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -953,7 +953,7 @@ export function WorkspacePage() {
               </button>
 
               <a href="#top" className="flex items-center gap-2.5 min-w-0 group">
-                <div className="w-9 h-9 rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] flex items-center justify-center shrink-0 group-hover:scale-[1.03] transition-transform">
+                <div className="w-9 h-9 rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-line flex items-center justify-center shrink-0 group-hover:scale-[1.03] transition-transform">
                   <BrandMark className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -973,7 +973,7 @@ export function WorkspacePage() {
                 onClick={() => setActiveDrawer('diag')}
                 title="Open CORS & Latency Diagnostics"
                 aria-label={`Connection status: ${statusText}. Open diagnostics`}
-                className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] hover:border-[#1A73E8]/50 transition-colors"
+                className="no-print inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#F0F4F9] dark:bg-[#1E232D] border border-line hover:border-[#1A73E8]/50 transition-colors"
               >
                 <span id="statusDot" className={`w-2 h-2 rounded-full ${statusDotClass}`} />
                 <span id="statusLabel" className="hidden md:inline">{statusText}</span>
@@ -1002,7 +1002,7 @@ export function WorkspacePage() {
                 onClick={() => window.print()}
                 title="Print or Save Thread & Provenance as PDF"
                 aria-label="Print or save as PDF"
-                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] text-[#334155] dark:text-[#CBD5E1] transition-colors"
+                className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-line text-[#334155] dark:text-[#CBD5E1] transition-colors"
               >
                 <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="6 9 6 2 18 2 18 9" />
@@ -1018,7 +1018,7 @@ export function WorkspacePage() {
                 onClick={toggleTheme}
                 aria-label="Toggle light or dark mode"
                 title="Toggle light or dark mode"
-                className="no-print p-2 rounded-xl bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+                className="no-print p-2 rounded-xl bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-line transition-colors"
               >
                 <svg className="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="4" />
@@ -1047,18 +1047,18 @@ export function WorkspacePage() {
           <aside
             id="leftRail"
             aria-label="Workspace Navigation"
-            className={`no-print fixed lg:static inset-y-0 left-0 z-40 shrink-0 bg-[#F0F4F9] dark:bg-[#161920] border-r border-[#E2E8F0] dark:border-[#272C36] flex flex-col transition-all duration-200 ${
+            className={`no-print fixed lg:static inset-y-0 left-0 z-40 shrink-0 bg-[#F0F4F9] dark:bg-[#161920] border-r border-line flex flex-col transition-all duration-200 ${
               leftCollapsed ? 'lg:w-[4.5rem]' : 'lg:w-80 xl:w-96'
             } w-72 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
           >
-            <div className="p-3 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between gap-2">
+            <div className="p-3 border-b border-line flex items-center justify-between gap-2">
               <button
                 id="newThreadBtn"
                 aria-label="New thread"
                 title="New thread"
                 type="button"
                 onClick={handleNewThread}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-[#1E232D] hover:bg-[#F8FAFC] dark:hover:bg-[#262C39] border border-[#E2E8F0] dark:border-[#2C3240] text-xs font-semibold shadow-sm transition-colors"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-white dark:bg-[#1E232D] hover:bg-[#F8FAFC] dark:hover:bg-[#262C39] border border-line text-xs font-semibold shadow-sm transition-colors"
               >
                 <svg className="w-4 h-4 text-[#1A73E8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="M12 5v14M5 12h14" />
@@ -1080,7 +1080,7 @@ export function WorkspacePage() {
               </button>
             </div>
 
-                        <div className="p-2.5 border-b border-[#E2E8F0] dark:border-[#272C36]">
+                        <div className="p-2.5 border-b border-line">
               <button
                 id="ingestHubToggleBtn"
                 type="button"
@@ -1132,13 +1132,13 @@ export function WorkspacePage() {
               id="ingestionHubPanel"
               hidden={!hubOpen}
               aria-label="Multi-Format File, URL, and Raw Text Ingestion"
-              className={`no-print border-b border-[#E2E8F0] dark:border-[#272C36] bg-white/80 dark:bg-[#12151C] px-3 py-3 max-h-[52vh] overflow-y-auto shrink-0 ${
+              className={`no-print border-b border-line bg-white/80 dark:bg-[#12151C] px-3 py-3 max-h-[52vh] overflow-y-auto shrink-0 ${
                 leftCollapsed ? 'lg:hidden' : ''
               }`}
             >
               <div className="max-w-4xl mx-auto space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div role="tablist" aria-label="Ingestion source" className="inline-flex rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] p-1 border border-[#E2E8F0] dark:border-[#2C3240]">
+                  <div role="tablist" aria-label="Ingestion source" className="inline-flex rounded-2xl bg-[#F0F4F9] dark:bg-[#1E232D] p-1 border border-line">
                     {(
                       [
                         ['files', 'Files (PDF / Doc / Sheet)'],
@@ -1218,7 +1218,7 @@ export function WorkspacePage() {
                     className={`border-2 border-dashed rounded-2xl p-3 sm:p-3.5 transition-all cursor-pointer ${
                       dropActive
                         ? 'border-[#1A73E8] bg-[#1A73E8]/5'
-                        : 'border-[#CBD5E1] dark:border-[#333B4D] hover:border-[#1A73E8] dark:hover:border-[#1A73E8] bg-[#F8FAFD] dark:bg-[#12151C]'
+                        : 'border-line-strong hover:border-[#1A73E8] dark:hover:border-[#1A73E8] bg-[#F8FAFD] dark:bg-[#12151C]'
                     }`}
                   >
                     <input
@@ -1256,7 +1256,7 @@ export function WorkspacePage() {
                   id="ingestTabUrls"
                   className={`${
                     activeIngestTab === 'urls' ? '' : 'hidden '
-                  }rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-3 space-y-2.5`}
+                  }rounded-2xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] p-3 space-y-2.5`}
                 >
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
@@ -1266,7 +1266,7 @@ export function WorkspacePage() {
                       onChange={(e) => setSingleUrl(e.target.value)}
                       placeholder="https://example.com/documentation-or-article"
                       aria-label="Single URL to ingest"
-                      className="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#161920] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                      className="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#161920] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
                     />
                     <button
                       id="ingestSingleUrlBtn"
@@ -1299,7 +1299,7 @@ export function WorkspacePage() {
                         value={batchUrls}
                         onChange={(e) => setBatchUrls(e.target.value)}
                         placeholder={'https://docs.example.com/overview\nhttps://docs.example.com/security'}
-                        className="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#161920] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                        className="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#161920] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
                       />
                       <button
                         id="ingestBatchUrlsBtn"
@@ -1329,7 +1329,7 @@ export function WorkspacePage() {
                   id="ingestTabRaw"
                   className={`${
                     activeIngestTab === 'raw' ? '' : 'hidden '
-                  }rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-3 space-y-2.5`}
+                  }rounded-2xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] p-3 space-y-2.5`}
                 >
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
@@ -1339,7 +1339,7 @@ export function WorkspacePage() {
                       onChange={(e) => setRawTitle(e.target.value)}
                       placeholder="Source title (e.g., Architecture_Notes.md)"
                       aria-label="Raw text source title"
-                      className="sm:w-64 px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-[#161920] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                      className="sm:w-64 px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-[#161920] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
                     />
                     <button
                       id="ingestRawTextBtn"
@@ -1367,7 +1367,7 @@ export function WorkspacePage() {
                     onChange={(e) => setRawText(e.target.value)}
                     placeholder="Paste raw notes, markdown sections, table rows, or specifications to chunk and index…"
                     aria-label="Raw text or markdown content"
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#161920] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#161920] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
                   />
 
                 {/* Ingestion Job Progress & Status Queue */}
@@ -1376,7 +1376,7 @@ export function WorkspacePage() {
                   {uploadQueue.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs space-y-1.5"
+                      className="rounded-xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
@@ -1433,7 +1433,7 @@ export function WorkspacePage() {
                       title={t.title}
                       className={`thread-item-btn w-full text-left px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-between gap-2 ${
                         active
-                          ? 'bg-white dark:bg-[#1E232D] font-semibold text-[#1A73E8] shadow-sm border border-[#E2E8F0] dark:border-[#2C3240]'
+                          ? 'bg-white dark:bg-[#1E232D] font-semibold text-[#1A73E8] shadow-sm border border-line'
                           : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-white/70 dark:hover:bg-[#1E232D]/70'
                       }`}
                     >
@@ -1451,7 +1451,7 @@ export function WorkspacePage() {
               </div>
             </div>
 
-            <div className="p-2.5 border-t border-[#E2E8F0] dark:border-[#272C36] space-y-1">
+            <div className="p-2.5 border-t border-line space-y-1">
 
               <button
                 id="railPrintBtn"
@@ -1485,7 +1485,7 @@ export function WorkspacePage() {
                 <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>Copy Conversation</span>
               </button>
 
-              <div className="pt-1 mt-1 border-t border-[#E2E8F0] dark:border-[#272C36]">
+              <div className="pt-1 mt-1 border-t border-line">
               <UserMenu
                 signedIn={Boolean(token)}
                 email={userEmail}
@@ -1515,7 +1515,7 @@ export function WorkspacePage() {
                 {/* Dynamic Conversation Turns */}
                 <div id="messagesContainer" className="space-y-5">
                   {!activeThread || activeThread.messages.length === 0 ? (
-                    <div className="text-center py-10 px-4 rounded-3xl border border-dashed border-[#CBD5E1] dark:border-[#2C3240] bg-white/60 dark:bg-[#161920]/60">
+                    <div className="text-center py-10 px-4 rounded-3xl border border-dashed border-line-strong bg-white/60 dark:bg-[#161920]/60">
                       <p className="text-xs font-medium">{emptyCopy.title}</p>
                       <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
                         {emptyCopy.body}
@@ -1575,7 +1575,7 @@ export function WorkspacePage() {
                     )}
 
                     {citations.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E2E8F0] dark:border-[#272C36]">
+                                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-line">
                                   {citations.map((c) => (
                                     <button
                                       key={`${msg.id}-${c.ref}-${c.chunkId}`}
@@ -1583,7 +1583,7 @@ export function WorkspacePage() {
                                       data-source-id={c.sourceId}
                                       data-chunk-id={c.chunkId}
                                       onClick={() => selectProvenance(c.sourceId, c.chunkId)}
-                                      className="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-[#E2E8F0] dark:border-[#2C3240] transition-colors"
+                                      className="inspect-citation-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs bg-[#F0F4F9] hover:bg-[#E2E8F0] dark:bg-[#1E232D] dark:hover:bg-[#2A3140] border border-line transition-colors"
                                     >
                                       <span className={`font-mono font-semibold ${citationColor(c.ref).text}`}>
                                         [{c.ref}]
@@ -1620,7 +1620,7 @@ export function WorkspacePage() {
                   <div
                     role="status"
                     aria-live="polite"
-                    className="card-enter flex items-center gap-3 rounded-3xl border border-[#E2E8F0] dark:border-[#272C36] bg-white dark:bg-[#161920] px-4 py-3 text-sm text-[#64748B] dark:text-[#94A3B8]"
+                    className="card-enter flex items-center gap-3 rounded-3xl border border-line bg-white dark:bg-[#161920] px-4 py-3 text-sm text-[#64748B] dark:text-[#94A3B8]"
                   >
                     <span className="inline-block w-2 h-2 rounded-full bg-[#1A73E8] animate-pulse" />
                     <span>{pendingLabel(activeSource?.name ?? null)}</span>
@@ -1691,7 +1691,7 @@ export function WorkspacePage() {
             <aside
               id="rightInspectorCollapsed"
               aria-label="Collapsed Provenance Inspector"
-              className="no-print shrink-0 bg-white dark:bg-[#161920] border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-[#272C36] flex lg:flex-col items-center justify-between lg:justify-start gap-3 px-3 py-2 lg:w-12 lg:py-3.5"
+              className="no-print shrink-0 bg-white dark:bg-[#161920] border-t lg:border-t-0 lg:border-l border-line flex lg:flex-col items-center justify-between lg:justify-start gap-3 px-3 py-2 lg:w-12 lg:py-3.5"
             >
               <button
                 id="rightInspectorExpandBtn"
@@ -1717,9 +1717,9 @@ export function WorkspacePage() {
             <aside
               id="rightInspector"
               aria-label="Provenance and Chunk Inspector"
-              className="w-full lg:w-96 xl:w-[26rem] shrink-0 bg-white dark:bg-[#161920] border-t lg:border-t-0 lg:border-l border-[#E2E8F0] dark:border-[#272C36] flex flex-col lg:overflow-hidden print-section-break"
+              className="w-full lg:w-96 xl:w-[26rem] shrink-0 bg-white dark:bg-[#161920] border-t lg:border-t-0 lg:border-l border-line flex flex-col lg:overflow-hidden print-section-break"
             >
-              <div className="px-4 sm:px-5 py-3.5 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between gap-2 shrink-0">
+              <div className="px-4 sm:px-5 py-3.5 border-b border-line flex items-center justify-between gap-2 shrink-0">
                 <div>
                   <h2 className="text-base font-semibold tracking-tight">Provenance Inspector</h2>
                   <p className="text-sm leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
@@ -1788,12 +1788,12 @@ export function WorkspacePage() {
                             className={`inspector-src-card p-3 rounded-2xl border transition-colors cursor-pointer ${
                               isSelected
                                 ? 'border-[#1A73E8] bg-[#1A73E8]/5 dark:bg-[#1A73E8]/15'
-                                : 'border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] hover:border-[#94A3B8]'
+                                : 'border-line bg-[#F8FAFD] dark:bg-[#12151C] hover:border-[#94A3B8]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-sm font-semibold truncate">{src.name}</span>
-                              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white dark:bg-[#161920] border border-[#E2E8F0] dark:border-[#272C36] shrink-0">
+                              <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-white dark:bg-[#161920] border border-line shrink-0">
                                 {src.format}
                               </span>
                             </div>
@@ -1855,13 +1855,13 @@ export function WorkspacePage() {
       <section
         id="authDrawer"
         aria-label="Authentication and Bearer Token Drawer"
-        className={`no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-[#161920] border-l border-[#E2E8F0] dark:border-[#272C36] shadow-float transition-transform duration-200 flex flex-col ${
+        className={`no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-[#161920] border-l border-line shadow-float transition-transform duration-200 flex flex-col ${
           activeDrawer === 'auth' ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-line flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#F0F4F9] dark:bg-[#1E232D] border border-line flex items-center justify-center">
               <BrandMark className="w-4 h-4" />
             </div>
             <div>
@@ -1884,7 +1884,7 @@ export function WorkspacePage() {
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <div
             id="authSessionBanner"
-            className="rounded-2xl p-3.5 text-xs bg-[#F0F4F9] dark:bg-[#1E232D] border border-[#E2E8F0] dark:border-[#2C3240]"
+            className="rounded-2xl p-3.5 text-xs bg-[#F0F4F9] dark:bg-[#1E232D] border border-line"
           >
             <div className="font-semibold">
               Session Status:{' '}
@@ -1937,7 +1937,7 @@ export function WorkspacePage() {
                 value={authEmail}
                 onChange={(e) => setAuthEmail(e.target.value)}
                 placeholder="analyst@example.com"
-                className="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFD] dark:bg-[#12151C] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                className="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFD] dark:bg-[#12151C] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
               />
             </div>
 
@@ -1951,7 +1951,7 @@ export function WorkspacePage() {
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFD] dark:bg-[#12151C] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+                className="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFD] dark:bg-[#12151C] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
               />
             </div>
 
@@ -1975,7 +1975,7 @@ export function WorkspacePage() {
             </div>
           </form>
 
-          <div className="space-y-2.5 pt-3 border-t border-[#E2E8F0] dark:border-[#272C36]">
+          <div className="space-y-2.5 pt-3 border-t border-line">
             <label
               htmlFor="manualBearerInput"
               className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]"
@@ -1988,7 +1988,7 @@ export function WorkspacePage() {
               value={manualBearer}
               onChange={(e) => setManualBearer(e.target.value)}
               placeholder="eyJhbGciOiJIUzI1NiIs..."
-              className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#F8FAFD] dark:bg-[#12151C] border border-[#CBD5E1] dark:border-[#2E3646] focus:outline-none focus:border-[#1A73E8]"
+              className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#F8FAFD] dark:bg-[#12151C] border border-line-strong focus:outline-none focus:border-[#1A73E8]"
             />
             <div className="flex items-center gap-2">
               <button
@@ -2016,11 +2016,11 @@ export function WorkspacePage() {
       <section
         id="diagDrawer"
         aria-label="CORS and Latency Diagnostics Drawer"
-        className={`no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-[#161920] border-l border-[#E2E8F0] dark:border-[#272C36] shadow-float transition-transform duration-200 flex flex-col ${
+        className={`no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-[#161920] border-l border-line shadow-float transition-transform duration-200 flex flex-col ${
           activeDrawer === 'diag' ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-[#272C36] flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-line flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold">CORS &amp; Latency Diagnostics</h2>
             <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -2063,7 +2063,7 @@ export function WorkspacePage() {
                 }
               }}
               spellCheck={false}
-              className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#2C3240] bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs font-mono text-[#0F172A] dark:text-[#E2E8F0] focus:outline-none focus:border-[#1A73E8]"
+              className="w-full rounded-xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] px-3 py-2 text-xs font-mono text-[#0F172A] dark:text-[#E2E8F0] focus:outline-none focus:border-[#1A73E8]"
             />
           </div>
 
@@ -2086,7 +2086,7 @@ export function WorkspacePage() {
             </button>
           </div>
 
-          <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#272C36] bg-[#F8FAFD] dark:bg-[#12151C] p-3.5 space-y-2 text-xs">
+          <div className="rounded-2xl border border-line bg-[#F8FAFD] dark:bg-[#12151C] p-3.5 space-y-2 text-xs">
             <div className="flex justify-between gap-2">
               <span className="text-[#64748B] dark:text-[#94A3B8]">Page Origin</span>
               <span id="diagPageOrigin" className="font-mono font-medium break-all text-right">
@@ -2145,7 +2145,7 @@ export function WorkspacePage() {
             </h3>
             <pre
               id="diagLogOutput"
-              className="text-xs font-mono bg-[#F8FAFD] dark:bg-[#12151C] border border-[#E2E8F0] dark:border-[#272C36] rounded-2xl p-3 max-h-48 overflow-auto whitespace-pre-wrap"
+              className="text-xs font-mono bg-[#F8FAFD] dark:bg-[#12151C] border border-line rounded-2xl p-3 max-h-48 overflow-auto whitespace-pre-wrap"
             >
               {diagnostics.logs.length > 0
                 ? diagnostics.logs.join('\n')

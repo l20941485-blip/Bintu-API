@@ -116,3 +116,19 @@
     color: #0F172A !important;
   }
 }
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+}
+
+:root { --line-strong: #cbd5e1; }
+.dark { --line-strong: #2e3646; }
+
+@theme inline {
+  --color-line-strong: var(--line-strong);
+}
