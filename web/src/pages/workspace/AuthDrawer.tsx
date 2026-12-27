@@ -54,7 +54,7 @@ export function AuthDrawer({
             <BrandMark className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold">BintuAI Authentication</h2>
+            <h2 className="text-sm font-semibold">Bintu Authentication</h2>
             <p className="text-xs text-ink-muted">
               Sign in or create an account via Bintu API
             </p>

@@ -46,13 +46,7 @@ export function AppHeader({
             <div className="w-9 h-9 rounded-2xl bg-surface-muted border border-line flex items-center justify-center shrink-0 group-hover:scale-[1.03] transition-transform">
               <BrandMark className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-sm sm:text-base tracking-tight truncate">
-                  BintuAI
-                </span>
-              </div>
-            </div>
+            <span className="font-semibold text-sm sm:text-base leading-none tracking-tight truncate">Bintu</span>
           </a>
         </div>
 
