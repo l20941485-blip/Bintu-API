@@ -1,3 +1,4 @@
+import { useOutlet } from 'react-router-dom';
 import { applyTheme } from '../lib/theme';
 import { citationColor } from './workspace/citationColor';
 import { ABSTAIN_FALLBACK } from './workspace/messageState';
@@ -854,6 +855,8 @@ export function WorkspacePage() {
       ? 'Checking API…'
       : 'Local Mode';
 
+  const outlet = useOutlet();
+
   return (
     <div className="bg-canvas text-ink font-sans antialiased selection:bg-accent/15 selection:text-accent">
 
@@ -954,6 +957,10 @@ export function WorkspacePage() {
               />
           </LeftRail>
 
+          {outlet ? (
+            <div id="workspaceOutlet" className="flex-1 min-w-0 min-h-0 overflow-y-auto bg-white dark:bg-[#0F1117]">{outlet}</div>
+          ) : (
+          <>
           <ConversationPane
             threadFeedRef={threadFeedRef}
             promptInputRef={promptInputRef}
@@ -989,6 +996,8 @@ export function WorkspacePage() {
             refreshSource={refreshSource}
             deleteSource={deleteSource}
           />
+          </>
+          )}
         </div>
       </div>
 

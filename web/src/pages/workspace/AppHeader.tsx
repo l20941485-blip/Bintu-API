@@ -49,7 +49,7 @@ export function AppHeader({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-sm sm:text-base tracking-tight truncate">
-                  Bintu
+                  BintuAI
                 </span>
               </div>
             </div>

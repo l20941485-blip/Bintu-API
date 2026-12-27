@@ -87,8 +87,6 @@ export function UserMenu({
           <Link
             role="menuitem"
             to="/data"
-            target="_blank"
-            rel="noopener noreferrer"
             className={itemClass}
             onClick={() => setOpen(false)}
           >
@@ -97,8 +95,6 @@ export function UserMenu({
           <Link
             role="menuitem"
             to="/admin/keys"
-            target="_blank"
-            rel="noopener noreferrer"
             className={itemClass}
             onClick={() => setOpen(false)}
           >
@@ -139,8 +135,6 @@ export function UserMenu({
                       key={link.id}
                       role="menuitem"
                       to={link.to}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className={itemClass}
                       onClick={() => setOpen(false)}
                     >

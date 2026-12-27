@@ -2,7 +2,6 @@ import { AcceptInvitePage, CaptureInviteToken } from './pages/AcceptInvitePage';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
-import { AppShell } from './components/layout/AppShell';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { HelpLayout } from './pages/help/HelpLayout';
 import { HelpCenterPage } from './pages/help/HelpCenterPage';
@@ -135,26 +134,24 @@ function RequireAuth({
   return <>{children}</>;
 }
 
-function ProtectedAppShell() {
-  return (
-    <RequireAuth requireSignIn>
-      <AppShell />
-    </RequireAuth>
-  );
-}
-
 export const router = createBrowserRouter([
-  {
-    path: '/login',
-    element: <Navigate to="/" replace />,
-  },
-  {
-    path: '/settings',
-    element: <Navigate to="/" replace />,
-  },
+  { path: '/login', element: <Navigate to="/" replace /> },
+  { path: '/settings', element: <Navigate to="/" replace /> },
+  { path: '/workspace', element: <Navigate to="/" replace /> },
   {
     path: '/',
     element: <WorkspacePage />,
+    children: [
+      { path: 'data', element: <RequireAuth requireSignIn><DataPage /></RequireAuth> },
+      { path: 'sources/:sourceId', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><SourceDetailPage /></Suspense></RequireAuth> },
+      { path: 'admin/keys', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><KeysPage /></Suspense></RequireAuth> },
+      { path: 'admin/usage', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><UsagePage /></Suspense></RequireAuth> },
+      { path: 'admin/plan', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><PlanPage /></Suspense></RequireAuth> },
+      { path: 'admin/members', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><MembersPage /></Suspense></RequireAuth> },
+      { path: 'admin/requests', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><RequestsPage /></Suspense></RequireAuth> },
+      { path: 'admin/feedback', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><FeedbackPage /></Suspense></RequireAuth> },
+      { path: 'admin/privacy', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><PrivacyPage /></Suspense></RequireAuth> },
+    ],
   },
   {
     path: '/help',
@@ -163,18 +160,6 @@ export const router = createBrowserRouter([
       { index: true, element: <HelpCenterPage /> },
       { path: 'getting-started', element: <GettingStartedPage /> },
     ],
-  },
-  {
-    path: '/data',
-    element: (
-      <RequireAuth requireSignIn>
-        <DataPage />
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/workspace',
-    element: <Navigate to="/" replace />,
   },
   {
     path: '/invite',
@@ -186,119 +171,8 @@ export const router = createBrowserRouter([
       </CaptureInviteToken>
     ),
   },
-  {
-    path: '/admin/keys',
-    element: (
-      <RequireAuth requireSignIn>
-        <Suspense fallback={<RouteFallback />}>
-          <KeysPage />
-        </Suspense>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/admin/usage',
-    element: (
-      <RequireAuth requireSignIn>
-        <Suspense fallback={<RouteFallback />}>
-          <UsagePage />
-        </Suspense>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/admin/plan',
-    element: (
-      <RequireAuth requireSignIn>
-        <Suspense fallback={<RouteFallback />}>
-          <PlanPage />
-        </Suspense>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/admin/members',
-    element: (
-      <RequireAuth requireSignIn>
-        <Suspense fallback={<RouteFallback />}>
-          <MembersPage />
-        </Suspense>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/admin/requests',
-    element: (
-      <RequireAuth requireSignIn>
-        <Suspense fallback={<RouteFallback />}>
-          <RequestsPage />
-        </Suspense>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/admin/feedback',
-    element: (
-      <RequireAuth requireSignIn>
-        <Suspense fallback={<RouteFallback />}>
-          <FeedbackPage />
-        </Suspense>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/admin/privacy',
-    element: (
-      <RequireAuth requireSignIn>
-        <Suspense fallback={<RouteFallback />}>
-          <PrivacyPage />
-        </Suspense>
-      </RequireAuth>
-    ),
-  },
-  {
-    path: '/privacy',
-    element: (
-      <Suspense fallback={<RouteFallback />}>
-        <PrivacyPolicyPage />
-      </Suspense>
-    ),
-  },
-  {
-    path: '/terms',
-    element: (
-      <Suspense fallback={<RouteFallback />}>
-        <TermsPage />
-      </Suspense>
-    ),
-  },
-  {
-    path: '/subprocessors',
-    element: (
-      <Suspense fallback={<RouteFallback />}>
-        <SubprocessorsPage />
-      </Suspense>
-    ),
-  },
-  {
-    path: '/security',
-    element: (
-      <Suspense fallback={<RouteFallback />}>
-        <SecurityPage />
-      </Suspense>
-    ),
-  },
-  {
-    element: <ProtectedAppShell />,
-    children: [
-      {
-        path: '/sources/:sourceId',
-        element: (
-          <Suspense fallback={<RouteFallback />}>
-            <SourceDetailPage />
-          </Suspense>
-        ),
-      },
-    ],
-  },
+  { path: '/privacy', element: <Suspense fallback={<RouteFallback />}><PrivacyPolicyPage /></Suspense> },
+  { path: '/terms', element: <Suspense fallback={<RouteFallback />}><TermsPage /></Suspense> },
+  { path: '/subprocessors', element: <Suspense fallback={<RouteFallback />}><SubprocessorsPage /></Suspense> },
+  { path: '/security', element: <Suspense fallback={<RouteFallback />}><SecurityPage /></Suspense> },
 ]);

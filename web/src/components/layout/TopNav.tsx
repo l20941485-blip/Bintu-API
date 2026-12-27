@@ -25,7 +25,7 @@ export function TopNav() {
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary-600 text-white text-sm font-bold">
                 B
               </span>
-              <span className="hidden sm:inline">Bintu</span>
+              <span className="hidden sm:inline">BintuAI</span>
             </Link>
 
             <nav className="flex items-center gap-1" aria-label="Main navigation">

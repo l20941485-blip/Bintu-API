@@ -35,7 +35,7 @@ export function DataPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFD] text-[#1E293B] dark:bg-[#0F1117] dark:text-[#E2E8F0]">
+    <div className="min-h-full bg-[#F8FAFD] text-[#1E293B] dark:bg-[#0F1117] dark:text-[#E2E8F0]">
       <header className="border-b border-[#E2E8F0] bg-white dark:border-[#272C36] dark:bg-[#161920]">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
           <Link to="/" className="text-sm font-semibold text-[#1A73E8] hover:underline">
