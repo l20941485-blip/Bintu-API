@@ -207,7 +207,22 @@ export function WorkspacePage() {
       return 'thread-1';
     }
   });
-  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(() => {
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get('sourceId');
+      return fromUrl || localStorage.getItem('bintu_rag_selected_source_v1') || null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    try {
+      if (selectedSourceId) localStorage.setItem('bintu_rag_selected_source_v1', selectedSourceId);
+      else localStorage.removeItem('bintu_rag_selected_source_v1');
+    } catch {
+      /* storage unavailable */
+    }
+  }, [selectedSourceId]);
   const [selectedCitation, setSelectedCitation] = useState<CitationItem | null>(null);
   const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
 

@@ -17,6 +17,14 @@ export function SourceDetailPage() {
   const navigate = useNavigate();
   const activeId = sourceId || '';
 
+  const backToWorkspace = (e: { preventDefault(): void; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean }) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate(`/?sourceId=${encodeURIComponent(activeId)}`);
+  };
+
   const { data: source, isLoading, isError, refetch } = useSourceDetail(activeId);
   const { data: chunks } = useSourceChunks(activeId);
   const refreshMutation = useRefreshSource();
@@ -41,6 +49,7 @@ export function SourceDetailPage() {
         />
         <Link
           to="/"
+          onClick={backToWorkspace}
           className="inline-block mt-4 text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline"
         >
           ← Back to workspace
@@ -92,6 +101,7 @@ export function SourceDetailPage() {
     <div className="max-w-3xl mx-auto px-4 py-8">
       <Link
         to="/"
+          onClick={backToWorkspace}
         className="inline-block mb-6 text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline"
       >
         ← Back to workspace
