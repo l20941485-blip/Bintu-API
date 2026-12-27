@@ -10,6 +10,6 @@ export const HELP_LINKS: HelpLink[] = [
   { id: 'help-center', label: 'Help center', to: '/help' },
   { id: 'changelog', label: 'Changelog', href: null },
   { id: 'support', label: 'Contact support', href: null },
-  { id: 'terms', label: 'Terms of service', href: null },
-  { id: 'privacy', label: 'Privacy policy', href: null },
+  { id: 'terms', label: 'Terms of service', to: '/terms' },
+  { id: 'privacy', label: 'Privacy policy', to: '/privacy' },
 ];

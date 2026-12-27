@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import type { ComponentProps } from 'react';
 import type { CitationItem } from './answerAdapter';
 import { CitationInspector } from './CitationInspector';
@@ -144,6 +145,14 @@ export function ProvenanceInspector({
                         <span>{src.addedDate}</span>
                       </div>
                       <div className="no-print flex items-center justify-end gap-2 mt-2 pt-1.5 border-t border-line/70 dark:border-line">
+                        <Link
+                          to={`/sources/${encodeURIComponent(src.id)}`}
+                          data-details-src={src.id}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-xs font-medium text-accent hover:underline"
+                        >
+                          Details
+                        </Link>
                         <button
                           type="button"
                           data-refresh-src={src.id}
