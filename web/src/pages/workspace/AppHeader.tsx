@@ -34,7 +34,7 @@ export function AppHeader({
             onClick={toggleLeftRail}
             title="Toggle left navigation rail ([ or Ctrl/Cmd+B)"
             aria-label="Toggle left navigation rail"
-            className="no-print p-2.5 rounded-xl bg-surface-muted hover:bg-line text-ink-soft transition-colors shrink-0"
+            className="no-print lg:hidden p-2.5 rounded-xl bg-surface-muted hover:bg-line text-ink-soft transition-colors shrink-0"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -42,7 +42,7 @@ export function AppHeader({
             </svg>
           </button>
 
-          <a href="#top" className="flex items-center gap-2.5 min-w-0 group">
+          <a href="#top" className="flex lg:hidden items-center gap-2.5 min-w-0 group">
             <div className="w-9 h-9 flex items-center justify-center shrink-0 group-hover:scale-[1.03] transition-transform">
               <BrandMark className="w-8 h-8" />
             </div>

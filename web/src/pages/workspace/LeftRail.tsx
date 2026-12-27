@@ -1,4 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import { BrandMark } from './BrandMark';
 import { UserMenu } from './UserMenu';
 
 export interface RailThread {
@@ -60,6 +61,44 @@ export function LeftRail({
         leftCollapsed ? 'lg:w-[4.5rem]' : 'lg:w-80 xl:w-96'
       } w-72 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
     >
+      <div
+        className={`group hidden lg:flex items-center h-14 px-3 border-b border-line ${
+          leftCollapsed ? 'justify-center' : 'justify-between'
+        }`}
+      >
+        {leftCollapsed ? (
+          <button
+            type="button"
+            onClick={() => setLeftCollapsed(false)}
+            title="Expand rail ([)"
+            aria-label="Expand left navigation rail"
+            className="relative w-10 h-10 flex items-center justify-center rounded-xl hover:bg-white/70 dark:hover:bg-surface transition-colors"
+          >
+            <BrandMark className="w-8 h-8 transition-opacity group-hover:opacity-0" />
+            <span className="absolute inset-0 flex items-center justify-center text-ink-soft opacity-0 group-hover:opacity-100 transition-opacity">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18" /></svg>
+            </span>
+          </button>
+        ) : (
+          <>
+            <a href="#top" className="flex items-center gap-2.5 min-w-0">
+              <BrandMark className="w-8 h-8 shrink-0" />
+              <span className="font-semibold text-base leading-none tracking-tight truncate">Bintu</span>
+            </a>
+            <button
+              id="collapseRailBtn"
+              type="button"
+              onClick={() => setLeftCollapsed(true)}
+              title="Collapse rail ([)"
+              aria-label="Collapse left navigation rail"
+              className="p-2 rounded-xl hover:bg-white/70 dark:hover:bg-surface text-ink-muted transition-colors shrink-0"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18" /></svg>
+            </button>
+          </>
+        )}
+      </div>
+
       <div className="p-3 border-b border-line flex items-center justify-between gap-2">
         <button
           id="newThreadBtn"
@@ -73,19 +112,6 @@ export function LeftRail({
             <path d="M12 5v14M5 12h14" />
           </svg>
           <span className={`truncate ${leftCollapsed ? 'lg:hidden' : ''}`}>New Thread</span>
-        </button>
-
-        <button
-          id="collapseRailBtn"
-          type="button"
-          onClick={() => setLeftCollapsed((prev) => !prev)}
-          title="Collapse rail ([)"
-          aria-label={leftCollapsed ? 'Expand left navigation rail' : 'Collapse left navigation rail'}
-          className={`p-2 rounded-xl hover:bg-white/70 dark:hover:bg-surface-muted text-ink-muted transition-all shrink-0 ${leftCollapsed ? 'lg:rotate-180' : ''}`}
-        >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
         </button>
       </div>
 
