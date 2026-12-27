@@ -23,8 +23,8 @@ export function TopNav() {
               className="flex items-center gap-2 text-lg font-bold text-slate-800 dark:text-[#E2E8F0] hover:text-primary-600 transition-colors"
               aria-label="Bintu home"
             >
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-surface-muted border border-line shrink-0">
-                <BrandMark className="w-4 h-4" />
+              <span className="inline-flex items-center justify-center w-8 h-8 shrink-0">
+                <BrandMark className="w-7 h-7" />
               </span>
               <span className="hidden sm:inline leading-none">Bintu</span>
             </Link>

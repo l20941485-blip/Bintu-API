@@ -50,8 +50,8 @@ export function AuthDrawer({
     >
       <div className="px-5 py-4 border-b border-line flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-surface-muted border border-line flex items-center justify-center">
-            <BrandMark className="w-4 h-4" />
+          <div className="w-8 h-8 flex items-center justify-center">
+            <BrandMark className="w-7 h-7" />
           </div>
           <div>
             <h2 className="text-sm font-semibold">Bintu Authentication</h2>
