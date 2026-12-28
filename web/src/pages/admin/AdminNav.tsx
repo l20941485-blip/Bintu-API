@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router-dom';
+import { useAdminOrganizations } from '../../hooks/useAdminOrganizations';
+import { hasAdminRole, ORG_ADMIN_PATHS } from '../../lib/roles';
 
 const TABS = [
   { to: '/admin/keys', label: 'API keys' },
@@ -11,9 +13,12 @@ const TABS = [
 ];
 
 export function AdminNav() {
+  const orgs = useAdminOrganizations();
+  const isOrgAdmin = hasAdminRole(orgs.data);
+  const visibleTabs = TABS.filter((tab) => isOrgAdmin || !ORG_ADMIN_PATHS.includes(tab.to));
   return (
     <nav aria-label="Admin" className="flex flex-wrap items-center gap-1 border-b pb-3 text-sm">
-      {TABS.map((tab) => (
+      {visibleTabs.map((tab) => (
         <NavLink
           key={tab.to}
           to={tab.to}

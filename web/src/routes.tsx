@@ -1,6 +1,7 @@
 import { AcceptInvitePage, CaptureInviteToken } from './pages/AcceptInvitePage';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router-dom';
+import { RequireOrgAdmin } from './pages/admin/RequireOrgAdmin';
 import type { Session } from '@supabase/supabase-js';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { HelpLayout } from './pages/help/HelpLayout';
@@ -147,8 +148,8 @@ export const router = createBrowserRouter([
       { path: 'admin/keys', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><KeysPage /></Suspense></RequireAuth> },
       { path: 'admin/usage', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><UsagePage /></Suspense></RequireAuth> },
       { path: 'admin/plan', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><PlanPage /></Suspense></RequireAuth> },
-      { path: 'admin/members', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><MembersPage /></Suspense></RequireAuth> },
-      { path: 'admin/requests', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><RequestsPage /></Suspense></RequireAuth> },
+      { path: 'admin/members', element: <RequireAuth requireSignIn><RequireOrgAdmin><Suspense fallback={<RouteFallback />}><MembersPage /></Suspense></RequireOrgAdmin></RequireAuth> },
+      { path: 'admin/requests', element: <RequireAuth requireSignIn><RequireOrgAdmin><Suspense fallback={<RouteFallback />}><RequestsPage /></Suspense></RequireOrgAdmin></RequireAuth> },
       { path: 'admin/feedback', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><FeedbackPage /></Suspense></RequireAuth> },
       { path: 'admin/privacy', element: <RequireAuth requireSignIn><Suspense fallback={<RouteFallback />}><PrivacyPage /></Suspense></RequireAuth> },
     ],
