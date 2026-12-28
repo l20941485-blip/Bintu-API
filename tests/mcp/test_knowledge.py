@@ -1051,7 +1051,7 @@ def test_tools_list_includes_assist() -> None:
     assert definition["inputSchema"]["required"] == ["message"]
 
 
-def test_chat_summarizes_url_by_ingesting_then_answering(monkeypatch) -> None:
+def test_chat_summarizes_public_url_without_persisting(monkeypatch) -> None:
     import asyncio
     from types import SimpleNamespace
 
@@ -1141,8 +1141,10 @@ def test_chat_summarizes_url_by_ingesting_then_answering(monkeypatch) -> None:
         )
     )
 
-    assert calls[0] == ("add_knowledge", "https://example.com/guide")
-    assert calls[1] == ("ask_knowledge", "00000000-0000-4000-8000-000000000009")
+    actions = [c[0] for c in calls]
+    assert actions == ["scrape"]
+    assert "add_knowledge" not in actions
+    assert "ask_knowledge" not in actions
     assert result["isError"] is False
 
 
