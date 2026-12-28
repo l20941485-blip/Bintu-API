@@ -573,7 +573,7 @@ class ScrapeService:
             cacheable,
             persist,
         ):
-            from bintu.extraction.output import redact_cache_url
+            from bintu.security.credentials import redact_cache_url
 
             persist_write_started = time.perf_counter()
             await write_persistent_cache(

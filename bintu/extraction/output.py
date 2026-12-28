@@ -10,7 +10,6 @@ import hashlib
 import time
 from dataclasses import asdict
 from datetime import UTC, datetime
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from bintu.common.fetch import FetchedHTML, compute_approx_tokens
 from bintu.extraction.cache import compute_saved_tokens
@@ -23,7 +22,6 @@ from bintu.extraction.quality import (
 )
 from bintu.metering.billing import classify_usage
 from bintu.observability import get_or_create_trace_id, record_stage_trace
-from bintu.security.credentials import CREDENTIAL_QUERY_PARAMS
 from bintu.security.url_safety import (
     SENSITIVE_QUERY_PARAMETER_NAMES,
     sanitize_url,
@@ -267,33 +265,4 @@ def build_scrape_response(
     )
 
 
-def redact_cache_url(url: str) -> str:
-    """Redact credential-like query values before persistent-cache storage.
 
-
-    Cache lookups continue to use the original request URL. Only the URL
-    written to Supabase is redacted, preventing bearer tokens, session IDs,
-    and similar caller credentials from being retained in cache rows.
-    """
-    parsed = urlsplit(url)
-    if not parsed.query:
-        return url
-
-    try:
-        pairs = parse_qsl(parsed.query, keep_blank_values=True)
-    except ValueError:
-        return url
-
-    redacted_pairs = [
-        (name, "[REDACTED]" if name.lower() in CREDENTIAL_QUERY_PARAMS else value) for name, value in pairs
-    ]
-
-    return urlunsplit(
-        (
-            parsed.scheme,
-            parsed.netloc,
-            parsed.path,
-            urlencode(redacted_pairs),
-            parsed.fragment,
-        )
-    )

@@ -24,7 +24,6 @@ from bintu.extraction.context import _decode_source_text
 from bintu.extraction.html_extract import extract_text_result
 from bintu.extraction.output import (  # noqa: F401
     TOKEN_METHOD,
-    redact_cache_url,
 )
 from bintu.extraction.output import (
     build_provenance as _build_provenance,  # noqa: F401
