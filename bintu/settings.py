@@ -13,6 +13,8 @@ from typing import ClassVar
 
 from dotenv import load_dotenv
 
+from bintu.security.environment import env_flag, is_production
+
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
@@ -241,6 +243,8 @@ class Settings:
         problems: list[str] = []
         if self.require_auth and not self.api_key:
             problems.append("REQUIRE_AUTH is on but BINTU_API_KEY is not set")
+        if not self.api_key and is_production() and not env_flag("BINTU_ALLOW_OPEN_API"):
+            problems.append("API key is not configured in production")
         if "*" in self.cors_allowed_origins:
             problems.append("CORS_ALLOWED_ORIGINS must not contain '*' (credentials are enabled)")
         return problems

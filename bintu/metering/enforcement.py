@@ -12,9 +12,17 @@ logger = logging.getLogger(__name__)
 _STATUS = {"quota_exhausted": 429, "subscription_required": 402, "feature_not_entitled": 403}
 
 
+from bintu.security.environment import is_production
+
+
 def entitlement_fail_closed() -> bool:
-    mode = os.environ.get("BINTU_ENTITLEMENT_FAIL_MODE", "open")
-    return mode.strip().lower() == "closed"
+    explicit = os.environ.get("BINTU_ENTITLEMENT_FAIL_MODE", "")
+    value = explicit.strip().lower()
+    if value == "closed":
+        return True
+    if value == "open":
+        return False
+    return is_production()
 
 
 def _unavailable() -> HTTPException:
@@ -61,6 +69,7 @@ async def enforce_entitlement(request: Request, principal: Any, feature: str) ->
     ):
         if entitlement_fail_closed():
             raise _unavailable()
+        logger.warning("entitlement_check_failed_open reason=service_not_configured")
         return
     org = getattr(principal, "organization_id", None)
     user_id = str(principal.user_id)
@@ -75,6 +84,7 @@ async def enforce_entitlement(request: Request, principal: Any, feature: str) ->
         logger.exception("entitlement_check_failed", extra={"feature": feature})
         if entitlement_fail_closed():
             raise _unavailable() from None
+        logger.warning("entitlement_check_failed_open reason=exception")
         return
     if result.get("allowed"):
         return
@@ -128,6 +138,7 @@ async def enforce_storage(request: Request, access_context: Any, text: str) -> N
     ):
         if entitlement_fail_closed():
             raise _unavailable()
+        logger.warning("entitlement_check_failed_open reason=service_not_configured")
         return
     org = getattr(access_context, "organization_id", None)
     org_id = str(org) if org else None
@@ -142,6 +153,7 @@ async def enforce_storage(request: Request, access_context: Any, text: str) -> N
         logger.exception("storage_check_failed")
         if entitlement_fail_closed():
             raise _unavailable() from None
+        logger.warning("entitlement_check_failed_open reason=exception")
         return
     if result.get("allowed"):
         return

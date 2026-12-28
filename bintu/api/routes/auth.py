@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import logging
+
 import httpx
 from fastapi import APIRouter, HTTPException, Request, status
+
+logger = logging.getLogger(__name__)
 from pydantic import BaseModel, EmailStr
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -118,15 +122,19 @@ async def sign_out(request: Request) -> dict:
     if token:
         client = _get_auth_client()
         try:
-            await client.post(
+            resp = await client.post(
                 f"{supabase_url}/auth/v1/logout",
                 headers={
                     "apikey": anon_key,
                     "Authorization": f"Bearer {token}",
                 },
             )
-        except httpx.RequestError:
-            pass
+        except httpx.RequestError as exc:
+            logger.warning("sign_out_failed error_type=%s", type(exc).__name__)
+            return {"signed_out": False}
+        if resp.status_code >= 500:
+            logger.warning("sign_out_failed status=%d", resp.status_code)
+            return {"signed_out": False}
     return {"signed_out": True}
 
 

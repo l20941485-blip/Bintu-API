@@ -21,6 +21,7 @@ from fastapi import HTTPException
 from fastapi.security import APIKeyHeader, HTTPBearer
 from starlette.requests import Request
 
+from bintu.security.environment import env_flag, is_production
 from bintu.settings import Settings
 
 logger = logging.getLogger("bintu.auth")
@@ -72,6 +73,14 @@ def verify_api_access(request: Request, settings: Settings) -> None:
             detail={
                 "code": "auth_misconfiguration",
                 "message": ("Strict authentication is required but BINTU_API_KEY is not configured on this service."),
+            },
+        )
+    if not settings.api_key and is_production() and not env_flag("BINTU_ALLOW_OPEN_API"):
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "code": "auth_misconfiguration",
+                "message": "API key is not configured in production.",
             },
         )
     if not settings.api_key:
