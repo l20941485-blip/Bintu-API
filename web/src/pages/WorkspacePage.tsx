@@ -884,7 +884,57 @@ export function WorkspacePage() {
       </div>
 
       {/* App Shell */}
-      <div id="appShell" className="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden">
+      <div id="appShell" className="min-h-screen lg:h-screen flex flex-col lg:flex-row lg:overflow-hidden">
+        <LeftRail
+          leftCollapsed={leftCollapsed}
+          setLeftCollapsed={setLeftCollapsed}
+          mobileNavOpen={mobileNavOpen}
+          handleNewThread={handleNewThread}
+          hubOpen={hubOpen}
+          setHubOpen={setHubOpen}
+          activeJobsCount={activeJobsCount}
+          threads={threads}
+          activeThreadId={activeThread?.id ?? null}
+          setActiveThreadId={setActiveThreadId}
+          setMobileNavOpen={setMobileNavOpen}
+          canCopyConversation={Boolean(activeThread && activeThread.messages.length > 0)}
+          onCopyConversation={() =>
+                activeThread && void copyText(formatConversationText(activeThread.title, activeThread.messages), 'Conversation')
+              }
+          token={token}
+          userEmail={userEmail}
+          setActiveDrawer={setActiveDrawer}
+          setSettingsOpen={setSettingsOpen}
+          toggleTheme={toggleTheme}
+          handleSignOut={handleSignOut}
+        >
+          {/* Full Multi-Format File + URL + Batch URL + Raw Text Ingestion Hub */}
+            <IngestionHub
+              pushToast={pushToast}
+              hubOpen={hubOpen}
+              leftCollapsed={leftCollapsed}
+              activeIngestTab={activeIngestTab}
+              setActiveIngestTab={setActiveIngestTab}
+              activeJobsCount={activeJobsCount}
+              dropActive={dropActive}
+              setDropActive={setDropActive}
+              filePickerRef={filePickerRef}
+              ingestFiles={ingestFiles}
+              singleUrl={singleUrl}
+              setSingleUrl={setSingleUrl}
+              batchUrls={batchUrls}
+              setBatchUrls={setBatchUrls}
+              ingestUrlList={ingestUrlList}
+              rawTitle={rawTitle}
+              setRawTitle={setRawTitle}
+              rawText={rawText}
+              setRawText={setRawText}
+              ingestRawText={ingestRawText}
+              uploadQueue={uploadQueue}
+              setUploadQueue={setUploadQueue}
+            />
+        </LeftRail>
+        <div id="workspaceMain" className="flex-1 min-w-0 min-h-0 flex flex-col lg:overflow-hidden">
         <AppHeader
           toggleLeftRail={toggleLeftRail}
           toggleTheme={toggleTheme}
@@ -907,55 +957,6 @@ export function WorkspacePage() {
 
         {/* Three-Pane Workspace */}
         <div id="workspaceGrid" className="flex-1 min-h-0 flex flex-col lg:flex-row lg:overflow-hidden">
-          <LeftRail
-            leftCollapsed={leftCollapsed}
-            setLeftCollapsed={setLeftCollapsed}
-            mobileNavOpen={mobileNavOpen}
-            handleNewThread={handleNewThread}
-            hubOpen={hubOpen}
-            setHubOpen={setHubOpen}
-            activeJobsCount={activeJobsCount}
-            threads={threads}
-            activeThreadId={activeThread?.id ?? null}
-            setActiveThreadId={setActiveThreadId}
-            setMobileNavOpen={setMobileNavOpen}
-            canCopyConversation={Boolean(activeThread && activeThread.messages.length > 0)}
-            onCopyConversation={() =>
-                  activeThread && void copyText(formatConversationText(activeThread.title, activeThread.messages), 'Conversation')
-                }
-            token={token}
-            userEmail={userEmail}
-            setActiveDrawer={setActiveDrawer}
-            setSettingsOpen={setSettingsOpen}
-            toggleTheme={toggleTheme}
-            handleSignOut={handleSignOut}
-          >
-            {/* Full Multi-Format File + URL + Batch URL + Raw Text Ingestion Hub */}
-              <IngestionHub
-                pushToast={pushToast}
-                hubOpen={hubOpen}
-                leftCollapsed={leftCollapsed}
-                activeIngestTab={activeIngestTab}
-                setActiveIngestTab={setActiveIngestTab}
-                activeJobsCount={activeJobsCount}
-                dropActive={dropActive}
-                setDropActive={setDropActive}
-                filePickerRef={filePickerRef}
-                ingestFiles={ingestFiles}
-                singleUrl={singleUrl}
-                setSingleUrl={setSingleUrl}
-                batchUrls={batchUrls}
-                setBatchUrls={setBatchUrls}
-                ingestUrlList={ingestUrlList}
-                rawTitle={rawTitle}
-                setRawTitle={setRawTitle}
-                rawText={rawText}
-                setRawText={setRawText}
-                ingestRawText={ingestRawText}
-                uploadQueue={uploadQueue}
-                setUploadQueue={setUploadQueue}
-              />
-          </LeftRail>
 
           {outlet ? (
             <div id="workspaceOutlet" className="flex-1 min-w-0 min-h-0 overflow-y-auto bg-white dark:bg-[#0F1117]">{outlet}</div>
@@ -998,6 +999,7 @@ export function WorkspacePage() {
           />
           </>
           )}
+        </div>
         </div>
       </div>
 
