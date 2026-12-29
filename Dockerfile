@@ -68,6 +68,13 @@ RUN python -c "from flashrank import Ranker; Ranker(model_name='ms-marco-MiniLM-
 # This keeps the setup compatible with the manually provisioned Debian bookworm libraries above.
 RUN python -m playwright install chromium
 
+# Optional: Postgres driver for the standalone (BINTU_DATABASE_URL) stack.
+# Off by default so the Render image is unchanged.
+ARG INSTALL_STANDALONE=false
+RUN if [ "$INSTALL_STANDALONE" = "true" ]; then \
+        pip install --no-cache-dir "psycopg[binary,pool]>=3.2"; \
+    fi
+
 # Copy the application source after the dependency and browser steps are complete.
 COPY . .
 COPY --from=web-builder /app/web/dist ./web/dist
