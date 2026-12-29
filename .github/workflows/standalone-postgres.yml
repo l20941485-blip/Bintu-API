@@ -36,6 +36,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate standalone Compose file
+        run: docker compose -f docker-compose.yml -f docker-compose.standalone.yml config -q
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
