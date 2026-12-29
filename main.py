@@ -24,7 +24,7 @@ from bintu.observability import RequestObservabilityMiddleware, metrics_response
 from bintu.rag import rerank
 from bintu.reader.routes import router as reader_router
 from bintu.reader.store import SnapshotStore
-from bintu.scraper.cache import TTLCache
+from bintu.scraper.cache import build_html_cache
 from bintu.security.auth import verify_api_access
 from bintu.security.rate_limit import create_rate_limiter
 from bintu.settings import Settings
@@ -158,7 +158,7 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
     )
     application.state.settings = app_settings
     application.state.rate_limiter = create_rate_limiter(app_settings)
-    application.state.cache = TTLCache(app_settings.cache_ttl_seconds)
+    application.state.cache = build_html_cache(app_settings.cache_ttl_seconds, app_settings.max_html_bytes)
     application.state.supabase_client = None
     application.state.reader_store = SnapshotStore()
     application.add_middleware(UsageMeteringMiddleware)

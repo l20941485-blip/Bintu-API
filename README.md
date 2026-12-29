@@ -473,7 +473,7 @@ The JSON body accepts:
 - Chunk mode: retains up to 200,000 extracted characters before chunking. Each returned chunk is budgeted by `max_tokens` (100–50,000; default 6,000). Fenced code blocks are preserved when they fit and are split with restored fences when they do not.
 - JavaScript rendering: disabled by default (`RENDER_JS_ENABLED=false`); `render_js=true` returns 400 `render_js_disabled`. Keep it disabled until the browser path is hardened and tested; paid infrastructure does not resolve the documented DNS-rebinding risk. See [Security Notes](SECURITY.md#javascript-rendering).
 - Local abuse guard: 60 requests per client identity per 60 seconds, in process memory only. Behind Render, a client IP is honored only from Render's proxy range (`100.64.0.0/10`), so the guard cannot be bypassed by spoofing `X-Forwarded-For`. Set `REDIS_URL` to share the counter across instances; the window TTL is set once per window, and if Redis is unreachable the guard falls back to process memory rather than failing requests.
-- Process-local HTML cache: 5-minute TTL, bounded to 64 entries per instance with least-recently-used eviction. `CACHE_TTL_SECONDS=0` disables this local cache. When configured, the separate Supabase Markdown cache retains successful extractions for 24 hours.
+- Process-local HTML cache: 5-minute TTL, bounded to 64 entries and 64 MiB of body data per instance with least-recently-used eviction. `CACHE_TTL_SECONDS=0` disables this local cache. When configured, the separate Supabase Markdown cache retains successful extractions for 24 hours.
 - Paid subscription quotas and billing: configured and enforced by RapidAPI, not by this service.
 
 ## Configuration
