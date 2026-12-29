@@ -30,12 +30,12 @@ What you get:
 What Bintu refuses (by design, no exceptions):
 - Logins, paywalls, CAPTCHAs, or anti-bot bypasses
 - Non-HTML content (PDFs, images, video, JSON)
-- Private/non-public URLs (SSRF-guarded: DNS revalidated per redirect hop, private IPs rejected, 1 MiB cap)
+- Private/non-public URLs (SSRF-guarded: DNS revalidated per redirect hop, private IPs rejected, 4 MiB cap)
 
 Limits:
 | Guardrail | Value |
 |---|---|
-| Upstream body | 1 MiB max (raw + decompressed) |
+| Upstream body | 4 MiB max (raw + decompressed) |
 | Content types | `text/html`, `application/xhtml+xml` only |
 | Text response | 6,000 chars max, `truncated` flag |
 | Redirects | 5 max, revalidated per hop |
@@ -49,7 +49,7 @@ Errors (JSON `detail.code`):
 | 400 | invalid_or_unsafe_url | Bad or non-public URL |
 | 400 | render_js_disabled | `render_js=true` while JS rendering is disabled; retry with `render_js=false` |
 | 401 | invalid_api_key | Missing/invalid credential |
-| 413 | payload_too_large | Page exceeds 1 MiB |
+| 413 | payload_too_large | Page exceeds 4 MiB |
 | 415 | unsupported_media_type | Not HTML/XHTML |
 | 429 | burst_rate_limit_exceeded | Over 60/60s burst (`Retry-After` header) |
 | 502 | upstream_http_error / upstream_connection_error / too_many_redirects / unsupported_content_encoding | Target failed |
@@ -127,7 +127,7 @@ What you get:
 What it refuses (by design, no exceptions):
 - Logins, paywalls, CAPTCHAs, anti-bot bypasses
 - Non-HTML content (PDFs, images, video, JSON)
-- Private/non-public URLs (SSRF-guarded, 1 MiB cap, 5 redirects max)
+- Private/non-public URLs (SSRF-guarded, 4 MiB cap, 5 redirects max)
 
 Limits: the upstream service applies a burst guard; callers sharing an upstream credential may share its bucket. Subscriber plan quotas are managed by MCPize.
 Docs & examples: https://github.com/l20941485-blip/Bintu-API

@@ -99,7 +99,7 @@ Treat upstream failures as target-site issues unless they began immediately afte
 a Bintu deployment:
 
 - `400 invalid_or_unsafe_url`: use a public HTTP or HTTPS URL.
-- `413 payload_too_large`: the target exceeds the 1 MiB limit.
+- `413 payload_too_large`: the target exceeds the 4 MiB limit.
 - `415 unsupported_media_type`: the target is not HTML or XHTML.
 - `429 burst_rate_limit_exceeded`: wait for the period in `Retry-After`.
 - `502`: the target refused access, failed, redirected too often, or used

@@ -365,7 +365,7 @@ async def extract_context(
 
 
     Reuses the existing fetch â†' extract â†' cache pipeline from
-    ``bintu.api.routes.extract._scrape_text`` (rate limiting, SSRF guards, 1 MiB cap,
+    ``bintu.api.routes.extract._scrape_text`` (rate limiting, SSRF guards, 4 MiB cap,
     Supabase + memory cache all intact), then applies the requested mode.
     """
     if settings is None:

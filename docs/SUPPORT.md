@@ -28,7 +28,7 @@ Bintu does not bypass logins, paywalls, CAPTCHAs, or anti-bot controls.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `413 payload_too_large` | The target HTML exceeds the 1 MiB limit | Use a smaller or print-friendly version of the page. |
+| `413 payload_too_large` | The target HTML exceeds the 4 MiB limit | Use a smaller or print-friendly version of the page. |
 | `415 unsupported_media_type` | Target is not HTML or XHTML | Use an HTML page; PDFs, images, videos, and JSON are not supported. |
 | `502 unsupported_content_encoding` | Target returned unsupported or invalid compression | Try another URL or retry later. |
 | `502 upstream_http_error` | Target returned an HTTP error | Retry later or use another source. |

@@ -11,7 +11,7 @@ class SmokeDiscoveryTests(unittest.TestCase):
     def responses(self):
         example = {"params": {"arguments": {"url": "https://" + "example.com/"}}}
         llms = (
-            "ingest 1 MiB 6,000 cache=false skip_cache=true\\n```json\\n" + json.dumps(example) + "\\n```"
+            "ingest 4 MiB 6,000 cache=false skip_cache=true\\n```json\\n" + json.dumps(example) + "\\n```"
         ).replace("\\n", "\n")
         tools = {
             "jsonrpc": "2.0",

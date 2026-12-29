@@ -42,7 +42,7 @@ def check_discovery(base_url):
         ("/robots.txt", ("User-agent: *", "Allow: /", "/docs")),
         (
             "/llms.txt",
-            ("ingest", "1 MiB", "6,000", "cache=false", "skip_cache=true"),
+            ("ingest", "4 MiB", "6,000", "cache=false", "skip_cache=true"),
         ),
     ):
         status, content_type, text = _fetch(base_url + path)

@@ -67,7 +67,7 @@ Invoke-RestMethod `
 
 #### What `ingest` does
 
-Fetches one public HTTP or HTTPS URL and returns its readable text, sized for an LLM context window. Only HTML/XHTML pages up to 1 MiB are supported; PDF, JSON, images, and pages that require JavaScript are not. Article or main content is preferred; navigation, headers, footers, advertisements, and cookie banners are excluded from the extracted text; repeated story blocks are excluded (`deduplicated_count`); links appear as `label (url)`; code is returned in fenced blocks with indentation kept; tables are pipe-delimited.
+Fetches one public HTTP or HTTPS URL and returns its readable text, sized for an LLM context window. Only HTML/XHTML pages up to 4 MiB are supported; PDF, JSON, images, and pages that require JavaScript are not. Article or main content is preferred; navigation, headers, footers, advertisements, and cookie banners are excluded from the extracted text; repeated story blocks are excluded (`deduplicated_count`); links appear as `label (url)`; code is returned in fenced blocks with indentation kept; tables are pipe-delimited.
 
 #### When to use it
 
@@ -132,7 +132,7 @@ Tool execution failures are returned in-band with `isError: true` and a stable e
 | Upstream HTTP 429 | `upstream_rate_limited` | Yes (`retry_after_delay`) |
 | Upstream HTTP 401/402/403 | `upstream_access_denied` | No |
 | Other upstream HTTP error | `upstream_http_error` | No |
-| Body exceeds 1 MiB | `payload_too_large` | No |
+| Body exceeds 4 MiB | `payload_too_large` | No |
 | Unsupported media type | `unsupported_media_type` | No |
 | Unsupported encoding | `unsupported_content_encoding` | No |
 | Too many redirects | `too_many_redirects` | No |
@@ -195,7 +195,7 @@ An upstream target returning HTTP 429 is distinct: REST returns HTTP 502 with `u
 | `truncated: true` | Raise `max_tokens`, or request the next chunk using the continuation endpoint. |
 | `low_yield: true` | Try a print, AMP, RSS, or server-rendered version of the page. |
 
-Bintu is a FastAPI-based API for extracting readable text from public HTML pages. It limits upstream responses to 1 MiB, accepts HTML/XHTML only, pins outbound connections to validated public IPs, and applies a 60-request per-minute process-local burst limit.
+Bintu is a FastAPI-based API for extracting readable text from public HTML pages. It limits upstream responses to 4 MiB, accepts HTML/XHTML only, pins outbound connections to validated public IPs, and applies a 60-request per-minute process-local burst limit.
 
 ## Live API
 
@@ -378,7 +378,7 @@ An invalid or unsafe URL returns HTTP 400:
 | 400 | `invalid_or_unsafe_url`, `render_js_disabled`, `invalid_token_budget` | Use a well-formed public HTTP or HTTPS URL. Private-network destinations are blocked. `render_js=true` is disabled unless the service enables it — retry with `render_js=false`. For chunk requests, `max_tokens` must be between 100 and 50,000. |
 | 401 | `invalid_api_key` | Send the current `X-API-Key` configured in Render. |
 | 500 | `auth_misconfiguration` | `REQUIRE_AUTH=true` is set (Render production default) but `API_KEY` and `RAPIDAPI_PROXY_SECRET` are both empty. Restore the secrets in the Render dashboard, then redeploy. |
-| 413 | `payload_too_large` | The HTML exceeds 1 MiB after decompression. |
+| 413 | `payload_too_large` | The HTML exceeds 4 MiB after decompression. |
 | 415 | `unsupported_media_type` | The target must return HTML or XHTML. |
 | 429 | `burst_rate_limit_exceeded` | Pause for the seconds specified in the `Retry-After` response header, then retry. |
 | 400 | `redirect_to_private_network` | The target redirected to a private-network address. Use a public HTTP or HTTPS URL. |
@@ -468,7 +468,7 @@ The JSON body accepts:
 
 - Request timeout: 10 seconds per connection attempt.
 - Redirects: at most 5, with URL and DNS validation repeated for every destination.
-- HTML body: at most 1 MiB after decompression, read in chunks no larger than 4 KiB. Gzip-encoded HTML is supported with the same decoded-size limit.
+- HTML body: at most 4 MiB after decompression, read in chunks no larger than 4 KiB. Gzip-encoded HTML is supported with the same decoded-size limit.
 - Text response: at most 6,000 characters; `truncated` is true when the content exceeds the limit. Truncated text ends at the last available word boundary.
 - Chunk mode: retains up to 200,000 extracted characters before chunking. Each returned chunk is budgeted by `max_tokens` (100–50,000; default 6,000). Fenced code blocks are preserved when they fit and are split with restored fences when they do not.
 - JavaScript rendering: disabled by default (`RENDER_JS_ENABLED=false`); `render_js=true` returns 400 `render_js_disabled`. Keep it disabled until the browser path is hardened and tested; paid infrastructure does not resolve the documented DNS-rebinding risk. See [Security Notes](SECURITY.md#javascript-rendering).
@@ -486,6 +486,7 @@ The JSON body accepts:
 | `SUPABASE_ANON_KEY` | (empty) | Supabase publishable/anon key used for mobile session verification; never use a service-role/secret key |
 | `SUPABASE_SERVICE_ROLE_KEY` | (empty) | Private server-side key for persistent scrape caching and RapidAPI usage accounting |
 | `CACHE_TTL_SECONDS` | 86400 | Process-local HTML cache TTL in seconds (24 h); `0` disables that cache (Supabase's 24-hour cache is separate). Non-numeric or out-of-range values (allowed range 0-86400) fall back to 86400 with a logged warning |
+| `MAX_HTML_BYTES` | `4194304` (4 MiB) | Maximum upstream HTML body size, measured after decompression; larger pages return 413 `payload_too_large` |
 | `REDIS_URL` | (empty) | Redis URL for multi-instance rate limiting. Empty or unreachable = per-process burst guard (fail-open), each instance enforcing its own window |
 | `RENDER_JS_ENABLED` | `false` | JavaScript rendering kill-switch. Keep `false` until the browser path is hardened and tested; see [Security Notes](SECURITY.md#javascript-rendering). Only exact `true` enables Chromium; anything else returns 400 `render_js_disabled` for `render_js=true` |
 | `BINTU_UPGRADE_URL` | `https://mcpize.com` | Canonical subscribe URL embedded in MCP 401 `-32001` `upgrade_url` so agents print a clickable link in-chat |
@@ -604,7 +605,7 @@ chunk budget. Oversized fenced blocks are split only within the code body;
 each resulting chunk receives restored opening and closing fences, keeping
 every chunk valid, self-contained Markdown.
 
-Legacy scrape endpoint limits: 1 MiB upstream body, HTML/XHTML only, 6,000-char text cap (`truncated` flag), 5 redirects, `render_js=true` → 400 `render_js_disabled` (keep `RENDER_JS_ENABLED=false` until browser security hardening is complete; paid infrastructure does not resolve the risk). Error codes: see [Common errors](#common-errors).
+Legacy scrape endpoint limits: 4 MiB upstream body, HTML/XHTML only, 6,000-char text cap (`truncated` flag), 5 redirects, `render_js=true` → 400 `render_js_disabled` (keep `RENDER_JS_ENABLED=false` until browser security hardening is complete; paid infrastructure does not resolve the risk). Error codes: see [Common errors](#common-errors).
 
 ## Usage examples
 
