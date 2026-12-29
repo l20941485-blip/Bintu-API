@@ -92,7 +92,7 @@ def make_client(repository: FakeDeletionRepository):
     app.include_router(router)
 
     with patch(
-        "bintu.api.routes.rag.SupabaseDocumentDeletionRepository",
+        "bintu.storage.StorageFactory.document_deletion",
         return_value=repository,
     ):
         yield TestClient(app)

@@ -32,12 +32,8 @@ from bintu.metering.service import queue_usage_event
 from bintu.rag.answer_factory import build_rag_answer_service
 from bintu.rag.ingestion_workflow import ingest_public_knowledge
 from bintu.rag.refresh_workflow import refresh_user_knowledge
-from bintu.rag.supabase import (
-    SupabaseDocumentDeletionRepository,
-    SupabaseDocumentDetailRepository,
-    SupabaseDocumentRepository,
-)
 from bintu.settings import Settings
+from bintu.storage import StorageFactory
 
 CHAT_TOOL_NAME = "assist"
 CHAT_TOOL_TITLE = "Bintu Assist"
@@ -746,7 +742,7 @@ async def _call_assistant_tool_impl(
             )
 
         if arguments.operation == "list":
-            repository = SupabaseDocumentRepository(supabase_client)
+            repository = StorageFactory(supabase_client).documents()
             try:
                 documents, total = await repository.list_documents(
                     access_context=access_context,
@@ -781,7 +777,7 @@ async def _call_assistant_tool_impl(
             )
 
         if arguments.operation == "delete":
-            repository = SupabaseDocumentDeletionRepository(supabase_client)
+            repository = StorageFactory(supabase_client).document_deletion()
             try:
                 deleted = await repository.delete_document(
                     access_context=access_context,
@@ -842,7 +838,7 @@ async def _call_assistant_tool_impl(
                 }
             )
 
-        repository = SupabaseDocumentDetailRepository(supabase_client)
+        repository = StorageFactory(supabase_client).document_details()
         try:
             details = await repository.get_document_details(
                 access_context=access_context,

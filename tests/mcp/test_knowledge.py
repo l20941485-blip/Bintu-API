@@ -363,10 +363,10 @@ def test_manage_knowledge_list_delete_refresh_and_inspect(monkeypatch) -> None:
         "_resolve_knowledge_access_context",
         _fake_access_context,
     )
-    monkeypatch.setattr(assistant_module, "SupabaseDocumentRepository", _FakeDocRepo)
-    monkeypatch.setattr(assistant_module, "SupabaseDocumentDeletionRepository", _FakeDeleteRepo)
+    monkeypatch.setattr("bintu.storage.StorageFactory.documents", lambda self: _FakeDocRepo(self._client))
+    monkeypatch.setattr("bintu.storage.StorageFactory.document_deletion", lambda self: _FakeDeleteRepo(self._client))
     monkeypatch.setattr(assistant_module, "refresh_user_knowledge", _fake_refresh)
-    monkeypatch.setattr(assistant_module, "SupabaseDocumentDetailRepository", _FakeDetailRepo)
+    monkeypatch.setattr("bintu.storage.StorageFactory.document_details", lambda self: _FakeDetailRepo(self._client))
 
     request = SimpleNamespace(
         app=SimpleNamespace(state=SimpleNamespace(supabase_client=object()))
@@ -840,7 +840,7 @@ def test_manage_knowledge_refresh_error_and_inspect_not_found(monkeypatch) -> No
         _valid_access_context,
     )
     monkeypatch.setattr(assistant_module, "refresh_user_knowledge", _refresh_fails)
-    monkeypatch.setattr(assistant_module, "SupabaseDocumentDetailRepository", _EmptyDetailRepo)
+    monkeypatch.setattr("bintu.storage.StorageFactory.document_details", lambda self: _EmptyDetailRepo(self._client))
 
     req = SimpleNamespace(
         headers={},

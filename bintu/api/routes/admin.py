@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from bintu.api.dependencies import authenticate_principal
 from bintu.identity.models import Principal
 from bintu.identity.service import IdentityService
-from bintu.identity.supabase import SupabaseAPIKeyRepository
+from bintu.storage import StorageFactory
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ def _client(request: Request) -> Any:
 
 
 def _service(request: Request) -> IdentityService:
-    return IdentityService(SupabaseAPIKeyRepository(_client(request)))
+    return IdentityService(StorageFactory(_client(request)).api_keys())
 
 
 async def _require_role(

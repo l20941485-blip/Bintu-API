@@ -33,7 +33,7 @@ def send(method, path, headers, *, verified=VERIFIED, **kwargs):
         patch("bintu.api.scrape_adapter._enforce_robots", new=AsyncMock(return_value=None)),
         patch("bintu.api.scrape_adapter.fetch_html_document", return_value=document),
         patch("bintu.api.dependencies.verify_bintu_api_key", new=fake_verify),
-        patch("bintu.api.dependencies.SupabaseAPIKeyRepository", new=lambda client: client),
+        patch("bintu.storage.StorageFactory.api_keys", new=lambda self: self._client),
         patch(
             "bintu.metering.extraction.queue_usage_event",
             side_effect=lambda request, event: events.append(event),

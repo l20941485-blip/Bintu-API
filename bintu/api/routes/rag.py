@@ -50,15 +50,13 @@ from bintu.rag.ingestion import RagIngestionService
 from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
 from bintu.rag.supabase import (
     SupabaseChunkRepository,
-    SupabaseDocumentDeletionRepository,
-    SupabaseDocumentDetailRepository,
-    SupabaseDocumentRepository,
 )
 from bintu.security.auth import (
     api_key_scheme,
     bearer_scheme,
     verify_docs_api_access,
 )
+from bintu.storage import StorageFactory
 
 router = APIRouter(tags=["RAG"])
 
@@ -558,7 +556,7 @@ async def list_mobile_rag_documents(
         identity,
     )
 
-    repository = SupabaseDocumentRepository(supabase_client)
+    repository = StorageFactory(supabase_client).documents()
     documents, total = await repository.list_documents(
         access_context=access_context,
         limit=limit,
@@ -631,7 +629,7 @@ async def delete_mobile_rag_document(
         identity,
     )
 
-    repository = SupabaseDocumentDeletionRepository(supabase_client)
+    repository = StorageFactory(supabase_client).document_deletion()
     deleted = await repository.delete_document(
         access_context=access_context,
         document_id=document_id,
@@ -697,7 +695,7 @@ async def get_mobile_rag_document(
         identity,
     )
 
-    repository = SupabaseDocumentDetailRepository(supabase_client)
+    repository = StorageFactory(supabase_client).document_details()
     details = await repository.get_document_details(
         access_context=access_context,
         document_id=document_id,
@@ -785,7 +783,7 @@ async def refresh_mobile_rag_document(
             },
         )
 
-    detail_repository = SupabaseDocumentDetailRepository(supabase_client)
+    detail_repository = StorageFactory(supabase_client).document_details()
     details = await detail_repository.get_document_details(
         access_context=access_context,
         document_id=document_id,
