@@ -180,6 +180,8 @@ class Settings:
     supabase_url: str = ""
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
+    auth_url: str = ""
+    auth_allow_insecure_http: bool = False
     request_timeout_seconds: float = 10.0
     max_redirects: int = 5
     max_html_bytes: int = 4 * 1024 * 1024
@@ -277,6 +279,10 @@ class Settings:
             supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/"),
             supabase_anon_key=os.getenv("SUPABASE_ANON_KEY", "").strip(),
             supabase_service_role_key=os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
+            auth_url=os.getenv("BINTU_AUTH_URL", "").strip().rstrip("/"),
+            auth_allow_insecure_http=os.getenv(
+                "BINTU_AUTH_ALLOW_INSECURE_HTTP", ""
+            ).strip().lower() in {"1", "true", "yes", "on"},
             cache_ttl_seconds=_bounded_int_env(
                 "CACHE_TTL_SECONDS", DEFAULT_CACHE_TTL_SECONDS, minimum=0, maximum=86400
             ),
@@ -318,3 +324,12 @@ class Settings:
                 "REQUIRE_AUTH=true (or unset it) and configure BINTU_API_KEY for fail-closed auth."
             )
         return settings
+
+
+def resolve_auth_base_url(settings: object) -> str:
+    """Base URL of the Supabase-compatible auth API, without a trailing slash."""
+    override = (getattr(settings, "auth_url", "") or "").strip().rstrip("/")
+    if override:
+        return override
+    base = (getattr(settings, "supabase_url", "") or "").strip().rstrip("/")
+    return f"{base}/auth/v1" if base else ""
