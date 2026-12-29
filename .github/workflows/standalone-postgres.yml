@@ -36,6 +36,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
       - name: Apply migrations and run smoke test
         env:
           BINTU_STANDALONE_DSN: "postgresql://bintu:bintu@localhost:5432/bintu_standalone"
@@ -43,3 +49,16 @@ jobs:
           chmod +x standalone/bootstrap/run-migrations.sh
           ./standalone/bootstrap/run-migrations.sh "$BINTU_STANDALONE_DSN"
           psql -v ON_ERROR_STOP=1 "$BINTU_STANDALONE_DSN" -f standalone/tests/smoke.sql
+
+      - name: Install project with standalone extra
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+          pip install ".[standalone]"
+
+      - name: Run Postgres client parity tests
+        env:
+          BINTU_TEST_DATABASE_URL: "postgresql://bintu:bintu@localhost:5432/bintu_standalone"
+        run: |
+          python -m pytest tests/storage/test_postgres_parity.py -q

@@ -190,6 +190,8 @@ class Settings:
     redis_url: str = ""
     oauth_resource_url: str = ""
     oauth_authorization_servers: str = ""
+    database_url: str = ""
+    database_pool_max: int = 10
     # Keep JavaScript rendering disabled until browser connection targeting,
     # redirects, and subresource requests are hardened and tested.
     # Paid infrastructure does not resolve its DNS-rebinding risk.
@@ -281,6 +283,8 @@ class Settings:
             redis_url=os.getenv("REDIS_URL", "").strip(),
             oauth_resource_url=os.getenv("OAUTH_RESOURCE_URL", "").strip().rstrip("/"),
             oauth_authorization_servers=os.getenv("OAUTH_AUTHORIZATION_SERVERS", "").strip(),
+            database_url=os.getenv("BINTU_DATABASE_URL", "").strip(),
+            database_pool_max=_bounded_int_env("BINTU_DATABASE_POOL_MAX", 10, minimum=1, maximum=10000),
             render_js_enabled=_bool_env("RENDER_JS_ENABLED", default=False),
             require_auth=os.getenv("REQUIRE_AUTH", "true").strip().lower() != "false",
             https_to_http_redirect_allowed_domains=_https_to_http_redirect_allowed_domains_env(),
