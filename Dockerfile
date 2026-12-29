@@ -71,8 +71,11 @@ RUN python -m playwright install chromium
 # Optional: Postgres driver for the standalone (BINTU_DATABASE_URL) stack.
 # Off by default so the Render image is unchanged.
 ARG INSTALL_STANDALONE=false
+ENV BINTU_EMBEDDING_CACHE_DIR=/opt/fastembed
 RUN if [ "$INSTALL_STANDALONE" = "true" ]; then \
-        pip install --no-cache-dir "psycopg[binary,pool]>=3.2"; \
+        pip install --no-cache-dir "psycopg[binary,pool]>=3.2" "fastembed==0.9.1" \
+        && python -c "import os; from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5', cache_dir=os.environ['BINTU_EMBEDDING_CACHE_DIR'])" \
+        && chmod -R a+rX /opt/fastembed; \
     fi
 
 # Copy the application source after the dependency and browser steps are complete.

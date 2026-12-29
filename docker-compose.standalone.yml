@@ -39,6 +39,7 @@ services:
         INSTALL_STANDALONE: "true"
     environment:
       - BINTU_DATABASE_URL=postgresql://bintu:${BINTU_POSTGRES_PASSWORD:-bintu}@postgres:5432/bintu_standalone
+      - RAG_HYBRID_RETRIEVAL_ENABLED=true
     depends_on:
       migrate:
         condition: service_completed_successfully

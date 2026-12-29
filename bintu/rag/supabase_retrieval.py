@@ -16,10 +16,21 @@ logger = logging.getLogger(__name__)
 
 
 def _default_embedder() -> Embedder | None:
-    """Return an Edge embedder only when hybrid retrieval is explicitly enabled."""
+    """Return a hybrid-retrieval embedder only when explicitly enabled.
+
+    BINTU_EMBEDDING_PROVIDER=local|edge overrides; otherwise a configured
+    BINTU_DATABASE_URL (standalone) selects local embeddings.
+    """
     flag = os.getenv("RAG_HYBRID_RETRIEVAL_ENABLED", "").strip().lower()
     if flag not in {"1", "true", "yes", "on"}:
         return None
+    provider = os.getenv("BINTU_EMBEDDING_PROVIDER", "").strip().lower()
+    if not provider:
+        provider = "local" if os.getenv("BINTU_DATABASE_URL", "").strip() else "edge"
+    if provider == "local":
+        from bintu.rag.embedding import FastEmbedEmbedder
+
+        return FastEmbedEmbedder()
     url = os.getenv("SUPABASE_URL", "").strip()
     key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     if not url or not key:
