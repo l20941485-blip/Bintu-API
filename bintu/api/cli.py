@@ -7,14 +7,16 @@ import asyncio
 import json
 import os
 import sys
+from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import Any
 
 import uvicorn
 
 from bintu.identity.service import IdentityService
+from bintu.integrations.supabase import create_supabase_client
 from bintu.settings import Settings
 from bintu.storage.factory import StorageFactory
-from supabase import create_client
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -108,6 +110,28 @@ def _config_summary(settings: Settings) -> dict[str, object]:
 
 
 
+def _database_configured(settings: Settings) -> bool:
+    return bool(settings.database_url) or bool(
+        settings.supabase_url and settings.supabase_service_role_key
+    )
+
+
+async def _with_api_key_service(
+    settings: Settings,
+    action: Callable[[IdentityService], Awaitable[Any]],
+) -> Any:
+    client = await create_supabase_client(settings)
+    if client is None:
+        raise RuntimeError("Database client is not configured.")
+    try:
+        return await action(IdentityService(StorageFactory(client).api_keys()))
+    finally:
+        from bintu.storage.postgres import PostgresClient
+
+        if isinstance(client, PostgresClient):
+            await client.close()
+
+
 _API_KEY_SCOPES = ("knowledge:read", "knowledge:write")
 
 
@@ -119,25 +143,23 @@ def _issue_api_key(
 ) -> int:
     settings = Settings.from_env()
 
-    if not settings.supabase_url or not settings.supabase_service_role_key:
+    if not _database_configured(settings):
         print(
-            "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured.",
+            "BINTU_DATABASE_URL, or SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, "
+            "must be configured.",
             file=sys.stderr,
         )
         return 2
 
-    client = create_client(
-        settings.supabase_url,
-        settings.supabase_service_role_key,
-    )
-    service = IdentityService(StorageFactory(client).api_keys())
-
     issued = asyncio.run(
-        service.create_api_key(
-            user_id=user_id,
-            name=name,
-            scopes=scopes,
-            organization_id=organization_id,
+        _with_api_key_service(
+            settings,
+            lambda service: service.create_api_key(
+                user_id=user_id,
+                name=name,
+                scopes=scopes,
+                organization_id=organization_id,
+            ),
         )
     )
 
@@ -153,20 +175,21 @@ def _issue_api_key(
 def _revoke_api_key(user_id: str, api_key_id: str) -> int:
     settings = Settings.from_env()
 
-    if not settings.supabase_url or not settings.supabase_service_role_key:
+    if not _database_configured(settings):
         print(
-            "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be configured.",
+            "BINTU_DATABASE_URL, or SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, "
+            "must be configured.",
             file=sys.stderr,
         )
         return 2
 
-    client = create_client(
-        settings.supabase_url,
-        settings.supabase_service_role_key,
-    )
-    service = IdentityService(StorageFactory(client).api_keys())
     revoked = asyncio.run(
-        service.revoke_api_key(user_id=user_id, api_key_id=api_key_id)
+        _with_api_key_service(
+            settings,
+            lambda service: service.revoke_api_key(
+                user_id=user_id, api_key_id=api_key_id
+            ),
+        )
     )
 
     if not revoked:
