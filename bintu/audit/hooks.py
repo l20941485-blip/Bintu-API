@@ -9,7 +9,7 @@ import secrets
 from typing import Any
 
 from bintu.audit.service import AuditService
-from bintu.audit.supabase import SupabaseAuditRepository
+from bintu.storage.factory import StorageFactory
 
 _HASH_KEY = (
     os.environ.get("BINTU_AUDIT_HASH_KEY", "").encode("utf-8")
@@ -35,7 +35,7 @@ async def record_answer_audit(
 ) -> None:
     if client is None:
         return
-    await AuditService(SupabaseAuditRepository(client)).record_answer(
+    await AuditService(StorageFactory(client).audit()).record_answer(
         principal, access_context, answer
     )
 
@@ -50,7 +50,7 @@ async def record_public_answer_audit(
 ) -> None:
     if client is None:
         return
-    await AuditService(SupabaseAuditRepository(client)).record_public_answer(
+    await AuditService(StorageFactory(client).audit()).record_public_answer(
         pseudonymize(str(identity)), access_context, answer, action=action
     )
 
@@ -66,7 +66,7 @@ async def record_ingest_audit(
 ) -> None:
     if client is None:
         return
-    await AuditService(SupabaseAuditRepository(client)).record_ingest(
+    await AuditService(StorageFactory(client).audit()).record_ingest(
         principal,
         access_context,
         document_id=document_id,
@@ -85,7 +85,7 @@ async def record_service_ingest_audit(
 ) -> None:
     if client is None:
         return
-    await AuditService(SupabaseAuditRepository(client)).record_service_ingest(
+    await AuditService(StorageFactory(client).audit()).record_service_ingest(
         access_context,
         document_id=document_id,
         revision_id=revision_id,

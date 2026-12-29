@@ -12,8 +12,8 @@ from pathlib import Path
 import uvicorn
 
 from bintu.identity.service import IdentityService
-from bintu.identity.supabase import SupabaseAPIKeyRepository
 from bintu.settings import Settings
+from bintu.storage.factory import StorageFactory
 from supabase import create_client
 
 
@@ -130,7 +130,7 @@ def _issue_api_key(
         settings.supabase_url,
         settings.supabase_service_role_key,
     )
-    service = IdentityService(SupabaseAPIKeyRepository(client))
+    service = IdentityService(StorageFactory(client).api_keys())
 
     issued = asyncio.run(
         service.create_api_key(
@@ -164,7 +164,7 @@ def _revoke_api_key(user_id: str, api_key_id: str) -> int:
         settings.supabase_url,
         settings.supabase_service_role_key,
     )
-    service = IdentityService(SupabaseAPIKeyRepository(client))
+    service = IdentityService(StorageFactory(client).api_keys())
     revoked = asyncio.run(
         service.revoke_api_key(user_id=user_id, api_key_id=api_key_id)
     )

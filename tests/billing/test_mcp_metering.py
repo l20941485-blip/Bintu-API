@@ -74,7 +74,7 @@ def test_database_key_sets_principal(monkeypatch):
         return VerifiedAPIKey("u1", ("knowledge:read",), "o1", "k1")
 
     monkeypatch.setattr(streamable, "verify_bintu_api_key", fake)
-    monkeypatch.setattr(streamable, "SupabaseAPIKeyRepository", lambda client: client)
+    monkeypatch.setattr(streamable.StorageFactory, "api_keys", lambda self: self._client)
     request = make_request({"X-API-Key": KEY})
     assert asyncio.run(streamable._database_key_accepted(request))
     stored = request.state.bintu_principal

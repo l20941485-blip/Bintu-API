@@ -48,7 +48,6 @@ from bintu.api import mcp_adapter
 from bintu.api.scrape_adapter import fetch_and_extract as routes_common_fetch_and_extract
 from bintu.errors.tool_errors import ToolError, build_mcp_tool_error_result
 from bintu.identity.service import IdentityService
-from bintu.identity.supabase import SupabaseAPIKeyRepository
 from bintu.mcp.assistant import ASSISTANT_TOOL_NAME, CHAT_TOOL_NAME, call_assistant_tool, call_chat_tool
 from bintu.mcp.protocol import (
     AUTH_REQUIRED,
@@ -120,6 +119,7 @@ from bintu.security.auth import (
     verify_mcp_execution_access,
 )
 from bintu.settings import Settings
+from bintu.storage.factory import StorageFactory
 
 MAX_MCP_BODY_BYTES = _PROTOCOL_MAX_MCP_BODY_BYTES
 
@@ -137,7 +137,7 @@ async def _database_key_accepted(request: Request) -> bool:
     try:
         verified = await verify_bintu_api_key(
             secret,
-            SupabaseAPIKeyRepository(client),
+            StorageFactory(client).api_keys(),
         )
     except Exception:
         logger.warning("mcp_api_key_lookup_failed")
