@@ -21,7 +21,10 @@ class _FakeService:
 def configured(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service-role")
-    monkeypatch.setattr(cli, "create_client", lambda url, key: object())
+    async def _fake_client(settings):
+        return object()
+
+    monkeypatch.setattr(cli, "create_supabase_client", _fake_client)
     monkeypatch.setattr(cli, "IdentityService", _FakeService)
     _FakeService.calls = []
     _FakeService.revoked = True
@@ -47,7 +50,25 @@ def test_revoke_unknown_or_already_revoked_key_fails(
 def test_revoke_requires_supabase_configuration(
     monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
+    monkeypatch.delenv("BINTU_DATABASE_URL", raising=False)
     monkeypatch.delenv("SUPABASE_URL", raising=False)
     monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
     assert cli.main(ARGS) == 2
     assert "must be configured" in capsys.readouterr().err
+
+
+def test_revoke_works_with_only_database_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.setenv("BINTU_DATABASE_URL", "postgresql://u:p@localhost/db")
+
+    async def _fake_client(settings):
+        return object()
+
+    monkeypatch.setattr(cli, "create_supabase_client", _fake_client)
+    monkeypatch.setattr(cli, "IdentityService", _FakeService)
+    _FakeService.calls = []
+    _FakeService.revoked = True
+    assert cli.main(ARGS) == 0
