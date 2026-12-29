@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Start stack
-        run: docker compose -f docker-compose.standalone.yml up -d --build
+        run: docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build
 
       - name: Wait for API health
         run: |
@@ -39,14 +39,14 @@ jobs:
 
       - name: User landed in auth.users
         run: |
-          n=$(docker compose -f docker-compose.standalone.yml exec -T postgres \
+          n=$(docker compose -f docker-compose.yml -f docker-compose.standalone.yml exec -T postgres \
             psql -U bintu -d bintu_standalone -tAc "select count(*) from auth.users")
           test "$n" -ge 1
 
       - name: Dump logs on failure
         if: failure()
-        run: docker compose -f docker-compose.standalone.yml logs --no-color
+        run: docker compose -f docker-compose.yml -f docker-compose.standalone.yml logs --no-color
 
       - name: Tear down
         if: always()
-        run: docker compose -f docker-compose.standalone.yml down -v
+        run: docker compose -f docker-compose.yml -f docker-compose.standalone.yml down -v
