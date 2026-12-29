@@ -10,6 +10,7 @@ from starlette.requests import Request
 from bintu.integrations.supabase import DATABASE_TIMEOUT_SECONDS
 from bintu.metering.models import UsageEvent
 from bintu.metering.supabase import SupabaseUsageEventRepository
+from bintu.storage.factory import StorageFactory
 
 
 def queue_usage_event(request: Request, event: UsageEvent) -> None:
@@ -18,7 +19,7 @@ def queue_usage_event(request: Request, event: UsageEvent) -> None:
 
 async def record_usage_event(supabase, event: UsageEvent) -> None:
     await MeteringService(
-        SupabaseUsageEventRepository(supabase),
+        StorageFactory(supabase).usage_events(),
         timeout_seconds=DATABASE_TIMEOUT_SECONDS,
     ).record(event)
 

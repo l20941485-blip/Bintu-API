@@ -105,7 +105,7 @@ def test_refresh_user_knowledge_rejects_missing_canonical_url(monkeypatch) -> No
         async def get_document_details(self, **_kwargs):
             return {"document": {"canonical_url": "   "}}
 
-    monkeypatch.setattr(refresh_mod, "SupabaseDocumentDetailRepository", _FakeDetailRepo)
+    monkeypatch.setattr(refresh_mod.StorageFactory, "document_details", lambda self: _FakeDetailRepo(self._client))
 
     with pytest.raises(HTTPException) as exc:
         asyncio.run(

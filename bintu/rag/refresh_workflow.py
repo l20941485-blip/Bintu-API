@@ -15,8 +15,8 @@ from bintu.rag.ingestion_workflow import (
     ingest_url_to_knowledge_core,
 )
 from bintu.rag.models import IngestedRevision
-from bintu.rag.supabase import SupabaseDocumentDetailRepository
 from bintu.settings import Settings
+from bintu.storage.factory import StorageFactory
 
 DEFAULT_REFRESH_MAX_TOKENS = DEFAULT_INGEST_MAX_TOKENS
 DEFAULT_REFRESH_OVERLAP_TOKENS = DEFAULT_INGEST_OVERLAP_TOKENS
@@ -55,7 +55,7 @@ async def refresh_user_knowledge(
             },
         )
 
-    detail_repository = SupabaseDocumentDetailRepository(supabase_client)
+    detail_repository = StorageFactory(supabase_client).document_details()
     detail_method = detail_repository.get_document_details
     parameters = inspect.signature(detail_method).parameters
     if "access_context" in parameters:
