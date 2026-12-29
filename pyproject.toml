@@ -20,3 +20,6 @@ bintu = "bintu.api.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["bintu*"]
+
+[project.optional-dependencies]
+standalone = ["psycopg[binary,pool]>=3.2"]
