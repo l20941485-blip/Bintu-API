@@ -29,6 +29,7 @@ from bintu.security.auth import verify_api_access
 from bintu.security.rate_limit import create_rate_limiter
 from bintu.settings import Settings
 from bintu.storage.factory import StorageFactory
+from bintu.storage.postgres import PostgresClient
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -109,6 +110,19 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
                         "supabase_client_close_failed error_type=%s",
                         type(error).__name__,
                     )
+                # PostgresClient holds its own connection pool; close it on
+                # shutdown. Supabase clients have no close hook here.
+                if isinstance(client, PostgresClient):
+                    try:
+                        await asyncio.wait_for(
+                            client.close(),
+                            timeout=DATABASE_TIMEOUT_SECONDS,
+                        )
+                    except Exception as error:
+                        logging.getLogger("bintu.database").warning(
+                            "postgres_client_close_failed error_type=%s",
+                            type(error).__name__,
+                        )
 
     application = FastAPI(
         title=app_settings.service_title,
