@@ -150,7 +150,7 @@ def make_client(detail_repository: FakeDetailRepository, ingestion: FakeIngestio
 
     with (
         patch(
-            "bintu.api.routes.rag.SupabaseDocumentDetailRepository",
+            "bintu.storage.StorageFactory.document_details",
             return_value=detail_repository,
         ),
         patch(
