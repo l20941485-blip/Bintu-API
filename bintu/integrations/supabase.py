@@ -42,9 +42,7 @@ async def create_supabase_client(settings: Settings) -> AsyncClient | None:
     if settings.database_url:
         from bintu.storage.postgres import PostgresClient  # type: ignore[import-not-found]
 
-        return PostgresClient(
-            settings.database_url, pool_max=settings.database_pool_max
-        )
+        return PostgresClient(settings.database_url, pool_max=settings.database_pool_max)
 
     if not settings.supabase_url or not settings.supabase_service_role_key:
         return None
