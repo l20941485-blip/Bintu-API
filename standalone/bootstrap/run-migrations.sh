@@ -41,8 +41,12 @@ run_psql() {
 if [[ "$MODE" != "migrations" ]]; then
     echo "==> Applying Supabase compat shim: $SHIM"
     run_psql -v auth_admin_password="${BINTU_AUTH_DB_PASSWORD:-bintu_auth}" "$DSN" -f "$SHIM"
-    run_psql -v auth_admin_password="${BINTU_AUTH_DB_PASSWORD:-bintu_auth}" "$DSN" \
-        -c "ALTER ROLE supabase_auth_admin WITH LOGIN PASSWORD :'auth_admin_password'"
+    run_psql -v auth_admin_password="${BINTU_AUTH_DB_PASSWORD:-bintu_auth}" "$DSN" <<'SQL'
+SELECT format(
+    'ALTER ROLE supabase_auth_admin WITH LOGIN PASSWORD %L',
+    :'auth_admin_password'
+) \gexec
+SQL
     if [[ "${BINTU_STANDALONE_AUTH_STUB:-true}" == "true" ]]; then
         echo "==> Applying auth.users stub: $AUTH_STUB"
         run_psql "$DSN" -f "$AUTH_STUB"

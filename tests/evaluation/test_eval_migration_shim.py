@@ -21,7 +21,7 @@ def test_migration_runner_applies_auth_password_after_shim():
     shell = RUN_MIGRATIONS.read_text(encoding="utf-8")
     shim_position = shell.find("run_psql -v auth_admin_password")
     password_position = shell.find(
-        "-c \"ALTER ROLE supabase_auth_admin WITH LOGIN PASSWORD :'auth_admin_password'\"",
+        "ALTER ROLE supabase_auth_admin WITH LOGIN PASSWORD %L",
     )
     assert shim_position >= 0
     assert password_position > shim_position
