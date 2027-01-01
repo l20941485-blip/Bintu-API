@@ -173,6 +173,34 @@ def _quality_float_0_1_env(name: str, default: float = 0.0) -> float:
     return value
 
 
+def _bounded_float_env(
+    name: str,
+    default: float,
+    *,
+    minimum: float,
+    maximum: float,
+) -> float:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        logger.warning("invalid_env_value name=%s value=%r using_default=%s", name, raw, default)
+        return default
+    if not minimum <= value <= maximum:
+        logger.warning(
+            "out_of_range_env_value name=%s value=%s allowed=%s..%s using_default=%s",
+            name,
+            value,
+            minimum,
+            maximum,
+            default,
+        )
+        return default
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
     api_key: str = ""
@@ -220,6 +248,9 @@ class Settings:
     https_to_http_redirect_allowed_domains: frozenset[str] = frozenset()
     # Comma-separated browser origins allowed to send credentialed requests.
     cors_allowed_origins: str = ""
+    expose_api_docs: bool = True
+    max_request_body_bytes: int = 26 * 1024 * 1024
+    request_handler_timeout_seconds: float = 60.0
     # Comma-separated extra TCP ports the fetcher may connect to, in addition
     # to the default ports 80/443. Any other explicit port is rejected at
     # parse time so the service cannot be used as a public host/port probe
@@ -273,6 +304,11 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        expose_docs_raw = os.getenv("BINTU_EXPOSE_API_DOCS", "").strip().lower()
+        if expose_docs_raw:
+            expose_docs = expose_docs_raw in {"1", "true", "yes", "on"}
+        else:
+            expose_docs = not is_production()
         settings = cls(
             api_key=os.getenv("BINTU_API_KEY", "").strip(),
             bintu_mcp_api_key=os.getenv("BINTU_MCP_API_KEY", "").strip(),
@@ -299,6 +335,19 @@ class Settings:
             robots_mode=_robots_mode_env(),
             robots_cache_ttl_seconds=_bounded_int_env("ROBOTS_CACHE_TTL_SECONDS", 3600, minimum=0, maximum=86400),
             cors_allowed_origins=os.getenv("CORS_ALLOWED_ORIGINS", "").strip(),
+            expose_api_docs=expose_docs,
+            max_request_body_bytes=_bounded_int_env(
+                "BINTU_MAX_REQUEST_BODY_BYTES",
+                26 * 1024 * 1024,
+                minimum=1024 * 1024,
+                maximum=100 * 1024 * 1024,
+            ),
+            request_handler_timeout_seconds=_bounded_float_env(
+                "BINTU_REQUEST_HANDLER_TIMEOUT_SECONDS",
+                60.0,
+                minimum=1.0,
+                maximum=600.0,
+            ),
             allowed_ports=os.getenv("ALLOWED_PORTS", "").strip(),
             quality_policy_mode=_quality_policy_mode_env(),
             quality_minimum_score=_quality_float_0_1_env("QUALITY_MINIMUM_SCORE", 0.0),

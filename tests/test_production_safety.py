@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from bintu.api.routes import auth as auth_routes
-from bintu.metering.enforcement import entitlement_fail_closed
+from bintu.metering.enforcement import entitlement_fail_closed, quotas_enforced
 from bintu.security.environment import env_flag, is_production
 from bintu.settings import Settings
 
@@ -15,6 +15,7 @@ ENV_NAMES = (
     "BINTU_ALLOW_OPEN_API",
     "BINTU_API_KEY",
     "REQUIRE_AUTH",
+    "BINTU_ENFORCE_QUOTAS",
 )
 
 
@@ -55,6 +56,17 @@ def test_fail_mode_explicit_values_win(monkeypatch):
     monkeypatch.delenv("BINTU_ENV")
     monkeypatch.setenv("BINTU_ENTITLEMENT_FAIL_MODE", "closed")
     assert entitlement_fail_closed() is True
+
+
+def test_quota_enforcement_defaults_on_in_production(monkeypatch):
+    monkeypatch.setenv("BINTU_ENV", "production")
+    assert quotas_enforced() is True
+
+
+def test_quota_enforcement_explicit_false_wins(monkeypatch):
+    monkeypatch.setenv("BINTU_ENV", "production")
+    monkeypatch.setenv("BINTU_ENFORCE_QUOTAS", "false")
+    assert quotas_enforced() is False
 
 
 def test_fail_mode_typo_is_closed_in_production(monkeypatch):

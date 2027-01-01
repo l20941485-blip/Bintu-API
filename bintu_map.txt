@@ -1,0 +1,416 @@
+== PACKAGE IMPORT GRAPH ==
+access         -> identity
+api            -> access, audit, documents, errors, extraction, identity, metering, observability, rag, scraper, security, settings
+audit          -> access, identity
+billing        -> integrations, metering
+common         -> scraper
+documents      -> access, extraction, metering, rag
+errors         -> extraction, observability, scraper
+extraction     -> common, integrations, metering, observability, security, settings
+integrations   -> settings
+mcp            -> access, api, errors, identity, metering, observability, rag, security, settings
+metering       -> integrations
+middleware     -> metering
+rag            -> access, api, documents, extraction, integrations, metering, settings
+reader         -> api, extraction, metering, scraper, security
+render         -> scraper, settings
+scraper        -> common, extraction, settings
+security       -> common, settings
+
+== REST ROUTES ==
+GET    /robots.txt                              bintu\api\discovery.py:83 robots_txt
+GET    /llms.txt                                bintu\api\discovery.py:88 llms_txt
+GET    /.well-known/oauth-protected-resource    bintu\api\discovery.py:104 oauth_protected_resource_metadata
+GET    /health                                  bintu\control\health.py:18 control_health
+GET    /tools                                   bintu\mcp\http_api.py:77 list_tools
+POST   /tools/call                              bintu\mcp\http_api.py:98 call_tool
+POST   /mcp                                     bintu\mcp\streamable.py:576 mcp_messages
+GET    /mcp                                     bintu\mcp\streamable.py:747 mcp_listen
+POST   /read                                    bintu\reader\routes.py:227 read_document
+POST   /continue                                bintu\reader\routes.py:246 continue_document
+GET    /keys                                    bintu\api\routes\admin.py:117 list_keys
+POST   /keys                                    bintu\api\routes\admin.py:131 create_key
+DELETE /keys/{api_key_id}                       bintu\api\routes\admin.py:173 revoke_key
+GET    /usage                                   bintu\api\routes\admin.py:198 usage_summary
+GET    /plan                                    bintu\api\routes\admin.py:220 plan_status
+PUT    /plan                                    bintu\api\routes\admin.py:240 change_plan
+GET    /organizations                           bintu\api\routes\admin.py:307 list_my_organizations
+GET    /organizations/{organization_id}/members bintu\api\routes\admin.py:335 list_members
+PATCH  /organizations/{organization_id}/members/{user_id} bintu\api\routes\admin.py:352 change_member_role
+DELETE /organizations/{organization_id}/members/{user_id} bintu\api\routes\admin.py:394 remove_member
+POST   /feedback                                bintu\api\routes\admin.py:454 submit_feedback
+GET    /feedback                                bintu\api\routes\admin.py:492 list_own_feedback
+GET    /requests                                bintu\api\routes\admin.py:508 list_requests
+POST   /organizations                           bintu\api\routes\admin_invites.py:76 create_organization
+POST   /organizations/{organization_id}/invites bintu\api\routes\admin_invites.py:101 create_invite
+GET    /organizations/{organization_id}/invites bintu\api\routes\admin_invites.py:150 list_invites
+DELETE /organizations/{organization_id}/invites/{invite_id} bintu\api\routes\admin_invites.py:172 revoke_invite
+POST   /invites/accept                          bintu\api\routes\admin_invites.py:199 accept_invite
+GET    /privacy/export                          bintu\api\routes\admin_privacy.py:66 export_my_data
+POST   /privacy/delete-account                  bintu\api\routes\admin_privacy.py:78 delete_my_account
+GET    /organizations/{organization_id}/export  bintu\api\routes\admin_privacy.py:98 export_organization
+DELETE /organizations/{organization_id}         bintu\api\routes\admin_privacy.py:112 delete_organization
+GET    /organizations/{organization_id}/audit-log bintu\api\routes\admin_privacy.py:143 organization_audit_log
+GET    /privacy/acceptances                     bintu\api\routes\admin_privacy.py:165 list_acceptances
+POST   /privacy/acceptances                     bintu\api\routes\admin_privacy.py:180 accept_policy
+POST   /signin                                  bintu\api\routes\auth.py:93 sign_in
+POST   /signup                                  bintu\api\routes\auth.py:104 sign_up
+POST   /signout                                 bintu\api\routes\auth.py:115 sign_out
+GET    /session                                 bintu\api\routes\auth.py:134 get_session
+POST   /api/v1/scrape/chunks                    bintu\api\routes\chunk.py:93 scrape_chunks
+POST   /api/v1/rag/documents/upload             bintu\api\routes\documents.py:81 upload_document
+GET    /api/v1/scrape/text                      bintu\api\routes\extract.py:69 scrape_text
+POST   /api/v1/mobile/scrape/text               bintu\api\routes\extract.py:187 mobile_scrape_text
+GET    /healthz                                 bintu\api\routes\health.py:26 health_check
+GET    /version                                 bintu\api\routes\health.py:40 version_info
+GET    /healthz/deep                            bintu\api\routes\health.py:55 deep_health_check
+POST   /api/v1/rag/answers                      bintu\api\routes\rag.py:98 answer_question
+POST   /api/v1/mobile/rag/answers               bintu\api\routes\rag.py:197 mobile_answer_question
+POST   /api/v1/mobile/rag/ingest                bintu\api\routes\rag.py:294 mobile_ingest_knowledge
+POST   /api/v1/rag/docs/answers                 bintu\api\routes\rag.py:375 answer_documentation_question
+POST   /api/v1/rag/docs/ingest                  bintu\api\routes\rag.py:462 ingest_documentation
+GET    /api/v1/mobile/rag/documents             bintu\api\routes\rag.py:528 list_mobile_rag_documents
+DELETE /api/v1/mobile/rag/documents/{document_id} bintu\api\routes\rag.py:621 delete_mobile_rag_document
+GET    /api/v1/mobile/rag/documents/{document_id} bintu\api\routes\rag.py:688 get_mobile_rag_document
+POST   /api/v1/mobile/rag/documents/{document_id}/refresh bintu\api\routes\rag.py:782 refresh_mobile_rag_document
+
+== MCP ACTIONS ==
+bintu\mcp\assistant.py:44: CHAT_TOOL_NAME = "assist"
+bintu\mcp\assistant.py:100: ASSISTANT_TOOL_NAME = "knowledge"
+bintu\mcp\assistant.py:124: domain: Literal["extraction", "knowledge"]
+bintu\mcp\assistant.py:127: "add_knowledge",
+bintu\mcp\assistant.py:128: "ask_knowledge",
+bintu\mcp\assistant.py:129: "manage_knowledge",
+bintu\mcp\assistant.py:167: if self.domain == "knowledge":
+bintu\mcp\assistant.py:168: if self.action == "add_knowledge":
+bintu\mcp\assistant.py:173: if self.action == "manage_knowledge":
+bintu\mcp\assistant.py:195: if self.operation == "delete" and not self.confirm:
+bintu\mcp\assistant.py:199: if self.action != "ask_knowledge":
+bintu\mcp\assistant.py:214: "enum": ["extraction", "knowledge"],
+bintu\mcp\assistant.py:221: "add_knowledge",
+bintu\mcp\assistant.py:222: "ask_knowledge",
+bintu\mcp\assistant.py:223: "manage_knowledge",
+bintu\mcp\assistant.py:373: "domain": "knowledge",
+bintu\mcp\assistant.py:374: "action": "add_knowledge",
+bintu\mcp\assistant.py:391: "domain": "knowledge",
+bintu\mcp\assistant.py:392: "action": "ask_knowledge",
+bintu\mcp\assistant.py:408: "domain": "knowledge",
+bintu\mcp\assistant.py:409: "action": "manage_knowledge",
+bintu\mcp\assistant.py:451: "domain": "knowledge",
+bintu\mcp\assistant.py:452: "action": "ask_knowledge",
+bintu\mcp\assistant.py:481: "domain": "knowledge",
+bintu\mcp\assistant.py:482: "action": "add_knowledge",
+bintu\mcp\assistant.py:531: "domain": "knowledge",
+bintu\mcp\assistant.py:532: "action": "add_knowledge",
+bintu\mcp\assistant.py:554: "domain": "knowledge",
+bintu\mcp\assistant.py:555: "action": "manage_knowledge",
+bintu\mcp\assistant.py:588: "domain": "knowledge",
+bintu\mcp\assistant.py:589: "action": "manage_knowledge",
+bintu\mcp\assistant.py:621: "domain": "knowledge",
+bintu\mcp\assistant.py:622: "action": "manage_knowledge",
+bintu\mcp\assistant.py:669: "domain": "knowledge",
+bintu\mcp\assistant.py:670: "action": "manage_knowledge",
+bintu\mcp\assistant.py:694: "domain": "knowledge",
+bintu\mcp\assistant.py:695: "action": "ask_knowledge",
+bintu\mcp\assistant.py:819: if arguments.domain == "knowledge" and arguments.action == "manage_knowledge":
+bintu\mcp\assistant.py:844: if arguments.operation == "list":
+bintu\mcp\assistant.py:857: "domain": "knowledge",
+bintu\mcp\assistant.py:858: "action": "manage_knowledge",
+bintu\mcp\assistant.py:879: if arguments.operation == "delete":
+bintu\mcp\assistant.py:897: "domain": "knowledge",
+bintu\mcp\assistant.py:898: "action": "manage_knowledge",
+bintu\mcp\assistant.py:905: if arguments.operation == "refresh":
+bintu\mcp\assistant.py:929: "domain": "knowledge",
+bintu\mcp\assistant.py:930: "action": "manage_knowledge",
+bintu\mcp\assistant.py:968: "domain": "knowledge",
+bintu\mcp\assistant.py:969: "action": "manage_knowledge",
+bintu\mcp\assistant.py:990: if arguments.domain == "knowledge" and arguments.action == "add_knowledge":
+bintu\mcp\assistant.py:1035: "domain": "knowledge",
+bintu\mcp\assistant.py:1036: "action": "add_knowledge",
+bintu\mcp\assistant.py:1129: "domain": "knowledge",
+bintu\mcp\assistant.py:1130: "action": "ask_knowledge",
+
+== CLASSES AND FUNCTIONS: rag/ and mcp/assistant.py ==
+
+-- bintu\rag\__init__.py --
+
+-- bintu\rag\answer.py --
+class RagCitation  (66)
+class RagAnswer  (85)
+class RagAnswerService  (194)
+    def __init__  (197)
+    def _focus_query  (208)
+    def _search_chunks  (214)
+    def answer  (238)
+    def _rerank_text  (519)
+    def _rerank_order  (523)
+    def _evidence_score  (538)
+    def _related_passages  (549)
+    def _qualifiers_satisfied  (592)
+    def _problem_cue_bonus  (618)
+    def _score_candidates  (639)
+    def _overview_rank  (706)
+    def _overview_fallback  (711)
+    def _select_evidence  (743)
+    def _normalize_statement  (970)
+    def _is_procedural_lead_in  (974)
+    def _is_low_information  (988)
+    def _quantity_digit_bonus  (995)
+    def _satisfies_quantity  (1000)
+    def _wanted_measures  (1042)
+    def _row_group  (1049)
+    def _statement_measure  (1067)
+    def _measure_compatible  (1089)
+    def _group_terms  (1100)
+    def _candidate_path  (1105)
+    def _asks_name_origin  (1112)
+    def _satisfies_naming  (1122)
+    def _min_matches_required  (1136)
+    def _distinctive_terms  (1147)
+    def _exclusion_terms  (1154)
+    def _respects_exclusion  (1166)
+    def _content_terms  (1176)
+    def _expand_evidence_terms  (1204)
+    def _satisfies_agent  (1218)
+    def _asks_unstated_preference  (1230)
+    def _content_match_count  (1239)
+    def _has_distinctive_match  (1251)
+    def _is_heading_line  (1265)
+    def _row_label_bonus  (1277)
+    def _is_code_line  (1293)
+    def _entity_terms  (1300)
+    def _has_entity_terms  (1318)
+    def _is_fenced_prose  (1335)
+    def _candidate_statements  (1346)
+    def _is_caption_or_math  (1403)
+    def _is_reference_section  (1412)
+    def _looks_like_title  (1416)
+    def _body_match_count  (1423)
+    def _term_weights  (1433)
+    def _weighted_score  (1451)
+    def _is_ambiguous_reference  (1487)
+    def _query_terms  (1494)
+    def _query_clauses  (1504)
+    def _has_direct_comparison  (1517)
+    def _terms  (1523)
+    def _initialism_terms  (1533)
+    def _normalize_term  (1544)
+    def _focus_quote  (1589)
+    def _to_citation  (1603)
+    def _record  (1701)
+
+-- bintu\rag\citation_verification.py --
+class CitationVerification  (23)
+def _valid_offsets  (32)
+def verify_citation  (46)
+
+-- bintu\rag\embedding.py --
+class Embedder  (17)
+    def embed_passages  (20)
+    def embed_query  (22)
+class FastEmbedEmbedder  (25)
+    def __init__  (28)
+    def _load  (32)
+    def _passages  (39)
+    def _query  (42)
+    def embed_passages  (45)
+    def embed_query  (50)
+class FakeEmbedder  (54)
+    def _vector  (59)
+    def embed_passages  (67)
+    def embed_query  (70)
+
+-- bintu\rag\embedding_edge.py --
+class EmbeddingError  (21)
+class EdgeFunctionEmbedder  (25)
+    def __init__  (28)
+    def _embed_batch  (56)
+    def embed_passages  (99)
+    def _get_client  (116)
+    def aclose  (127)
+    def embed_query  (132)
+
+-- bintu\rag\embedding_store.py --
+class SupabaseEmbeddingStore  (21)
+    def __init__  (22)
+    def store_chunks  (33)
+
+-- bintu\rag\hybrid.py --
+def split_into_windows  (16)
+def cosine_similarity  (47)
+def best_window_similarity  (57)
+def blend_score  (67)
+def blend_rankings  (77)
+
+-- bintu\rag\ingestion.py --
+class ExtractionIngestionRequest  (22)
+class RagIngestionService  (47)
+    def __init__  (50)
+    def ingest  (53)
+    def _document_id  (113)
+    def _to_rag_chunk  (135)
+
+-- bintu\rag\ingestion_workflow.py --
+def _embed_ingested_chunks  (30)
+def ingest_url_to_knowledge_core  (56)
+def ingest_public_knowledge  (193)
+def _html_source_metadata  (215)
+
+-- bintu\rag\models.py --
+class Document  (9)
+class DocumentRevision  (23)
+class RagChunk  (40)
+class IngestedRevision  (64)
+
+-- bintu\rag\observability.py --
+class RagAnswerObservability  (13)
+class RagAnswerObserver  (37)
+    def record_answer  (40)
+class LoggingRagAnswerObserver  (47)
+    def record_answer  (50)
+
+-- bintu\rag\refresh_workflow.py --
+def refresh_user_knowledge  (25)
+
+-- bintu\rag\repositories.py --
+class ChunkRepository  (19)
+    def ingest_revision  (22)
+class InMemoryChunkRepository  (32)
+    def __init__  (35)
+    def ingest_revision  (40)
+    def _persist_chunk  (89)
+    def get_revision_source_text  (128)
+class RevisionSourceRepository  (164)
+    def get_revision_source_text  (167)
+
+-- bintu\rag\rerank.py --
+def rerank_enabled  (19)
+def low_threshold  (23)
+def high_threshold  (27)
+def confidence_label  (31)
+def _log_rss  (45)
+def _build_ranker  (56)
+def _get_ranker  (76)
+def warm_up  (94)
+class RerankBusy  (112)
+def pool_max  (116)
+def score_passages  (120)
+def answer_type_bonus  (164)
+
+-- bintu\rag\retrieval.py --
+class RetrievedChunk  (13)
+class RetrievalRepository  (31)
+    def search_chunks  (34)
+class RagRetrievalService  (45)
+    def __init__  (48)
+    def search  (51)
+    def _deduplicate_chunks  (97)
+
+-- bintu\rag\supabase.py --
+class SupabaseChunkRepository  (20)
+    def __init__  (23)
+    def ingest_revision  (26)
+    def _chunk_payload  (118)
+    def _persist_chunk  (147)
+class DocumentSummary  (189)
+class SupabaseDocumentRepository  (203)
+    def __init__  (206)
+    def list_documents  (209)
+class SupabaseDocumentDeletionRepository  (271)
+    def __init__  (274)
+    def delete_document  (277)
+class SupabaseDocumentDetailRepository  (311)
+    def __init__  (314)
+    def get_document_details  (317)
+class SupabaseRevisionSourceRepository  (348)
+    def __init__  (351)
+    def get_revision_source_text  (354)
+def _store_source_metadata  (383)
+def load_source_metadata  (398)
+
+-- bintu\rag\supabase_retrieval.py --
+def _default_embedder  (18)
+class SupabaseRetrievalRepository  (31)
+    def __init__  (34)
+    def search_chunks  (38)
+    def _to_retrieved_chunk  (95)
+
+-- bintu\mcp\assistant.py --
+class ChatArguments  (64)
+def chat_tool_definition  (90)
+class AssistantArguments  (121)
+    def _validate_action  (144)
+def assistant_tool_definition  (305)
+def _tool_payload  (315)
+def call_chat_tool  (336)
+def _extract_url  (713)
+def _extract_document_id  (728)
+def _tool_result  (737)
+def _manage_access_action  (753)
+def _resolve_knowledge_access_context  (758)
+def _timeout_tool_error  (776)
+def _tool_error  (784)
+def _call_assistant_tool_impl  (797)
+def call_assistant_tool  (1180)
+
+== SUPABASE TABLES AND RPCS ==
+bintu\access\supabase.py:78: .table("organization_members"
+bintu\access\supabase.py:102: .table("collections"
+bintu\access\supabase.py:108: .table("collection_members"
+bintu\access\supabase.py:118: .table("collections"
+bintu\access\supabase.py:130: .table("collections"
+bintu\access\supabase.py:137: .table("collection_members"
+bintu\access\supabase.py:148: .table("collections"
+bintu\access\supabase.py:162: .table("collection_members"
+bintu\audit\supabase.py:24: .table("audit_events"
+bintu\extraction\cache_store.py:68: .table("scrape_cache"
+bintu\extraction\cache_store.py:158: .table("scrape_cache"
+bintu\extraction\cache_store.py:228: .table("scrape_cache"
+bintu\identity\supabase.py:38: .table("api_keys"
+bintu\identity\supabase.py:52: .table("api_keys"
+bintu\identity\supabase.py:68: .table("api_keys"
+bintu\identity\supabase.py:80: .table("api_keys"
+bintu\identity\supabase.py:93: .table("api_keys"
+bintu\metering\request_log.py:92: .table("request_log"
+bintu\rag\supabase.py:387: .table("documents"
+bintu\rag\supabase.py:404: .table("documents"
+bintu\api\routes\admin.py:94: .table("organization_members"
+bintu\api\routes\admin.py:230: .rpc("admin_plan_status"
+bintu\api\routes\admin.py:252: .rpc("assign_bintu_plan"
+bintu\api\routes\admin.py:286: .table("organization_members"
+bintu\api\routes\admin.py:298: .table("organization_members"
+bintu\api\routes\admin.py:313: .table("organization_members"
+bintu\api\routes\admin.py:322: .table("organizations"
+bintu\api\routes\admin.py:343: .table("organization_members"
+bintu\api\routes\admin.py:375: .table("organization_members"
+bintu\api\routes\admin.py:418: .table("api_keys"
+bintu\api\routes\admin.py:426: .table("organization_members"
+bintu\api\routes\admin.py:463: .table("feedback"
+bintu\api\routes\admin.py:486: .table("feedback"
+bintu\api\routes\admin.py:498: .table("feedback"
+bintu\api\routes\admin.py:521: .table("request_log"
+bintu\api\routes\admin_invites.py:112: .table("organization_invites"
+bintu\api\routes\admin_invites.py:158: .table("organization_invites"
+bintu\api\routes\admin_invites.py:181: .table("organization_invites"
+bintu\api\routes\admin_privacy.py:71: .rpc("export_user_data"
+bintu\api\routes\admin_privacy.py:84: .rpc("delete_account_data"
+bintu\api\routes\admin_privacy.py:105: .rpc("export_organization_data"
+bintu\api\routes\admin_privacy.py:121: .table("organizations"
+bintu\api\routes\admin_privacy.py:136: .rpc("delete_organization_data"
+bintu\api\routes\admin_privacy.py:152: .table("audit_events"
+bintu\api\routes\admin_privacy.py:171: .table("policy_acceptances"
+bintu\api\routes\admin_privacy.py:187: .table("policy_acceptances"
+
+== ENV FLAGS ==
+PYTHONPATH                       bintu\api\cli.py:208
+BINTU_AUDIT_HASH_KEY             bintu\audit\hooks.py:15
+BINTU_ENTITLEMENT_FAIL_MODE      bintu\metering\enforcement.py:16
+BINTU_ENFORCE_QUOTAS             bintu\metering\enforcement.py:32
+RAG_RERANK_FETCH                 bintu\rag\answer.py:263
+RAG_RERANK_MODEL                 bintu\rag\rerank.py:11
+RAG_RERANK_CACHE                 bintu\rag\rerank.py:12
+RAG_ANSWER_MODE                  bintu\rag\rerank.py:20
+RAG_RERANK_LOW                   bintu\rag\rerank.py:24
+RAG_RERANK_HIGH                  bintu\rag\rerank.py:28
+RAG_RERANK_CONCURRENCY           bintu\rag\rerank.py:109
+RAG_RERANK_POOL                  bintu\rag\rerank.py:117
