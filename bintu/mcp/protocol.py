@@ -32,7 +32,7 @@ PUBLIC_MCP_METHODS = frozenset({"initialize", "tools/list", "ping"})
 SERVER_INSTRUCTIONS = (
     "ingest fetches one public absolute http(s) URL and returns its "
     "readable text, sized for an LLM context window. Only HTML/XHTML pages up to "
-    "1 MiB are supported; PDF, JSON, images, and pages that need JavaScript are "
+    "4 MiB are supported; PDF, JSON, images, and pages that need JavaScript are "
     "not. Article or main content is preferred; navigation, headers, footers, ads "
     "and cookie banners are excluded from the extracted text; repeated story blocks are excluded "
     "(deduplicated_count); links appear as 'label (url)'; code is returned in "
@@ -253,7 +253,7 @@ def _tool_error_for_http_exception(error: HTTPException) -> ToolError:
         return _make_tool_error(code, str(message or "The tool request could not be completed."), str(hint) if hint else None)
 
     if error.status_code == 413:
-        return _make_tool_error("payload_too_large", "The page exceeds the 1 MiB size limit.", "Try a smaller page.")
+        return _make_tool_error("payload_too_large", "The page exceeds the size limit.", "Try a smaller page.")
     if error.status_code == 415:
         return _make_tool_error("unsupported_media_type", "Only HTML and XHTML pages are supported.", "Use a public HTML page.")
     if error.status_code == 429:
@@ -283,7 +283,7 @@ def _tool_error_for_extraction_exception(error: Exception) -> ToolError:
     if isinstance(error, mcp_adapter.UnsupportedContentEncoding):
         return _make_tool_error("unsupported_content_encoding", "The target returned an unsupported or invalid compressed response.", "Use a page served with a supported content encoding.")
     if isinstance(error, mcp_adapter.PayloadTooLarge):
-        return _make_tool_error("payload_too_large", "The page exceeds the 1 MiB size limit.", "Try a smaller page.")
+        return _make_tool_error("payload_too_large", "The page exceeds the size limit.", "Try a smaller page.")
     if isinstance(error, mcp_adapter.TooManyRedirects):
         return _make_tool_error("too_many_redirects", "The page has too many redirects.", "Try the final destination URL.")
     if isinstance(error, mcp_adapter.UpstreamRenderError):

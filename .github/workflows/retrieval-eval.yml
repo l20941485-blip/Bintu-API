@@ -81,12 +81,12 @@ jobs:
       - name: Enforce baseline gate
         if: always()
         run: |
-          if [ ! -f eval/baseline.json ]; then
-            echo "::error::eval/baseline.json is missing. Download the retrieval-eval-results artifact from this run and commit one of its JSON files as eval/baseline.json, then re-run. (Alternatively create it with: python eval/run_eval.py --update-baseline)"
-            exit 1
-          fi
           if [ "${{ steps.eval.outcome }}" = "failure" ]; then
             echo "::error::Retrieval eval step failed. See the eval step log."
+            exit 1
+          fi
+          if [ ! -f eval/baseline.json ]; then
+            echo "::error::eval/baseline.json is missing. Download the retrieval-eval-results artifact from this run and commit one of its JSON files as eval/baseline.json, then re-run. (Alternatively create it with: python eval/run_eval.py --update-baseline)"
             exit 1
           fi
           echo "Baseline gate satisfied."

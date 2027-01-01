@@ -34,7 +34,7 @@ def patch_verify(monkeypatch, result, calls):
         return result
 
     monkeypatch.setattr(streamable, "verify_bintu_api_key", fake)
-    monkeypatch.setattr(streamable, "SupabaseAPIKeyRepository", lambda client: client)
+    monkeypatch.setattr(streamable.StorageFactory, "api_keys", lambda self: self._client)
 
 
 def test_header_helper_reads_api_key_and_bintu_bearer_only():

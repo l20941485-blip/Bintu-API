@@ -110,7 +110,7 @@ def make_client(repository: FakeDocumentRepository):
     app.include_router(router)
 
     with patch(
-        "bintu.api.routes.rag.SupabaseDocumentRepository",
+        "bintu.storage.StorageFactory.documents",
         return_value=repository,
     ):
         yield TestClient(app)

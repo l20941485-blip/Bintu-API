@@ -20,7 +20,7 @@ from bintu.mcp.streamable import (
     _tools_call_result,
     _tools_list_result,
 )
-from bintu.scraper.cache import TTLCache
+from bintu.scraper.cache import build_html_cache
 from bintu.security.rate_limit import create_rate_limiter
 from bintu.settings import Settings
 
@@ -32,7 +32,7 @@ class MinimalApp:
         self.state = SimpleNamespace(
             settings=settings,
             rate_limiter=create_rate_limiter(settings),
-            cache=TTLCache(settings.cache_ttl_seconds),
+            cache=build_html_cache(settings.cache_ttl_seconds, settings.max_html_bytes),
             supabase_client=None,
         )
 

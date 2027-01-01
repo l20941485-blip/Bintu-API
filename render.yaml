@@ -36,6 +36,8 @@ services:
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: BINTU_ENFORCE_QUOTAS
+        value: "true"
+      - key: BINTU_EXPOSE_API_DOCS
         value: "false"
       # Keep disabled until browser security hardening is complete.
       # Paid infrastructure does not resolve the risk; see SECURITY.md.

@@ -13,6 +13,8 @@ from typing import ClassVar
 
 from dotenv import load_dotenv
 
+from bintu.security.environment import env_flag, is_production
+
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
@@ -171,6 +173,34 @@ def _quality_float_0_1_env(name: str, default: float = 0.0) -> float:
     return value
 
 
+def _bounded_float_env(
+    name: str,
+    default: float,
+    *,
+    minimum: float,
+    maximum: float,
+) -> float:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        logger.warning("invalid_env_value name=%s value=%r using_default=%s", name, raw, default)
+        return default
+    if not minimum <= value <= maximum:
+        logger.warning(
+            "out_of_range_env_value name=%s value=%s allowed=%s..%s using_default=%s",
+            name,
+            value,
+            minimum,
+            maximum,
+            default,
+        )
+        return default
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
     api_key: str = ""
@@ -178,9 +208,11 @@ class Settings:
     supabase_url: str = ""
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
+    auth_url: str = ""
+    auth_allow_insecure_http: bool = False
     request_timeout_seconds: float = 10.0
     max_redirects: int = 5
-    max_html_bytes: int = 1024 * 1024
+    max_html_bytes: int = 4 * 1024 * 1024
     max_text_characters: int = 6000
     rate_limit_requests: int = 60
     rate_limit_window_seconds: int = 60
@@ -188,6 +220,8 @@ class Settings:
     redis_url: str = ""
     oauth_resource_url: str = ""
     oauth_authorization_servers: str = ""
+    database_url: str = ""
+    database_pool_max: int = 10
     # Keep JavaScript rendering disabled until browser connection targeting,
     # redirects, and subresource requests are hardened and tested.
     # Paid infrastructure does not resolve its DNS-rebinding risk.
@@ -214,6 +248,9 @@ class Settings:
     https_to_http_redirect_allowed_domains: frozenset[str] = frozenset()
     # Comma-separated browser origins allowed to send credentialed requests.
     cors_allowed_origins: str = ""
+    expose_api_docs: bool = True
+    max_request_body_bytes: int = 26 * 1024 * 1024
+    request_handler_timeout_seconds: float = 60.0
     # Comma-separated extra TCP ports the fetcher may connect to, in addition
     # to the default ports 80/443. Any other explicit port is rejected at
     # parse time so the service cannot be used as a public host/port probe
@@ -241,6 +278,8 @@ class Settings:
         problems: list[str] = []
         if self.require_auth and not self.api_key:
             problems.append("REQUIRE_AUTH is on but BINTU_API_KEY is not set")
+        if not self.api_key and is_production() and not env_flag("BINTU_ALLOW_OPEN_API"):
+            problems.append("API key is not configured in production")
         if "*" in self.cors_allowed_origins:
             problems.append("CORS_ALLOWED_ORIGINS must not contain '*' (credentials are enabled)")
         return problems
@@ -265,18 +304,29 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        expose_docs_raw = os.getenv("BINTU_EXPOSE_API_DOCS", "").strip().lower()
+        if expose_docs_raw:
+            expose_docs = expose_docs_raw in {"1", "true", "yes", "on"}
+        else:
+            expose_docs = not is_production()
         settings = cls(
             api_key=os.getenv("BINTU_API_KEY", "").strip(),
             bintu_mcp_api_key=os.getenv("BINTU_MCP_API_KEY", "").strip(),
             supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/"),
             supabase_anon_key=os.getenv("SUPABASE_ANON_KEY", "").strip(),
             supabase_service_role_key=os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
+            auth_url=os.getenv("BINTU_AUTH_URL", "").strip().rstrip("/"),
+            auth_allow_insecure_http=os.getenv(
+                "BINTU_AUTH_ALLOW_INSECURE_HTTP", ""
+            ).strip().lower() in {"1", "true", "yes", "on"},
             cache_ttl_seconds=_bounded_int_env(
                 "CACHE_TTL_SECONDS", DEFAULT_CACHE_TTL_SECONDS, minimum=0, maximum=86400
             ),
             redis_url=os.getenv("REDIS_URL", "").strip(),
             oauth_resource_url=os.getenv("OAUTH_RESOURCE_URL", "").strip().rstrip("/"),
             oauth_authorization_servers=os.getenv("OAUTH_AUTHORIZATION_SERVERS", "").strip(),
+            database_url=os.getenv("BINTU_DATABASE_URL", "").strip(),
+            database_pool_max=_bounded_int_env("BINTU_DATABASE_POOL_MAX", 10, minimum=1, maximum=10000),
             render_js_enabled=_bool_env("RENDER_JS_ENABLED", default=False),
             require_auth=os.getenv("REQUIRE_AUTH", "true").strip().lower() != "false",
             https_to_http_redirect_allowed_domains=_https_to_http_redirect_allowed_domains_env(),
@@ -285,11 +335,25 @@ class Settings:
             robots_mode=_robots_mode_env(),
             robots_cache_ttl_seconds=_bounded_int_env("ROBOTS_CACHE_TTL_SECONDS", 3600, minimum=0, maximum=86400),
             cors_allowed_origins=os.getenv("CORS_ALLOWED_ORIGINS", "").strip(),
+            expose_api_docs=expose_docs,
+            max_request_body_bytes=_bounded_int_env(
+                "BINTU_MAX_REQUEST_BODY_BYTES",
+                26 * 1024 * 1024,
+                minimum=1024 * 1024,
+                maximum=100 * 1024 * 1024,
+            ),
+            request_handler_timeout_seconds=_bounded_float_env(
+                "BINTU_REQUEST_HANDLER_TIMEOUT_SECONDS",
+                60.0,
+                minimum=1.0,
+                maximum=600.0,
+            ),
             allowed_ports=os.getenv("ALLOWED_PORTS", "").strip(),
             quality_policy_mode=_quality_policy_mode_env(),
             quality_minimum_score=_quality_float_0_1_env("QUALITY_MINIMUM_SCORE", 0.0),
             quality_min_extracted_tokens=_bounded_int_env("QUALITY_MIN_EXTRACTED_TOKENS", 0, minimum=0, maximum=100000),
             quality_min_yield_ratio=_quality_float_0_1_env("QUALITY_MIN_YIELD_RATIO", 0.0),
+            max_html_bytes=_bounded_int_env("MAX_HTML_BYTES", 4 * 1024 * 1024, minimum=1024 * 1024, maximum=16 * 1024 * 1024),
         )
         if settings.render_js_enabled:
             logger.warning(
@@ -309,3 +373,12 @@ class Settings:
                 "REQUIRE_AUTH=true (or unset it) and configure BINTU_API_KEY for fail-closed auth."
             )
         return settings
+
+
+def resolve_auth_base_url(settings: object) -> str:
+    """Base URL of the Supabase-compatible auth API, without a trailing slash."""
+    override = (getattr(settings, "auth_url", "") or "").strip().rstrip("/")
+    if override:
+        return override
+    base = (getattr(settings, "supabase_url", "") or "").strip().rstrip("/")
+    return f"{base}/auth/v1" if base else ""

@@ -87,7 +87,7 @@ def _answer_chunk() -> dict:
     return {
         "chunk_id": "chunk-auth",
         "revision_id": "revision-1",
-        "document_id": "document-1",
+        "document_id": "12345678-1234-5678-1234-567812345678",
         "text": "## Authentication\n\nUse an API key.",
         "score": 1.0,
         "source_url": "https://example.com/original",
@@ -226,7 +226,7 @@ def mobile_client():
             {
                 "chunk_id": "chunk-private",
                 "revision_id": "revision-1",
-                "document_id": "document-1",
+                "document_id": "12345678-1234-5678-1234-567812345678",
                 "text": "Private onboarding steps.",
                 "score": 1.0,
                 "source_url": "https://example.com/original",
@@ -298,7 +298,7 @@ def test_mobile_ingest_persists_authorized_knowledge(ingestion_client):
         chunk_sha256 = "chunk-hash-1"
 
     class Document:
-        document_id = "document-1"
+        document_id = "12345678-1234-5678-1234-567812345678"
 
     class Result:
         document = Document()
@@ -360,7 +360,7 @@ def test_api_key_answer_forwards_optional_document_id(client):
                 "query": "How do I use authentication?",
                 "limit": 5,
                 "access_labels": ["public"],
-                "document_id": "document-1",
+                "document_id": "12345678-1234-5678-1234-567812345678",
             },
             headers=AUTH,
         )
@@ -375,6 +375,30 @@ def test_api_key_answer_forwards_optional_document_id(client):
             "p_user_id": "api-key-user",
             "p_permitted_collection_ids": [],
             "p_organization_id": None,
-            "p_document_id": "document-1",
+            "p_document_id": "12345678-1234-5678-1234-567812345678",
         },
     )
+
+
+def test_invalid_document_id_returns_422(client):
+    with _auth_patches():
+        for bad in ("abc", ""):
+            response = client.post(
+                "/api/v1/rag/answers",
+                json={"query": "q", "document_id": bad},
+                headers=AUTH,
+            )
+            assert response.status_code == 422, (bad, response.text)
+
+
+def test_valid_document_id_still_works(client):
+    with _auth_patches():
+        response = client.post(
+            "/api/v1/rag/answers",
+            json={
+                "query": "How do I use authentication?",
+                "document_id": "12345678-1234-5678-1234-567812345678",
+            },
+            headers=AUTH,
+        )
+    assert response.status_code == 200, response.text

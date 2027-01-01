@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import math
+import os
 import re
 from collections.abc import Sequence
 from typing import Any, Protocol
@@ -33,7 +34,8 @@ class FastEmbedEmbedder:
         if self._model is None:
             from fastembed import TextEmbedding
 
-            self._model = TextEmbedding(self.model_name)
+            cache_dir = os.getenv("BINTU_EMBEDDING_CACHE_DIR", "").strip() or None
+            self._model = TextEmbedding(self.model_name, cache_dir=cache_dir)
         return self._model
 
     def _passages(self, texts: list[str]) -> list[list[float]]:

@@ -33,7 +33,7 @@ def patch_lookup(monkeypatch, result):
         return result
 
     monkeypatch.setattr(dependencies, "verify_bintu_api_key", fake)
-    monkeypatch.setattr(dependencies, "SupabaseAPIKeyRepository", lambda client: client)
+    monkeypatch.setattr("bintu.storage.StorageFactory.api_keys", lambda self: self._client)
 
 
 def run(request, verifier):

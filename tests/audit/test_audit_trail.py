@@ -14,6 +14,7 @@ from bintu.audit.models import AuditEvent
 from bintu.audit.service import AuditService
 from bintu.audit.supabase import SupabaseAuditRepository
 from bintu.identity.models import Principal
+from bintu.storage import StorageFactory
 
 ORG = "aaaaaaaa-0000-0000-0000-000000000001"
 
@@ -148,7 +149,7 @@ def _request(client: _Client) -> SimpleNamespace:
 
 
 def test_authorize_access_audits_allowed_and_denied(monkeypatch) -> None:
-    monkeypatch.setattr(deps, "SupabaseAccessRepository", lambda client: _AccessRepo())
+    monkeypatch.setattr(StorageFactory, "access", lambda self: _AccessRepo())
     client = _Client()
     request = _request(client)
 

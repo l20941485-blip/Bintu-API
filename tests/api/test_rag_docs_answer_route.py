@@ -10,7 +10,10 @@ from fastapi.testclient import TestClient
 
 from bintu.access.models import AccessContext
 from bintu.api.routes import rag as rag_routes
-from bintu.rag.retrieval import RetrievedChunk
+from bintu.rag.answer import RagAnswerService
+from bintu.rag.observability import LoggingRagAnswerObserver
+from bintu.rag.retrieval import RagRetrievalService, RetrievedChunk
+from bintu.rag.supabase import SupabaseRevisionSourceRepository
 
 
 class FakeDocsRetrievalRepository:
@@ -80,8 +83,14 @@ class RagDocsAnswerRouteTests(unittest.TestCase):
             ),
             patch.object(
                 rag_routes,
-                "SupabaseRetrievalRepository",
-                return_value=self.repository,
+                "build_rag_answer_service",
+                return_value=RagAnswerService(
+                    RagRetrievalService(self.repository),
+                    revision_source_repository=SupabaseRevisionSourceRepository(
+                        self.app.state.supabase_client
+                    ),
+                    observer=LoggingRagAnswerObserver(),
+                ),
             ),
         ):
             response = self.client.post(
@@ -138,8 +147,14 @@ class RagDocsAnswerRouteTests(unittest.TestCase):
             ),
             patch.object(
                 rag_routes,
-                "SupabaseRetrievalRepository",
-                return_value=self.repository,
+                "build_rag_answer_service",
+                return_value=RagAnswerService(
+                    RagRetrievalService(self.repository),
+                    revision_source_repository=SupabaseRevisionSourceRepository(
+                        self.app.state.supabase_client
+                    ),
+                    observer=LoggingRagAnswerObserver(),
+                ),
             ),
         ):
             response = self.client.post(

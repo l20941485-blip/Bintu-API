@@ -1,0 +1,54 @@
+........................................................................ [  3%]
+................................................................. [  6%]
+..................................................................... [  9%]
+.............................................................. [ 12%]
+................................................................... [ 15%]
+............................................................................................................ [ 20%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+.......................................................... [ 39%]
+................................................................ [ 42%]
+..................................... [ 43%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+...................................sssssssssssssssssssssssssssssssssssss [ 56%]
+ssss.................................................................... [ 60%]
+..................................................................................................................... [ 65%]
+............................................................. [ 68%]
+................................................................. [ 71%]
+.................................... [ 72%]
+................................................. [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+.................................................................... [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+...............................................                          [100%]
+============================== warnings summary ===============================
+.venv1\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\Bubacarr\dev\Bintu-API\.venv1\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/integration/test_reader_extraction.py::test_empty_extraction_is_rejected[<html><body></body></html>]
+  C:\Users\Bubacarr\dev\Bintu-API\.venv1\Lib\site-packages\urllib3\contrib\socks.py:50: DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 10 durations =============================
+5.90s call     tests/rag/evaluations/test_rag_cache_dedup_evaluation.py::RagCacheAndDedupEvaluationTests::test_skip_cache_bypasses_stale_extraction_result
+5.67s call     tests/rag/evaluations/test_rag_cache_dedup_evaluation.py::RagCacheAndDedupEvaluationTests::test_unchanged_content_sha256_reuses_revision_identity
+3.20s call     tests/rag/evaluations/test_corpus_evaluation.py::RagCorpusEvaluationTests::test_quality_metrics_are_deterministic
+2.98s call     tests/rag/evaluations/test_realistic_regression.py::RealisticRegressionTests::test_no_regression_against_baseline
+2.80s call     tests/test_rerank_fallback.py::test_bad_model_falls_back
+2.36s call     tests/cache/test_persistent_cache_fidelity.py::PersistentCacheFidelityTests::test_persistent_cache_hit_does_not_reextract_markdown
+2.32s call     tests/contract/test_cross_surface_contract.py::CrossSurfaceContractTests::test_all_surfaces_share_the_same_extraction_semantics
+2.28s call     tests/regression/test_bintu_regressions.py::test_healthz_endpoint
+2.11s call     tests/rag/test_supabase_ingestion_document_identity.py::SupabaseIngestionDocumentIdentityTests::test_ingestion_uses_database_document_id
+1.84s call     tests/rag/evaluations/test_corpus_evaluation.py::RagCorpusEvaluationTests::test_cli_writes_machine_readable_report_and_enforces_thresholds
+2156 passed, 41 skipped, 2 warnings, 442 subtests passed in 157.90s (0:02:37)

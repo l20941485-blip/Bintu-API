@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
-import os
 from datetime import datetime
 
 from bintu.integrations.supabase import execute_supabase_rpc
@@ -57,12 +56,20 @@ async def replay_dead_letters(supabase, *, limit: int = 100) -> dict[str, int]:
 
 
 async def _main(limit: int) -> dict[str, int]:
-    from supabase import acreate_client
+    from bintu.integrations.supabase import create_supabase_client
+    from bintu.settings import Settings
+    from bintu.storage.postgres import PostgresClient
 
-    client = await acreate_client(
-        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-    )
-    return await replay_dead_letters(client, limit=limit)
+    client = await create_supabase_client(Settings.from_env())
+    if client is None:
+        raise RuntimeError(
+            "Set BINTU_DATABASE_URL, or SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+        )
+    try:
+        return await replay_dead_letters(client, limit=limit)
+    finally:
+        if isinstance(client, PostgresClient):
+            await client.close()
 
 
 def main() -> None:

@@ -45,24 +45,18 @@ from bintu.extraction.rag_chunking import split_semantic_chunks
 from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
-from bintu.rag.answer import RagAnswerService
+from bintu.rag.answer_factory import build_rag_answer_service
 from bintu.rag.ingestion import RagIngestionService
 from bintu.rag.ingestion_workflow import ingest_url_to_knowledge_core
-from bintu.rag.observability import LoggingRagAnswerObserver
-from bintu.rag.retrieval import RagRetrievalService
 from bintu.rag.supabase import (
     SupabaseChunkRepository,
-    SupabaseDocumentDeletionRepository,
-    SupabaseDocumentDetailRepository,
-    SupabaseDocumentRepository,
-    SupabaseRevisionSourceRepository,
 )
-from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 from bintu.security.auth import (
     api_key_scheme,
     bearer_scheme,
     verify_docs_api_access,
 )
+from bintu.storage import StorageFactory
 
 router = APIRouter(tags=["RAG"])
 
@@ -130,13 +124,7 @@ async def answer_question(
 
     await enforce_entitlement(request, principal, "rag.answer")
 
-    repository = SupabaseRetrievalRepository(supabase_client)
-    retrieval = RagRetrievalService(repository)
-    answer_service = RagAnswerService(
-        retrieval,
-        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
-        observer=LoggingRagAnswerObserver(),
-    )
+    answer_service = build_rag_answer_service(supabase_client)
 
     answer = await answer_service.answer(
         query=payload.query,
@@ -157,6 +145,9 @@ async def answer_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        evidence_score=answer.evidence_score,
+        evidence_confidence=answer.confidence,
+        related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -225,13 +216,7 @@ async def mobile_answer_question(
 
     await enforce_entitlement(request, principal, "rag.answer")
 
-    repository = SupabaseRetrievalRepository(supabase_client)
-    retrieval = RagRetrievalService(repository)
-    answer_service = RagAnswerService(
-        retrieval,
-        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
-        observer=LoggingRagAnswerObserver(),
-    )
+    answer_service = build_rag_answer_service(supabase_client)
 
     answer = await answer_service.answer(
         query=payload.query,
@@ -252,6 +237,9 @@ async def mobile_answer_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        evidence_score=answer.evidence_score,
+        evidence_confidence=answer.confidence,
+        related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -390,13 +378,7 @@ async def answer_documentation_question(
         identity,
     )
 
-    repository = SupabaseRetrievalRepository(supabase_client)
-    retrieval = RagRetrievalService(repository)
-    answer_service = RagAnswerService(
-        retrieval,
-        revision_source_repository=SupabaseRevisionSourceRepository(supabase_client),
-        observer=LoggingRagAnswerObserver(),
-    )
+    answer_service = build_rag_answer_service(supabase_client)
 
     answer = await answer_service.answer(
         query=payload.query,
@@ -416,6 +398,9 @@ async def answer_documentation_question(
         answer=answer.answer,
         insufficient_evidence=answer.insufficient_evidence,
         abstention_reason=answer.abstention_reason,
+        evidence_score=answer.evidence_score,
+        evidence_confidence=answer.confidence,
+        related_passages=_related_passage_models(answer, citation_metadata),
         citations=[
             RagAnswerCitation(
                 chunk_id=citation.chunk_id,
@@ -571,7 +556,7 @@ async def list_mobile_rag_documents(
         identity,
     )
 
-    repository = SupabaseDocumentRepository(supabase_client)
+    repository = StorageFactory(supabase_client).documents()
     documents, total = await repository.list_documents(
         access_context=access_context,
         limit=limit,
@@ -644,7 +629,7 @@ async def delete_mobile_rag_document(
         identity,
     )
 
-    repository = SupabaseDocumentDeletionRepository(supabase_client)
+    repository = StorageFactory(supabase_client).document_deletion()
     deleted = await repository.delete_document(
         access_context=access_context,
         document_id=document_id,
@@ -710,7 +695,7 @@ async def get_mobile_rag_document(
         identity,
     )
 
-    repository = SupabaseDocumentDetailRepository(supabase_client)
+    repository = StorageFactory(supabase_client).document_details()
     details = await repository.get_document_details(
         access_context=access_context,
         document_id=document_id,
@@ -798,7 +783,7 @@ async def refresh_mobile_rag_document(
             },
         )
 
-    detail_repository = SupabaseDocumentDetailRepository(supabase_client)
+    detail_repository = StorageFactory(supabase_client).document_details()
     details = await detail_repository.get_document_details(
         access_context=access_context,
         document_id=document_id,
@@ -884,3 +869,25 @@ async def _citation_source_metadata(request: Request, answer) -> dict[str, dict]
     if client is None or not document_ids:
         return {}
     return await load_source_metadata(client, document_ids)
+
+
+def _related_passage_models(answer, citation_metadata):
+    return [
+        RagAnswerCitation(
+            chunk_id=citation.chunk_id,
+            revision_id=citation.revision_id,
+            document_id=citation.document_id,
+            source_url=citation.source_url,
+            final_url=citation.final_url,
+            heading_path=list(citation.heading_path),
+            char_start=citation.char_start,
+            char_end=citation.char_end,
+            chunk_char_start=citation.chunk_char_start,
+            chunk_char_end=citation.chunk_char_end,
+            quote=citation.quote,
+            citation_origin=citation.citation_origin,
+            verification_status=citation.verification_status,
+            source_metadata=citation_metadata.get(citation.document_id),
+        )
+        for citation in answer.related_passages
+    ]

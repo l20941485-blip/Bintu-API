@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { BrandMark } from '../../pages/workspace/BrandMark';
 import { signOutEverywhere } from '../../lib/signOut';
 
 export function TopNav() {
@@ -22,10 +23,10 @@ export function TopNav() {
               className="flex items-center gap-2 text-lg font-bold text-slate-800 dark:text-[#E2E8F0] hover:text-primary-600 transition-colors"
               aria-label="Bintu home"
             >
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary-600 text-white text-sm font-bold">
-                B
+              <span className="inline-flex items-center justify-center w-8 h-8 shrink-0">
+                <BrandMark className="w-7 h-7" />
               </span>
-              <span className="hidden sm:inline">Bintu</span>
+              <span className="hidden sm:inline leading-none">Bintu</span>
             </Link>
 
             <nav className="flex items-center gap-1" aria-label="Main navigation">

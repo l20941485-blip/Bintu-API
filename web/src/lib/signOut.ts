@@ -2,6 +2,22 @@ import { clearStoredAuthState, getApiBaseUrl, getStoredBearerToken } from '../ap
 import { supabase } from './supabase';
 import { queryClient } from './queryClient';
 
+const WORKSPACE_KEYS = [
+  'bintu_rag_threads_v2',
+  'bintu_rag_active_thread_v2',
+  'bintu_rag_selected_source_v1',
+];
+
+function clearWorkspaceData(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const key of WORKSPACE_KEYS) window.localStorage?.removeItem(key);
+  } catch {
+    // storage unavailable
+  }
+  window.dispatchEvent(new Event('bintu:signed-out'));
+}
+
 export async function signOutEverywhere(): Promise<void> {
   let token: string | null = null;
   try {
@@ -28,4 +44,5 @@ export async function signOutEverywhere(): Promise<void> {
   clearStoredAuthState();
   await supabase.auth.signOut().catch(() => {});
   queryClient.clear();
+  clearWorkspaceData();
 }

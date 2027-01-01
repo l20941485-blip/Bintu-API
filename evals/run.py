@@ -25,10 +25,30 @@ SCOPE = {
 RESULTS_DIR = Path("evals/results")
 
 
-def ask(key: str, query: str) -> tuple[int, dict, float]:
+DOC_ANCHORS = {
+    "D1": [
+        "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms",
+        "Transformer encoder decoder stack of identical layers",
+        "scaled dot-product attention",
+    ],
+    "D2": [
+        "The Framework is intended to be voluntary, rights-preserving, non-sector-specific, and use-case agnostic",
+        "AI RMF Core Govern Map Measure Manage",
+    ],
+    "D3": [
+        "Since the 1990s, only 34 middle-income economies have succeeded",
+        "middle-income trap",
+    ],
+}
+
+
+def ask(key: str, query: str, document_id: str | None = None) -> tuple[int, dict, float]:
+    payload = {"query": query, **SCOPE}
+    if document_id:
+        payload["document_id"] = document_id
     req = urllib.request.Request(
         BASE + ROUTE,
-        data=json.dumps({"query": query, **SCOPE}).encode(),
+        data=json.dumps(payload).encode(),
         headers={"X-API-Key": key, "Content-Type": "application/json"},
         method="POST",
     )
@@ -212,9 +232,27 @@ def compare(a_path: str, b_path: str) -> str:
     return "\n".join(lines)
 
 
+def resolve_doc_ids(key: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for doc, anchors in DOC_ANCHORS.items():
+        for anchor in anchors:
+            _, body, _ = ask(key, anchor)
+            cites = body.get("citations") or []
+            if cites:
+                out[doc] = cites[0]["document_id"]
+                break
+    missing = [d for d in DOC_ANCHORS if d not in out]
+    if missing:
+        raise SystemExit(f"could not resolve documents {missing}; rerun or use --unscoped")
+    print("scoped documents:", {k: v[:8] for k, v in out.items()})
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the Bintu eval suite")
     parser.add_argument("--compare", nargs=2, metavar=("A", "B"), help="compare two result files")
+    parser.add_argument("--unscoped", action="store_true", help="do not send document_id")
+    parser.add_argument("--only", help="comma-separated case ids to run")
     args = parser.parse_args()
 
     if args.compare:
@@ -223,14 +261,18 @@ def main() -> int:
 
     key = os.environ.get("BINTU_API_KEY") or "".join(getpass.getpass("API key: ").split())
     cases = json.loads(Path("evals/cases.json").read_text(encoding="utf-8"))
+    doc_ids = {} if args.unscoped else resolve_doc_ids(key)
     rows = []
     skipped = 0
+    only = set(args.only.split(",")) if args.only else None
     for c in cases:
+        if only and c["id"] not in only:
+            continue
         if c.get("needs_review"):
             skipped += 1
             print(f"SKIP {c['id']} (needs_review)")
             continue
-        status, body, secs = ask(key, c["query"])
+        status, body, secs = ask(key, c["query"], doc_ids.get(c.get("doc")))
         row = grade(c, status, body)
         row["seconds"] = round(secs, 1)
         rows.append(row)
@@ -249,6 +291,9 @@ def main() -> int:
     print("\nanswer_ok       ", pct(rows, "answer_ok"))
     for cat, rep in sorted(category_report(cases, rows).items()):
         print(f"  {cat:<22} answer_ok={rep['answer_ok']} citation={rep['citation_present']} span={rep['span_non_null']} verified={rep['verified']} covers={rep['citation_covers_answer']} p50={rep['latency']['p50']} p90={rep['latency']['p90']}")
+    if any(r['id'].startswith('bank-q') for r in rows):
+        from evals.bank import format_summary, summary
+        print(format_summary(summary(rows)))
     return 0
 
 

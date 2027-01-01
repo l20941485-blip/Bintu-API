@@ -11,10 +11,8 @@ from fastapi import HTTPException, Request
 
 from bintu.access.models import AccessContext, AccessDecision
 from bintu.access.service import AccessService
-from bintu.access.supabase import SupabaseAccessRepository
 from bintu.identity.models import Principal
 from bintu.identity.service import IdentityService
-from bintu.identity.supabase import SupabaseAPIKeyRepository
 from bintu.security.api_keys import (
     bintu_api_key_from_headers,
     verify_bintu_api_key,
@@ -26,6 +24,7 @@ from bintu.security.auth import (
     verify_api_access,
     verify_supabase_user,
 )
+from bintu.storage import StorageFactory
 
 
 def require_access_context(decision: AccessDecision) -> AccessContext:
@@ -66,7 +65,7 @@ async def _resolve_principal(request: Request) -> Principal:
     if secret and client is not None:
         verified = await verify_bintu_api_key(
             secret,
-            SupabaseAPIKeyRepository(client),
+            StorageFactory(client).api_keys(),
         )
         if verified is not None:
             return IdentityService.principal_for_api_key(
@@ -117,15 +116,14 @@ async def authorize_access(
             },
         )
     from bintu.audit.service import AuditService
-    from bintu.audit.supabase import SupabaseAuditRepository
 
-    decision = await AccessService(SupabaseAccessRepository(client)).authorize(
+    decision = await AccessService(StorageFactory(client).access()).authorize(
         principal,
         action=action,
         organization_id=organization_id,
         collection_id=collection_id,
     )
-    await AuditService(SupabaseAuditRepository(client)).record_decision(
+    await AuditService(StorageFactory(client).audit()).record_decision(
         principal,
         decision,
         action=action,

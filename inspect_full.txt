@@ -1,0 +1,277 @@
+
+===== AUTH =====
+-- bintu/security/auth.py
+43:def _bearer_challenge_header(request: Request, fallback_scheme: str = "Bearer") -> str:
+54:def _secret_matches(provided: str, expected: str) -> bool:
+58:def _is_valid_bearer_token(token: str) -> bool:
+68:def verify_api_access(request: Request, settings: Settings) -> None:
+99:def verify_docs_api_access(request: Request, settings: Settings) -> None:
+115:def verify_mcp_api_access(request: Request, settings: Settings) -> None:
+125:def _bearer_matches(request: Request, settings: Settings) -> bool:
+137:def verify_mcp_execution_access(request: Request, settings: Settings) -> None:
+152:def _jwks_client(base_url: str) -> jwt.PyJWKClient:
+165:def _locally_verified_subject(token: str, supabase_url: str) -> str | None:
+188:def _email_confirmed_recently(user_id: str) -> bool:
+199:def _remember_email_confirmed(user_id: str) -> None:
+210:def verify_supabase_user(request: Request, settings: Settings) -> str:
+369:def verify_supabase_email(request: Request, settings: Settings) -> str:
+418:def rate_limit_identity(request: Request, settings: Settings) -> str:
+427:def _presented_credential(request: Request) -> str | None:
+438:def mcp_rate_limit_identity(request: Request, settings: Settings) -> str:
+-- bintu/access/__init__.py
+-- bintu/access/docs.py
+11:def docs_access_context() -> AccessContext:
+-- bintu/access/models.py
+9:class AccessContext:
+18:class AccessDecision:
+-- bintu/access/service.py
+19:def _normalize_optional_id(value: str | None) -> str | None:
+26:class AccessRepository(Protocol):
+27:    async def list_accessible_collections(
+35:    async def get_organization_role(
+42:    async def get_collection_role(
+50:def _denied(
+66:class AccessService:
+67:    def __init__(self, repository: AccessRepository) -> None:
+70:    async def authorize(
+162:    async def _write_denial(
+-- bintu/access/supabase.py
+9:async def _exec(query: Any) -> Any:
+16:def _extract_collection_ids(rows: list[Any]) -> list[str]:
+28:def _normalize_collections(rows: list[Any]) -> list[dict[str, object]]:
+67:class SupabaseAccessRepository:
+68:    def __init__(self, client: Any) -> None:
+71:    async def get_organization_role(
+93:    async def list_accessible_collections(
+155:    async def get_collection_role(
+-- bintu/identity/__init__.py
+-- bintu/identity/models.py
+12:class Principal:
+-- bintu/identity/service.py
+13:class APIKeyRepository(Protocol):
+14:    async def insert_api_key(
+24:    async def revoke_api_key(
+32:    async def list_api_keys(
+42:class IssuedAPIKey:
+47:class IdentityService:
+48:    def __init__(self, repository: APIKeyRepository) -> None:
+52:    def principal_for_user(
+62:    def principal_for_api_key(
+78:    async def create_api_key(
+97:    async def list_api_keys(
+106:    async def revoke_api_key(
+-- bintu/identity/supabase.py
+10:async def _exec(query: Any) -> Any:
+17:class SupabaseAPIKeyRepository:
+18:    def __init__(self, client: Any) -> None:
+21:    async def insert_api_key(
+45:    async def revoke_api_key(
+62:    async def list_api_keys(
+78:    async def find_api_key(self, *, key_hash: str) -> dict[str, object] | None:
+
+===== SSRF =====
+93:    if not address.is_global or address.is_multicast:
+145:class TargetURLRejected(ValueError):
+149:class PrivateNetworkRejected(TargetURLRejected):
+153:class RedirectedToPrivateNetwork(TargetURLRejected):
+240:        results = socket.getaddrinfo(
+249:                results = socket.getaddrinfo(
+276:            raise TargetURLRejected("The target hostname resolved to an invalid address") from error
+281:            not parsed_address.is_global
+342:                raise TargetURLRejected("The URL contains malformed Punycode") from None
+347:                raise TargetURLRejected("The URL contains malformed Punycode") from error
+350:                raise TargetURLRejected("The URL contains malformed Punycode") from None
+352:            raise TargetURLRejected("The URL contains malformed Punycode") from error
+378:        raise TargetURLRejected("The URL contains invalid characters")
+383:            raise TargetURLRejected("URL must be an absolute HTTP or HTTPS URL")
+385:            raise TargetURLRejected("URLs containing credentials are not allowed")
+394:                raise TargetURLRejected("The target URL is malformed") from error
+399:            raise TargetURLRejected(
+404:            raise TargetURLRejected("The target hostname is not allowed")
+421:            raise TargetURLRejected("Only ports 80 and 443 are allowed by default")
+424:            raise TargetURLRejected(
+430:        if isinstance(error, TargetURLRejected):
+432:        raise TargetURLRejected("The target URL is malformed") from error
+475:        raise TargetURLRejected(
+529:    return not embedded.is_global or embedded.is_multicast
+555:    for _ in range(settings.max_redirects + 1):
+564:            raise TargetURLRejected(
+571:            raise TargetURLRejected(f"Multicast address {host} is not allowed (IPv4: 224.0.0.0/4, IPv6: ff00::/8)")
+574:            raise TargetURLRejected(
+587:                    raise TargetURLRejected("Redirects from HTTPS to HTTP are not allowed")
+808:                    blocked_targets.append(TargetURLRejected("The page attempted to access a non-HTTP resource"))
+
+===== ROBOTS =====
+bintu/scraper/robots.py:44:class RobotsUnreachable(Exception):
+bintu/scraper/robots.py:51:    def __init__(self, message: str = "", *, transient: bool = False):
+bintu/scraper/robots.py:57:class RobotsRules:
+bintu/scraper/robots.py:61:    def is_allowed(self, path_and_query: str) -> bool:
+bintu/scraper/robots.py:79:class RobotsDecision:
+bintu/scraper/robots.py:87:def _glob_full_match(pattern: str, text: str) -> bool:
+bintu/scraper/robots.py:113:def _rule_matches(pattern: str, target: str) -> bool:
+bintu/scraper/robots.py:121:def parse_robots_rules(
+bintu/scraper/robots.py:172:def robots_target(url: str) -> str:
+bintu/scraper/robots.py:178:def robots_mode(settings) -> str:
+bintu/scraper/robots.py:183:def _remaining_budget(deadline: float) -> float:
+bintu/scraper/robots.py:193:def _apply_remaining_timeout(connection, deadline: float) -> float:
+bintu/scraper/robots.py:205:def _read_robots_body(response) -> str:
+bintu/scraper/robots.py:226:def _fetch_robots_text(
+bintu/scraper/robots.py:359:def clear_robots_cache() -> None:
+bintu/scraper/robots.py:364:def _cache_ttl(settings) -> int:
+bintu/scraper/robots.py:379:def _fetch_with_retry(origin: str, settings: Settings) -> str | None:
+bintu/scraper/robots.py:390:def _rules_for_origin(origin: str, settings: Settings):
+bintu/scraper/robots.py:418:def robots_decision(
+bintu/security/robots_policy.py:24:async def enforce_robots(
+
+===== METERING =====
+-- bintu/metering/__init__.py
+-- bintu/metering/billing.py
+24:def estimate_cost_usd(
+39:class BillingDecision:
+46:def classify_usage(
+-- bintu/metering/dead_letter.py
+13:async def store_dead_letter(
+-- bintu/metering/enforcement.py
+15:def entitlement_fail_closed() -> bool:
+20:def _unavailable() -> HTTPException:
+31:def quotas_enforced() -> bool:
+35:async def _rpc_check(
+54:async def enforce_entitlement(request: Request, principal: Any, feature: str) -> None:
+97:async def _rpc_storage_check(
+116:async def enforce_storage(request: Request, access_context: Any, text: str) -> None:
+-- bintu/metering/extraction.py
+13:def _field(usage: Any, name: str) -> Any:
+19:def queue_extraction_usage(
+-- bintu/metering/models.py
+11:class UsageEvent:
+20:    def __post_init__(self) -> None:
+33:    def now(
+-- bintu/metering/replay_dead_letters.py
+18:def _event_from_row(row: dict) -> UsageEvent:
+31:async def _mark(supabase, row_id: str, replayed: bool, error_type: str | None) -> None:
+42:async def replay_dead_letters(supabase, *, limit: int = 100) -> dict[str, int]:
+59:async def _main(limit: int) -> dict[str, int]:
+68:def main() -> None:
+-- bintu/metering/request_log.py
+23:class RequestLogEntry:
+39:def set_request_target(request: Request, url: str) -> None:
+50:def build_request_log(
+88:async def record_request_log(supabase: Any, entry: RequestLogEntry) -> None:
+91:    async def _write() -> None:
+-- bintu/metering/service.py
+15:def queue_usage_event(request: Request, event: UsageEvent) -> None:
+19:async def record_usage_event(supabase, event: UsageEvent) -> None:
+26:class MeteringService:
+27:    def __init__(
+36:    async def record(self, event: UsageEvent) -> None:
+-- bintu/metering/supabase.py
+9:class SupabaseUsageEventRepository:
+10:    def __init__(self, client: Any) -> None:
+13:    async def persist(self, event: UsageEvent) -> None:
+-- bintu/billing/__init__.py
+-- bintu/billing/models.py
+9:class EntitlementDecision:
+-- bintu/billing/service.py
+11:class BillingRepository(Protocol):
+12:    async def check_entitlement(
+20:    async def record_usage(self, event: UsageEvent) -> None: ...
+23:class BillingService:
+24:    def __init__(self, repository: BillingRepository) -> None:
+27:    async def check_entitlement(
+40:    async def record_usage(self, event: UsageEvent) -> None:
+-- bintu/billing/supabase.py
+12:class SupabaseBillingRepository:
+13:    def __init__(self, client: Any) -> None:
+16:    async def check_entitlement(
+48:    async def record_usage(self, event: UsageEvent) -> None:
+bintu/metering/enforcement.py:16:    mode = os.environ.get("BINTU_ENTITLEMENT_FAIL_MODE", "open")
+bintu/metering/enforcement.py:32:    return os.environ.get("BINTU_ENFORCE_QUOTAS", "").strip().lower() in {"1"
+bintu/metering/replay_dead_letters.py:63:        os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE
+Binary file bintu/metering/__pycache__/enforcement.cpython-312.pyc matches
+Binary file bintu/metering/__pycache__/replay_dead_letters.cpython-312.pyc matches
+
+===== CONTROL =====
+83:def _read_registry(name: str, data_dir: str | Path | None = None) -> Any:
+105:def _require_object(value: Any, label: str) -> dict[str, Any]:
+111:def _require_list(value: Any, label: str) -> list[Any]:
+117:def _require_string(value: Any, label: str) -> str:
+123:def _require_boolean(value: Any, label: str) -> bool:
+129:def _require_semver(value: Any, label: str) -> str:
+138:def _require_identifier(value: Any, label: str) -> str:
+148:def _validate_features(data_dir: str | Path | None = None) -> dict[str, Any]:
+248:def _validate_tools(data_dir: str | Path | None = None) -> dict[str, Any]:
+531:def _validate_errors(data_dir: str | Path | None = None) -> dict[str, Any]:
+584:def _validate_policies(data_dir: str | Path | None = None) -> dict[str, Any]:
+621:def _validate_documentation(data_dir: str | Path | None = None) -> dict[str, Any]:
+641:def _validate_releases(data_dir: str | Path | None = None) -> dict[str, Any]:
+652:def get_features(data_dir: str | Path | None = None) -> dict[str, Any]:
+657:def get_tools(data_dir: str | Path | None = None) -> dict[str, Any]:
+662:def get_tool_metadata(
+675:def resolve_tool_alias(
+686:def list_tools(data_dir: str | Path | None = None) -> list[dict[str, Any]]:
+691:def list_aliases(
+702:def is_tool_callable(
+738:def get_error_catalog(data_dir: str | Path | None = None) -> dict[str, Any]:
+743:def get_public_error(
+754:def get_policies(data_dir: str | Path | None = None) -> dict[str, Any]:
+759:def get_documentation(data_dir: str | Path | None = None) -> dict[str, Any]:
+764:def get_releases(data_dir: str | Path | None = None) -> dict[str, Any]:
+769:def validate_all_registries(data_dir: str | Path | None = None) -> None:
+__init__.py
+__pycache__/
+cli.py
+config.py
+data/
+documentation.py
+errors.py
+features.py
+health.py
+init.py
+policies.py
+registry.py
+releases.py
+scaffolding.py
+tools.py
+
+===== AUDIT_OBS =====
+bintu/audit/hooks.py:20:def pseudonymize(identity: str, *, key: bytes | None = None) -> str:
+bintu/audit/hooks.py:30:async def record_answer_audit(
+bintu/audit/hooks.py:43:async def record_public_answer_audit(
+bintu/audit/hooks.py:58:async def record_ingest_audit(
+bintu/audit/hooks.py:78:async def record_service_ingest_audit(
+bintu/audit/models.py:17:class AuditEvent:
+bintu/audit/models.py:31:    def __post_init__(self) -> None:
+bintu/audit/models.py:42:    def now(cls, **kwargs: Any) -> AuditEvent:
+bintu/audit/service.py:15:class AuditRepository(Protocol):
+bintu/audit/service.py:16:    async def persist(self, event: AuditEvent) -> None: ...
+bintu/audit/service.py:19:def _principal_detail(principal: Principal) -> dict[str, Any]:
+bintu/audit/service.py:30:def _answer_detail(answer: Any) -> tuple[dict[str, Any], str]:
+bintu/audit/service.py:47:class AuditService:
+bintu/audit/service.py:48:    def __init__(self, repository: AuditRepository) -> None:
+bintu/audit/service.py:51:    async def record_decision(
+bintu/audit/service.py:77:    async def record_answer(
+bintu/audit/service.py:102:    async def record_public_answer(
+bintu/audit/service.py:130:    async def record_ingest(
+bintu/audit/service.py:160:    async def record_service_ingest(
+bintu/audit/supabase.py:11:async def _exec(query: Any) -> Any:
+bintu/audit/supabase.py:18:class SupabaseAuditRepository:
+bintu/audit/supabase.py:19:    def __init__(self, client: Any) -> None:
+bintu/audit/supabase.py:22:    async def persist(self, event: AuditEvent) -> None:
+bintu/observability/__init__.py:95:def url_hash(url: str) -> str:
+bintu/observability/__init__.py:107:def log_extraction_completed(
+bintu/observability/__init__.py:145:def log_extraction_failed(
+bintu/observability/__init__.py:177:def log_cache_lookup_completed(
+bintu/observability/__init__.py:208:def record_cache_tokens_saved(
+bintu/observability/__init__.py:221:def log_cache_event(
+bintu/observability/__init__.py:248:def log_upstream_error(
+bintu/observability/__init__.py:267:def log_token_metering_failure(error: Exception) -> None:
+bintu/observability/__init__.py:276:class RequestObservabilityMiddleware(BaseHTTPMiddleware):
+bintu/observability/__init__.py:277:    async def dispatch(self, request: Request, call_next: RequestResponseE
+bintu/observability/__init__.py:323:def metrics_response() -> Response:
+bintu/observability/__init__.py:340:class StageTraceEvent:
+bintu/observability/__init__.py:353:def get_or_create_trace_id(request_id: str) -> str:
+bintu/observability/__init__.py:369:def record_stage_trace(
+bintu/observability/__init__.py:428:def get_stage_traces(request_id: str) -> list[dict[str, object]]:
+
+===== ENVFLAGS =====
+"ALLOWED_PORTS" "BINTU_API_KEY" "BINTU_MCP_API_KEY" "BOT_INFO_URL" "CONTACT_EMAIL" "CORS_ALLOWED_ORIGINS" "EMBEDDING_FUNCTION_REGION" "OAUTH_AUTHORIZATION_SERVERS" "OAUTH_RESOURCE_URL" "QUALITY_POLICY" "QUALITY_POLICY_MODE" "RAG_HYBRID_RETRIEVAL_ENABLED" "REDIS_URL" "RENDER_GIT_COMMIT" "RENDER_SERVICE_NAME" "REQUIRE_AUTH" "ROBOTS_MODE" "SUPABASE_ANON_KEY" "SUPABASE_RPC_TIMEOUT_SECONDS" "SUPABASE_SERVICE_ROLE_KEY" "SUPABASE_URL" 

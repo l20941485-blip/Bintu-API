@@ -36,8 +36,8 @@ def test_issue_passes_scopes_to_service(capsys) -> None:
     )
     with (
         patch.object(cli.Settings, "from_env", return_value=settings),
-        patch.object(cli, "create_client", return_value=Mock()),
-        patch.object(cli, "SupabaseAPIKeyRepository"),
+        patch.object(cli, "create_supabase_client", AsyncMock(return_value=Mock())),
+        patch.object(cli.StorageFactory, "api_keys"),
         patch.object(cli, "IdentityService", return_value=service),
     ):
         code = cli._issue_api_key("user-1", "ci", ("knowledge:write",))

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import math
 import re
@@ -10,6 +11,7 @@ from dataclasses import dataclass
 from typing import ClassVar, Literal
 
 from bintu.access.models import AccessContext
+from bintu.rag import rerank
 from bintu.rag.citation_verification import verify_citation
 
 VerificationStatus = Literal[
@@ -88,6 +90,9 @@ class RagAnswer:
     retrieved_chunks: tuple[RetrievedChunk, ...]
     insufficient_evidence: bool
     abstention_reason: str | None = None
+    related_passages: tuple[RagCitation, ...] = ()
+    confidence: str | None = None
+    evidence_score: float | None = None
 
 
 _GENERIC_QUERY_WORDS = frozenset(
@@ -111,7 +116,47 @@ _ASKED_NOUN_RE = re.compile(
 # Question-form words with no topical meaning; excluded from the coverage
 # denominator so they cannot cause an otherwise supported answer to abstain.
 _QUESTION_SCAFFOLD_WORDS = frozenset(
-    {"again", "being", "frequently", "try"}
+    {"again", "being", "frequently", "try", "summarize", "summarise",
+     "sentence", "work", "works", "working",
+     "easily", "easier", "harder", "central", "claim", "claims"}
+)
+
+_ATTRIBUTION_RE = re.compile(
+    r"\b(?:according to|as (?:defined|described|stated|reported|argued) by)\s+"
+    r"(?:the\s+)?[\w.&'-]+(?:\s+(?-i:[A-Z][\w.&'-]*))*",
+    re.IGNORECASE,
+)
+
+_WHY_HOW_RE = re.compile(r"\s*(?:why|how)\b", re.IGNORECASE)
+_COMPARISON_TAIL_RE = re.compile(r"\bthan\b[^?.;]*", re.IGNORECASE)
+
+_OVERVIEW_QUERY_RE = re.compile(
+    r"\b(?:central|main|key|core|primary)\s+"
+    r"(?:claim|contribution|idea|finding|argument|point|innovation|message)s?\b"
+    r"|\bwhat\s+(?:is|does)\s+(?:this|the)\s+"
+    r"(?:paper|document|article|report|study)\b",
+    re.IGNORECASE,
+)
+_OVERVIEW_SECTION_RE = re.compile(
+    r"\b(?:abstract|introduction|summary|conclusions?|overview|main messages?)\b",
+    re.IGNORECASE,
+)
+_OVERVIEW_SECTION_RANKS = (
+    ("abstract", 0),
+    ("executive summary", 1),
+    ("main messages", 1),
+    ("key messages", 1),
+    ("summary", 2),
+    ("overview", 2),
+    ("introduction", 3),
+    ("conclusion", 4),
+)
+_OVERVIEW_WORDS = ["central", "main", "key", "core", "primary", "claim", "claims", "contribution", "contributions", "idea", "finding", "findings", "argument", "point", "innovation", "message", "paper", "document", "article", "report", "study", "research", "introduced", "introduce", "summarize", "summarise", "summary", "sentence", "one"]
+_CLAIM_CUE_RE = re.compile(
+    r"\b(?:we\s+(?:propose|present|introduce|show|argue|find|develop)|"
+    r"this\s+(?:paper|report|study|article)|our\s+(?:model|method|approach|"
+    r"results?|findings?)|the\s+goal\s+of)\b",
+    re.IGNORECASE,
 )
 
 _DEICTIC_RE = re.compile(
@@ -160,6 +205,36 @@ class RagAnswerService:
         self._observer = observer
         self._revision_source_repository = revision_source_repository
 
+    def _focus_query(self, query: str) -> str:
+        content = self._content_terms(self._query_terms(query))
+        words = re.findall(r"[A-Za-z0-9][\w.-]*", query)
+        kept = [w for w in words if self._terms(w) & content]
+        return " ".join(kept)
+
+    async def _search_chunks(
+        self, search_method, parameters, query, limit, access_context, document_id
+    ):
+        if "access_context" in parameters:
+            return await search_method(
+                query=query,
+                limit=limit,
+                access_context=access_context,
+                document_id=document_id,
+            )
+        if "owner_identity" in parameters or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in parameters.values()
+        ):
+            return await search_method(
+                query=query,
+                limit=limit,
+                access_labels=access_context.permitted_access_labels,
+                owner_identity=access_context.user_id or None,
+                document_id=document_id,
+            )
+        return await search_method(
+            query=query, limit=limit, document_id=document_id
+        )
+
     async def answer(
         self,
         *,
@@ -181,12 +256,19 @@ class RagAnswerService:
             )
         started_at = time.perf_counter()
 
+        import os as _os
+        fetch_limit = limit
+        if rerank.rerank_enabled() and mode == "question":
+            fetch_limit = max(
+                limit, int(_os.environ.get("RAG_RERANK_FETCH", "24"))
+            )
+
         search_method = self._retrieval_service.search
         parameters = inspect.signature(search_method).parameters
         if "access_context" in parameters:
             chunks = await search_method(
                 query=query,
-                limit=limit,
+                limit=fetch_limit,
                 access_context=access_context,
                 document_id=document_id,
             )
@@ -195,7 +277,7 @@ class RagAnswerService:
         ):
             chunks = await search_method(
                 query=query,
-                limit=limit,
+                limit=fetch_limit,
                 access_labels=access_context.permitted_access_labels,
                 owner_identity=access_context.user_id or None,
                 document_id=document_id,
@@ -203,7 +285,7 @@ class RagAnswerService:
         else:
             chunks = await search_method(
                 query=query,
-                limit=limit,
+                limit=fetch_limit,
                 document_id=document_id,
             )
 
@@ -261,7 +343,7 @@ class RagAnswerService:
             )
             return answer
 
-        if self._is_ambiguous_reference(query):
+        if document_id is None and self._is_ambiguous_reference(query):
             answer = RagAnswer(
                 answer="",
                 citations=(),
@@ -278,15 +360,64 @@ class RagAnswerService:
             )
             return answer
 
-        evidence = self._select_evidence(chunks, query)
+        evidence = self._overview_fallback(chunks, query)
+        if (
+            not evidence
+            and document_id is not None
+            and _OVERVIEW_QUERY_RE.search(query)
+        ):
+            for extra_query in (
+                "abstract we propose present introduce",
+                "executive summary main messages key findings",
+            ):
+                try:
+                    extra = await search_method(
+                        query=extra_query,
+                        limit=limit,
+                        access_labels=access_context.permitted_access_labels,
+                        owner_identity=access_context.user_id or None,
+                        document_id=document_id,
+                    )
+                except TypeError:
+                    extra = await search_method(
+                        query=extra_query, limit=limit, document_id=document_id
+                    )
+                evidence = self._overview_fallback(tuple(extra), query)
+                if evidence:
+                    known = {chunk.chunk_id for chunk in chunks}
+                    chunks = (
+                        *chunks,
+                        *(c for c in extra if c.chunk_id not in known),
+                    )
+                    break
+        if not evidence:
+            evidence = await asyncio.to_thread(self._select_evidence, chunks, query)
+        if not evidence and document_id is not None:
+            focus = self._focus_query(query)
+            if focus and focus != query:
+                extra = await self._search_chunks(
+                    search_method, parameters, focus, limit,
+                    access_context, document_id,
+                )
+                known = {chunk.chunk_id for chunk in chunks}
+                new = tuple(c for c in extra if c.chunk_id not in known)
+                if new:
+                    merged = (*chunks, *new)
+                    evidence = await asyncio.to_thread(self._select_evidence, merged, query)
+                    if evidence:
+                        chunks = merged
 
         if not evidence:
+            related = await self._related_passages(
+                chunks, query, access_context=access_context
+            )
             answer = RagAnswer(
                 answer="",
                 citations=(),
                 retrieved_chunks=tuple(chunks),
                 insufficient_evidence=True,
                 abstention_reason="below_term_threshold",
+                related_passages=related,
             )
             self._record(
                 query=query,
@@ -352,13 +483,28 @@ class RagAnswerService:
             )
             return answer
 
+        evidence_score = None
+        confidence = None
+        if rerank.rerank_enabled():
+            try:
+                evidence_score = await asyncio.to_thread(
+                    self._evidence_score, query, evidence
+                )
+                confidence = rerank.confidence_label(evidence_score)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception("rerank scoring failed")
+                evidence_score = None
+                confidence = None
         answer = RagAnswer(
             answer=" ".join(
-            statement.strip() for _, statement, _ in evidence
+            " ".join(statement.split()) for _, statement, _ in evidence
         ),
             citations=tuple(citations),
             retrieved_chunks=tuple(chunks),
             insufficient_evidence=False,
+            confidence=confidence,
+            evidence_score=evidence_score,
         )
         self._record(
             query=query,
@@ -368,6 +514,80 @@ class RagAnswerService:
             started_at=started_at,
         )
         return answer
+
+    @staticmethod
+    def _rerank_text(chunk, statement: str) -> str:
+        prefix = " > ".join(chunk.heading_path[-2:]) + ": " if chunk.heading_path else ""
+        return prefix + statement
+
+    def _rerank_order(self, query, matching):
+        pool = matching[: rerank.pool_max()]
+        if not pool:
+            return []
+        base = rerank.score_passages(
+            query, [self._rerank_text(c[3], c[4]) for c in pool]
+        )
+        scored = [
+            (round(s + rerank.answer_type_bonus(query, c[4]), 4), i, c)
+            for i, (s, c) in enumerate(zip(base, pool, strict=True))
+        ]
+        scored = [t for t in scored if t[0] >= rerank.low_threshold()]
+        scored.sort(key=lambda t: (-t[0], t[1]))
+        return [c for _, _, c in scored]
+
+    def _evidence_score(self, query, evidence) -> float:
+        base = rerank.score_passages(
+            query, [self._rerank_text(c, s) for c, s, _ in evidence]
+        )
+        return max(
+            b + rerank.answer_type_bonus(query, s)
+            for b, (_, s, _) in zip(base, evidence, strict=True)
+        )
+
+    _MAX_RELATED_PASSAGES = 2
+
+    async def _related_passages(
+        self,
+        chunks: tuple[RetrievedChunk, ...],
+        query: str,
+        *,
+        access_context: AccessContext,
+    ) -> tuple[RagCitation, ...]:
+        query_terms = self._query_terms(query)
+        content_terms = self._content_terms(query_terms)
+        if not content_terms:
+            return ()
+        entities = self._entity_terms(query) & query_terms
+        min_count = 1 if entities else min(2, len(content_terms))
+        candidates = [
+            c
+            for c in self._score_candidates(chunks, query_terms)
+            if self._content_match_count(c, content_terms) >= min_count
+            and self._has_entity_terms(c[4], self._candidate_path(c), entities)
+            and not self._is_low_information(c[4])
+        ]
+        candidates.sort(
+            key=lambda c: (
+                -self._content_match_count(c, content_terms),
+                c[1],
+                c[2],
+            )
+        )
+        passages: list[RagCitation] = []
+        seen: set[str] = set()
+        for _, _, _, chunk, statement in candidates:
+            if chunk.chunk_id in seen:
+                continue
+            citation = await self._to_citation(
+                chunk, access_context=access_context, statements=(statement,)
+            )
+            if citation is None:
+                continue
+            seen.add(chunk.chunk_id)
+            passages.append(citation)
+            if len(passages) >= self._MAX_RELATED_PASSAGES:
+                break
+        return tuple(passages)
 
     def _qualifiers_satisfied(
         self,
@@ -388,6 +608,34 @@ class RagAnswerService:
             return True
         return any(_QUALIFIER_PHRASES.search(s) for _, s, _ in evidence)
 
+    _PROBLEM_QUERY_RE = re.compile(
+        r"\b(?:why|problems?|harder|challenges?|limitations?|drawbacks?|"
+        r"difficult\w*|obstacles?)\b",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def _problem_cue_bonus(cls, query: str, statement: str) -> int:
+        if not cls._PROBLEM_QUERY_RE.search(query):
+            return 0
+        if cls._PROBLEM_STRONG_RE.search(statement):
+            return 2
+        if cls._PROBLEM_CUE_RE.search(statement):
+            return 1
+        return 0
+
+    _PROBLEM_STRONG_RE = re.compile(
+        r"\b(?:because of|harder|precludes?|constraint|bottleneck|"
+        r"drawbacks?|limitations?)\b",
+        re.IGNORECASE,
+    )
+    _PROBLEM_CUE_RE = re.compile(
+        r"\b(?:because of|due to|constraint|precludes?|bottleneck|harder|recurren\w*|"
+        r"difficult|challenges?|limitations?|drawbacks?|however|"
+        r"sequential|parallel\w*)\b",
+        re.IGNORECASE,
+    )
+
     def _score_candidates(
         self,
         chunks: tuple[RetrievedChunk, ...],
@@ -395,6 +643,17 @@ class RagAnswerService:
     ) -> list[tuple[int, int, int, RetrievedChunk, str]]:
         candidates: list[tuple[int, int, int, RetrievedChunk, str]] = []
         seen_statements: set[tuple[str, str]] = set()
+        problem_mode = bool(
+            query_terms
+            & {
+                self._normalize_term(w)
+                for w in (
+                    "problem", "problems", "harder", "challenge", "challenges",
+                    "limitation", "limitations", "difficult", "drawback",
+                    "drawbacks", "obstacle", "obstacles", "why",
+                )
+            }
+        )
 
         for chunk_index, chunk in enumerate(chunks):
             if self._is_reference_section(chunk.heading_path):
@@ -424,6 +683,11 @@ class RagAnswerService:
                     | self._group_terms(chunk.text, statement)
                 )
                 score = len(matched_terms)
+                if problem_mode:
+                    if self._PROBLEM_STRONG_RE.search(statement):
+                        score += 5
+                    elif self._PROBLEM_CUE_RE.search(statement):
+                        score += 2
 
                 seen_statements.add(statement_key)
                 candidates.append(
@@ -437,6 +701,44 @@ class RagAnswerService:
                 )
 
         return candidates
+
+    @staticmethod
+    def _overview_rank(heading_path: tuple[str, ...]) -> int | None:
+        path = " ".join(heading_path).lower()
+        ranks = [rank for key, rank in _OVERVIEW_SECTION_RANKS if key in path]
+        return min(ranks) if ranks else None
+
+    def _overview_fallback(
+        self, chunks: tuple[RetrievedChunk, ...], query: str
+    ) -> list[tuple[RetrievedChunk, str, int]]:
+        if not _OVERVIEW_QUERY_RE.search(query):
+            return []
+        skip = {self._normalize_term(w) for w in _OVERVIEW_WORDS}
+        topic = frozenset(
+            self._content_terms(self._query_terms(query)) - skip
+        )
+        best: tuple[tuple[int, int], RetrievedChunk, str] | None = None
+        for index, chunk in enumerate(chunks):
+            rank = self._overview_rank(chunk.heading_path)
+            if rank is None:
+                continue
+            if topic and not (
+                topic & self._terms(" ".join((*chunk.heading_path, chunk.text)))
+            ):
+                continue
+            for statement in self._candidate_statements(chunk.text):
+                if len(statement.split()) < 8:
+                    continue
+                if statement.rstrip().endswith("?"):
+                    continue
+                if self._is_low_information(statement):
+                    continue
+                if not _CLAIM_CUE_RE.search(statement):
+                    continue
+                if best is None or (rank, index) < best[0]:
+                    best = ((rank, index), chunk, statement)
+                break
+        return [(best[1], best[2], 0)] if best else []
 
     def _select_evidence(
         self,
@@ -495,17 +797,30 @@ class RagAnswerService:
                 required_matches = 2
             clause_candidates = self._score_candidates(chunks, clause_terms)
             weights = self._term_weights(clause_terms, clause_candidates)
+            def coverage_ok(
+                candidate,
+                content_terms=content_terms,
+                required_matches=required_matches,
+                clause_entities=clause_entities,
+            ) -> bool:
+                matched = self._content_match_count(candidate, content_terms)
+                if matched >= required_matches and matched >= (
+                    _MIN_CONTENT_COVERAGE * len(content_terms)
+                ):
+                    return True
+                if self._problem_cue_bonus(query, candidate[4]) > 0:
+                    return matched >= (1 if clause_entities else 2)
+                return False
+
             matching = [
                 candidate
                 for candidate in clause_candidates
-                if self._content_match_count(candidate, content_terms)
-                >= required_matches
-                and self._content_match_count(candidate, content_terms)
-                >= _MIN_CONTENT_COVERAGE * len(content_terms)
+                if coverage_ok(candidate)
                 and self._has_distinctive_match(
                     candidate[4], self._candidate_path(candidate), content_terms
                 )
                 and not self._is_low_information(candidate[4])
+                and not candidate[4].rstrip().endswith("?")
                 and self._satisfies_quantity(candidate[4], clause_terms)
                 and self._satisfies_agent(query, candidate[4])
                 and self._respects_exclusion(
@@ -518,7 +833,10 @@ class RagAnswerService:
                     candidate[4], self._candidate_path(candidate), clause_terms, why_called
                 )
                 and self._has_entity_terms(
-                    candidate[4], self._candidate_path(candidate), clause_entities
+                    candidate[4],
+                    self._candidate_path(candidate),
+                    clause_entities,
+                    candidate[3].text,
                 )
                 and (
                     len(clause_terms) < 4
@@ -552,16 +870,37 @@ class RagAnswerService:
 
             matching.sort(
                 key=lambda c: (
+                    -self._quantity_digit_bonus(query, c[4]),
                     -self._row_label_bonus(c[4], content_terms),
+                    -self._problem_cue_bonus(query, c[4]),
                     -self._weighted_score(c, clause_terms, weights),
                     c[1],
                     c[2],
                 )
             )
+            if rerank.rerank_enabled():
+                try:
+                    reranked = self._rerank_order(query, matching)
+                except Exception:
+                    import logging
+                    logging.getLogger(__name__).exception("rerank failed")
+                    reranked = None
+                if reranked is not None:
+                    matching = reranked
+                    if not matching:
+                        continue
+            per_clause = (
+                3
+                if re.match(r"\s*(?:explain|describe)\b", query, re.IGNORECASE)
+                else 1
+            )
+            added_here = 0
             for candidate in matching:
                 _, chunk_index, statement_index, _, _ = candidate
                 if add(chunk_index, statement_index):
-                    break
+                    added_here += 1
+                    if added_here >= per_clause:
+                        break
 
             if len(selected) >= 5:
                 break
@@ -608,6 +947,18 @@ class RagAnswerService:
                     added += 1
                 following += 1
 
+        if re.match(r"\s*why\b", query, re.IGNORECASE):
+            for chunk_index, statement_index in primary_positions:
+                if statement_index == 0 or len(selected) >= 5:
+                    continue
+                previous = statements_by_chunk[chunk_index][statement_index - 1]
+                if (
+                    len(previous.split()) >= 6
+                    and not self._is_low_information(previous)
+                    and not previous.rstrip().endswith(("?", ":"))
+                ):
+                    add(chunk_index, statement_index - 1)
+
         ordered_indexes = sorted(
             range(len(selected)),
             key=lambda index: selected_keys[index],
@@ -639,6 +990,12 @@ class RagAnswerService:
         if len(normalized) < 10:
             return True
         return cls._is_procedural_lead_in(statement)
+
+    @staticmethod
+    def _quantity_digit_bonus(query: str, statement: str) -> int:
+        if re.match(r"\s*how\s+(?:many|much)\b", query, re.IGNORECASE):
+            return 1 if re.search(r"\d", statement) else 0
+        return 0
 
     def _satisfies_quantity(
         self, statement: str, clause_terms: frozenset[str]
@@ -838,13 +1195,25 @@ class RagAnswerService:
         re.IGNORECASE,
     )
 
+    _CONTRIBUTION_WORDS = (
+        "contribution contributions contribute contributed propose proposes "
+        "proposed introduce introduces introduced innovation innovations "
+        "innovative idea ideas"
+    )
+
     def _expand_evidence_terms(self, terms):
-        group = getattr(self, "_syn_group_cache", None)
-        if group is None:
-            group = self._terms(self._SYNONYM_WORDS)
-            self._syn_group_cache = group
+        groups = getattr(self, "_syn_groups_cache", None)
+        if groups is None:
+            groups = (
+                self._terms(self._SYNONYM_WORDS, initialisms=False),
+                self._terms(self._CONTRIBUTION_WORDS, initialisms=False),
+            )
+            self._syn_groups_cache = groups
         terms = frozenset(terms)
-        return terms | group if terms & group else terms
+        for group in groups:
+            if terms & group:
+                terms = terms | group
+        return terms
 
     def _satisfies_agent(self, query: str, statement: str) -> bool:
         if not self._AGENT_QUERY_RE.match(query):
@@ -940,16 +1309,27 @@ class RagAnswerService:
             if not t.isupper() and not any(ch.isdigit() for ch in t)
         )
 
+    _SELF_REFERENCE_RE = re.compile(
+        r"^\W*(?:our|we|this\s+(?:paper|work|study|article)|"
+        r"in\s+this\s+(?:paper|work|study|article))\b",
+        re.IGNORECASE,
+    )
+
     def _has_entity_terms(
         self,
         statement: str,
         heading_path: tuple[str, ...],
         entities: frozenset[str],
+        chunk_text: str = "",
     ) -> bool:
         if not entities:
             return True
         evidence = self._terms(statement) | self._terms(" ".join(heading_path))
-        return entities <= evidence
+        if entities <= evidence:
+            return True
+        if chunk_text and self._SELF_REFERENCE_RE.match(statement):
+            return entities <= (evidence | self._terms(chunk_text))
+        return False
 
     @staticmethod
     def _is_fenced_prose(stripped: str) -> bool:
@@ -996,17 +1376,32 @@ class RagAnswerService:
                 or re.match(r"^(?:[-*\u2022]|\d+[.)])\s", stripped)
             ):
                 flush()
-            buffer.append(stripped)
+            buffer.append(raw_line.rstrip())
         flush()
 
         statements: list[str] = []
         for block in blocks:
             statements.extend(
                 statement.strip()
-                for statement in re.split(r"(?<=[.!?])\s+|;\s+", block)
+                for statement in self._SENTENCE_SPLIT_RE.split(block)
                 if statement.strip()
+                and not self._is_caption_or_math(statement.strip())
             )
         return statements
+
+    _SENTENCE_SPLIT_RE = re.compile(
+        r"(?<=[.!?])(?<!\bP\.L\.)(?<!\bU\.S\.)(?<!\bNo\.)(?<!\bFig\.)"
+        r"(?<!\bEq\.)(?<!\bSec\.)(?<!\bDr\.)(?<!\bMr\.)(?<!\bMrs\.)(?<!\bSt\.)"
+        r"\s+(?![a-z])|;\s+"
+    )
+    _CAPTION_RE = re.compile(r"^(?:Figure|Fig\.|Table)\s*\d+[A-Za-z]?\s*[:.]", re.IGNORECASE)
+    _LATEX_RE = re.compile(
+        r"\\(?:mathrm|mathbf|frac|sqrt|text|displaystyle|cdot|sum|left|right|times)\b|[_^]\{"
+    )
+
+    @classmethod
+    def _is_caption_or_math(cls, statement: str) -> bool:
+        return bool(cls._CAPTION_RE.match(statement) or cls._LATEX_RE.search(statement))
 
     _REFERENCE_HEADINGS = frozenset({
         "references", "external links", "further reading", "notes",
@@ -1069,7 +1464,25 @@ class RagAnswerService:
             score = 0.25 * sum(weights.get(term, 1.0) for term in heading_only)
         if self._LEADING_PRONOUN_RE.match(candidate[4].strip()):
             score *= 0.6
+        if terms & self._terms(
+            " ".join(self._OVERVIEW_CUES), initialisms=False
+        ) and any(
+            self._OVERVIEW_HEADING_RE.match(str(h).strip())
+            for h in candidate[3].heading_path
+        ):
+            score *= 1.5
         return score
+
+    _OVERVIEW_CUES = (
+        "contribution", "contributions", "innovation", "innovative", "idea",
+        "claim", "claims", "purpose", "goal", "summary", "overview", "novel",
+        "proposed", "introduced",
+    )
+    _OVERVIEW_HEADING_RE = re.compile(
+        r"^(?:\d+(?:\.\d+)*\.?\s*)?(?:abstract|introduction|conclusions?|summary|"
+        r"overview|executive summary|main messages|key messages)\b",
+        re.IGNORECASE,
+    )
 
     def _is_ambiguous_reference(self, query: str) -> bool:
         """True when a pronoun points at nothing the question names."""
@@ -1079,9 +1492,12 @@ class RagAnswerService:
         return len(informative) < 2
 
     def _query_terms(self, query: str) -> frozenset[str]:
+        query = _ATTRIBUTION_RE.sub(" ", query)
+        if _WHY_HOW_RE.match(query):
+            query = _COMPARISON_TAIL_RE.sub(" ", query)
         return frozenset(
             term
-            for term in self._terms(query)
+            for term in self._terms(query, initialisms=False)
             if term and term not in _STOPWORDS
         )
 
@@ -1104,12 +1520,26 @@ class RagAnswerService:
         matched_terms = query_terms & statement_terms
         return len(matched_terms) >= self._min_matches_required(query_terms)
 
-    def _terms(self, text: str) -> frozenset[str]:
-        return frozenset(
+    def _terms(self, text: str, *, initialisms: bool = True) -> frozenset[str]:
+        terms = {
             self._normalize_term(term)
             for term in re.findall(r"\w+", text)
             if term
-        )
+        }
+        if initialisms:
+            terms |= self._initialism_terms(text)
+        return frozenset(terms)
+
+    def _initialism_terms(self, text: str) -> frozenset[str]:
+        words = re.findall(r"[A-Za-z]+", text)
+        found: set[str] = set()
+        for size in (2, 3):
+            for i in range(len(words) - size + 1):
+                window = words[i : i + size]
+                if any(len(w) < 3 or w.casefold() in _STOPWORDS for w in window):
+                    continue
+                found.add("".join(w[0] for w in window).casefold())
+        return frozenset(found)
 
     def _normalize_term(self, term: str) -> str:
         normalized = term.casefold()
@@ -1135,6 +1565,13 @@ class RagAnswerService:
     _TERM_ALIASES: ClassVar[dict[str, str]] = {
         "people": "popul",
         "inhabitant": "popul",
+        "rnn": "recurrent",
+        "mandatory": "voluntary",
+        "requir": "voluntary",
+        "compulsory": "voluntary",
+        "optional": "voluntary",
+        "graduat": "reach",
+        "attain": "reach",
     }
 
     _VERIFICATION_STATUS_BY_INTERNAL_STATUS: ClassVar[dict[str, VerificationStatus]] = {

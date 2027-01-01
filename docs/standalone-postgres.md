@@ -56,3 +56,19 @@ can verify migration compatibility against `pgvector/pgvector:pg16`.
   these GUCs per request to emulate Supabase's JWT claims.
 - This is temporary scaffolding for workstream 1. Workstream 3 replaces it with
   a native auth implementation.
+
+## Running with Docker Compose
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.standalone.yml up --build
+```
+
+This starts `pgvector/pgvector:pg16`, applies the shim and migrations once
+(`standalone/bootstrap/compose-migrate.sh` records completion in
+`bintu_internal.bootstrap_done`), then starts the API with `BINTU_DATABASE_URL`
+pointing at the database. The database listens on `127.0.0.1:5432` only and uses
+`BINTU_POSTGRES_PASSWORD` (default `bintu`; keep it URL-safe). The image is built
+with `INSTALL_STANDALONE=true` so the Postgres driver is included.
+
+Supabase Auth is still used for user sign-in, so session-based routes need
+`SUPABASE_URL` and `SUPABASE_ANON_KEY`. API-key authentication works without it.

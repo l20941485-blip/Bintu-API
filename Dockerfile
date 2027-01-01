@@ -59,9 +59,24 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
+# Bake the reranker model into the image so requests never download it.
+ENV RAG_RERANK_CACHE=/opt/flashrank
+RUN python -c "from flashrank import Ranker; Ranker(model_name='ms-marco-MiniLM-L-12-v2', cache_dir='/opt/flashrank'); Ranker(model_name='ms-marco-TinyBERT-L-2-v2', cache_dir='/opt/flashrank')" \
+    && chmod -R a+rX /opt/flashrank
+
 # Install the Chromium browser binary without Playwright's apt-based dependency bootstrap.
 # This keeps the setup compatible with the manually provisioned Debian bookworm libraries above.
 RUN python -m playwright install chromium
+
+# Optional: Postgres driver for the standalone (BINTU_DATABASE_URL) stack.
+# Off by default so the Render image is unchanged.
+ARG INSTALL_STANDALONE=false
+ENV BINTU_EMBEDDING_CACHE_DIR=/opt/fastembed
+RUN if [ "$INSTALL_STANDALONE" = "true" ]; then \
+        pip install --no-cache-dir "psycopg[binary,pool]>=3.2" "fastembed==0.9.1" \
+        && python -c "import os; from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5', cache_dir=os.environ['BINTU_EMBEDDING_CACHE_DIR'])" \
+        && chmod -R a+rX /opt/fastembed; \
+    fi
 
 # Copy the application source after the dependency and browser steps are complete.
 COPY . .

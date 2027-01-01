@@ -113,7 +113,9 @@ class AccessService:
         permitted = [
             item
             for item in collections
-            if isinstance(item.get("collection_id"), str) and item["collection_id"].strip()
+            if isinstance(item, dict)
+            and isinstance(item.get("collection_id"), str)
+            and item["collection_id"].strip()
         ]
 
         if col_id is not None and not any(

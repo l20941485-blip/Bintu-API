@@ -1,0 +1,99 @@
+# Standalone stack: Postgres + pgvector instead of Supabase.
+# docker compose -f docker-compose.yml -f docker-compose.standalone.yml up --build
+# Local development only: the database is bound to 127.0.0.1 and uses a
+# default password unless BINTU_POSTGRES_PASSWORD is set (URL-safe characters only).
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: bintu
+      POSTGRES_PASSWORD: ${BINTU_POSTGRES_PASSWORD:-bintu}
+      POSTGRES_DB: bintu_standalone
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bintu -d bintu_standalone"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  bootstrap:
+    image: pgvector/pgvector:pg16
+    working_dir: /repo
+    volumes:
+      - .:/repo:ro
+    environment:
+      BINTU_STANDALONE_AUTH_STUB: "false"
+      BINTU_AUTH_DB_PASSWORD: ${BINTU_AUTH_DB_PASSWORD:-bintu_auth}
+    entrypoint: ["bash", "standalone/bootstrap/run-migrations.sh"]
+    command:
+      - postgresql://bintu:${BINTU_POSTGRES_PASSWORD:-bintu}@postgres:5432/bintu_standalone
+      - shim
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # Supabase Auth (GoTrue). Local development defaults: change the JWT secret and
+  # disable autoconfirm (configure SMTP) before any shared deployment.
+  gotrue:
+    image: supabase/gotrue:v2.200.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://localhost:9999
+      GOTRUE_SITE_URL: http://localhost:10000
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${BINTU_AUTH_DB_PASSWORD:-bintu_auth}@postgres:5432/bintu_standalone
+      GOTRUE_JWT_SECRET: ${BINTU_AUTH_JWT_SECRET:-dev-only-change-me-dev-only-change-me}
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: ${BINTU_AUTH_AUTOCONFIRM:-true}
+    ports:
+      - "127.0.0.1:9999:9999"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    image: pgvector/pgvector:pg16
+    working_dir: /repo
+    volumes:
+      - .:/repo:ro
+    environment:
+      BINTU_STANDALONE_DSN: postgresql://bintu:${BINTU_POSTGRES_PASSWORD:-bintu}@postgres:5432/bintu_standalone
+    entrypoint: ["bash", "standalone/bootstrap/compose-migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      gotrue:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      args:
+        INSTALL_STANDALONE: "true"
+    environment:
+      - BINTU_DATABASE_URL=postgresql://bintu:${BINTU_POSTGRES_PASSWORD:-bintu}@postgres:5432/bintu_standalone
+      - RAG_HYBRID_RETRIEVAL_ENABLED=true
+      - BINTU_AUTH_URL=http://gotrue:9999
+      - BINTU_AUTH_ALLOW_INSECURE_HTTP=true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

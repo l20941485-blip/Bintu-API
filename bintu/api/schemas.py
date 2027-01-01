@@ -6,6 +6,7 @@ Important boundaries, invariants, and compatibility notes are documented here so
 """
 
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, computed_field, field_validator
 
@@ -191,7 +192,7 @@ class RagAnswerCitation(BaseModel):
 
 class RagAnswerRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
-    limit: int = Field(default=5, ge=1, le=20)
+    limit: int = Field(default=10, ge=1, le=20)
     organization_id: str | None = Field(default=None, min_length=1, max_length=100)
     collection_id: str | None = Field(default=None, min_length=1, max_length=100)
     document_id: str | None = Field(default=None, min_length=1, max_length=100)
@@ -204,12 +205,57 @@ class RagAnswerRequest(BaseModel):
             raise ValueError("query must not be blank")
         return query
 
+    @field_validator("document_id")
+    @classmethod
+    def validate_document_id(cls, value):
+        if value is None:
+            return value
+        try:
+            UUID(str(value))
+        except (ValueError, AttributeError, TypeError):
+            raise ValueError("document_id must be a valid UUID") from None
+        return value
+
 
 class RagAnswerResponse(BaseModel):
     answer: str
     insufficient_evidence: bool
     abstention_reason: str | None = None
     citations: list[RagAnswerCitation]
+    related_passages: list[RagAnswerCitation] = Field(
+        default_factory=list,
+        description=(
+            "Nearby evidence returned when the question could not be answered "
+            "but passages mention its subject. Not an answer."
+        ),
+    )
+    evidence_score: float | None = Field(
+        default=None,
+        description=(
+            "Relevance score of the best cited sentence to the question. "
+            "Null when the legacy answer path produced the answer."
+        ),
+    )
+    evidence_confidence: Literal["high", "low", "none"] | None = Field(
+        default=None,
+        description=(
+            "How strongly the cited sentence answers the question: high at or "
+            "above the high cutoff, low between the cutoffs. Null in legacy mode."
+        ),
+    )
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description=(
+            "answered when an answer was produced; partial when the request "
+            "abstained but related_passages are available; otherwise "
+            "insufficient_evidence."
+        )
+    )
+    @property
+    def status(self) -> Literal["answered", "partial", "insufficient_evidence"]:
+        if not self.insufficient_evidence:
+            return "answered"
+        return "partial" if self.related_passages else "insufficient_evidence"
 
     @computed_field(  # type: ignore[prop-decorator]
         description=(
@@ -245,6 +291,8 @@ class RagAnswerResponse(BaseModel):
     def confidence(self) -> Literal["high", "medium", "low"]:
         if self.insufficient_evidence or not self.citations:
             return "low"
+        if self.evidence_confidence == "low":
+            return "low"
         all_verified = all(c.verification_status == "verified" for c in self.citations)
         has_exact_span = any(
             getattr(c, "citation_origin", None) == "exact_source_span"
@@ -267,6 +315,17 @@ class MobileRagAnswerRequest(BaseModel):
         if not query:
             raise ValueError("query must not be blank")
         return query
+
+    @field_validator("document_id")
+    @classmethod
+    def validate_document_id(cls, value):
+        if value is None:
+            return value
+        try:
+            UUID(str(value))
+        except (ValueError, AttributeError, TypeError):
+            raise ValueError("document_id must be a valid UUID") from None
+        return value
 
 
 class MobileRagIngestRequest(BaseModel):

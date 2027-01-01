@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from bintu.api.discovery import router as discovery_router
@@ -21,12 +21,15 @@ from bintu.mcp import router as mcp_router
 from bintu.mcp.streamable import router as mcp_streamable_router
 from bintu.middleware.usage import UsageMeteringMiddleware
 from bintu.observability import RequestObservabilityMiddleware, metrics_response
+from bintu.rag import rerank
 from bintu.reader.routes import router as reader_router
 from bintu.reader.store import SnapshotStore
-from bintu.scraper.cache import TTLCache
+from bintu.scraper.cache import build_html_cache
 from bintu.security.auth import verify_api_access
 from bintu.security.rate_limit import create_rate_limiter
 from bintu.settings import Settings
+from bintu.storage.factory import StorageFactory
+from bintu.storage.postgres import PostgresClient
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -58,12 +61,18 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
                 create_supabase_client(app_settings),
                 timeout=DATABASE_TIMEOUT_SECONDS,
             )
+            application.state.storage = (
+                StorageFactory(application.state.supabase_client)
+                if application.state.supabase_client is not None
+                else None
+            )
         except Exception as error:
             logging.getLogger("bintu.database").warning(
                 "supabase_client_initialization_failed error_type=%s",
                 type(error).__name__,
             )
             application.state.supabase_client = None
+            application.state.storage = None
 
         if application.state.supabase_client is not None:
             try:
@@ -82,6 +91,10 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
                     "missing_columns": [],
                     "error": type(error).__name__,
                 }
+        if rerank.rerank_enabled():
+            application.state.rerank_warmup = asyncio.create_task(
+                asyncio.to_thread(rerank.warm_up)
+            )
         try:
             yield
         finally:
@@ -97,6 +110,19 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
                         "supabase_client_close_failed error_type=%s",
                         type(error).__name__,
                     )
+                # PostgresClient holds its own connection pool; close it on
+                # shutdown. Supabase clients have no close hook here.
+                if isinstance(client, PostgresClient):
+                    try:
+                        await asyncio.wait_for(
+                            client.close(),
+                            timeout=DATABASE_TIMEOUT_SECONDS,
+                        )
+                    except Exception as error:
+                        logging.getLogger("bintu.database").warning(
+                            "postgres_client_close_failed error_type=%s",
+                            type(error).__name__,
+                        )
 
     application = FastAPI(
         title=app_settings.service_title,
@@ -104,6 +130,9 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
         version=app_settings.service_version,
         license_info={"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
         lifespan=lifespan,
+        docs_url="/docs" if app_settings.expose_api_docs else None,
+        redoc_url="/redoc" if app_settings.expose_api_docs else None,
+        openapi_url="/openapi.json" if app_settings.expose_api_docs else None,
     )
     # /docs Authorize button: Security(api_key_scheme) / Security(bearer_scheme)
     # dependencies on the scrape routes (bintu.api.routes / bintu.mcp) make
@@ -132,11 +161,46 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
     )
     application.state.settings = app_settings
     application.state.rate_limiter = create_rate_limiter(app_settings)
-    application.state.cache = TTLCache(app_settings.cache_ttl_seconds)
+    application.state.cache = build_html_cache(app_settings.cache_ttl_seconds, app_settings.max_html_bytes)
     application.state.supabase_client = None
     application.state.reader_store = SnapshotStore()
     application.add_middleware(UsageMeteringMiddleware)
     application.add_middleware(RequestObservabilityMiddleware)
+
+    @application.middleware("http")
+    async def enforce_http_request_limits(request: Request, call_next):
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > app_settings.max_request_body_bytes:
+                    return JSONResponse(
+                        status_code=413,
+                        content={
+                            "detail": {
+                                "code": "request_too_large",
+                                "message": "The request body exceeds the maximum allowed size.",
+                                "hint": f"Maximum size is {app_settings.max_request_body_bytes} bytes.",
+                            }
+                        },
+                    )
+            except ValueError:
+                pass
+        try:
+            return await asyncio.wait_for(
+                call_next(request),
+                timeout=app_settings.request_handler_timeout_seconds,
+            )
+        except TimeoutError:
+            return JSONResponse(
+                status_code=504,
+                content={
+                    "detail": {
+                        "code": "request_timeout",
+                        "message": "The request exceeded the server processing timeout.",
+                        "hint": "Retry with a smaller request or later.",
+                    }
+                },
+            )
 
     security_headers = {
         "Strict-Transport-Security": "max-age=31536000; includeSubDomains",

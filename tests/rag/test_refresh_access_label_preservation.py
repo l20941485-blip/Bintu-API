@@ -48,9 +48,9 @@ def test_refresh_preserves_existing_access_labels(monkeypatch):
         )
 
     monkeypatch.setattr(
-        refresh_workflow,
-        "SupabaseDocumentDetailRepository",
-        _FakeDetailRepository,
+        refresh_workflow.StorageFactory,
+        "document_details",
+        lambda self, _cls=_FakeDetailRepository: _cls(self._client),
     )
     monkeypatch.setattr(refresh_workflow, "ingest_url_to_knowledge_core", ingestion)
 
@@ -90,9 +90,9 @@ def test_refresh_preserves_empty_access_labels(monkeypatch):
         )
 
     monkeypatch.setattr(
-        refresh_workflow,
-        "SupabaseDocumentDetailRepository",
-        _EmptyDetailRepository,
+        refresh_workflow.StorageFactory,
+        "document_details",
+        lambda self, _cls=_EmptyDetailRepository: _cls(self._client),
     )
     monkeypatch.setattr(refresh_workflow, "ingest_url_to_knowledge_core", ingestion)
 
@@ -117,9 +117,9 @@ def test_refresh_rejects_missing_document(monkeypatch):
             return None
 
     monkeypatch.setattr(
-        refresh_workflow,
-        "SupabaseDocumentDetailRepository",
-        _MissingDetailRepository,
+        refresh_workflow.StorageFactory,
+        "document_details",
+        lambda self, _cls=_MissingDetailRepository: _cls(self._client),
     )
 
     with pytest.raises(HTTPException) as raised:
@@ -161,9 +161,9 @@ def test_refresh_preserves_stored_chunking_settings(monkeypatch):
         )
 
     monkeypatch.setattr(
-        refresh_workflow,
-        "SupabaseDocumentDetailRepository",
-        _ChunkedDetailRepository,
+        refresh_workflow.StorageFactory,
+        "document_details",
+        lambda self, _cls=_ChunkedDetailRepository: _cls(self._client),
     )
     monkeypatch.setattr(refresh_workflow, "ingest_url_to_knowledge_core", ingestion)
 
@@ -205,9 +205,9 @@ def test_refresh_falls_back_for_legacy_chunking_settings(monkeypatch):
         )
 
     monkeypatch.setattr(
-        refresh_workflow,
-        "SupabaseDocumentDetailRepository",
-        _LegacyDetailRepository,
+        refresh_workflow.StorageFactory,
+        "document_details",
+        lambda self, _cls=_LegacyDetailRepository: _cls(self._client),
     )
     monkeypatch.setattr(refresh_workflow, "ingest_url_to_knowledge_core", ingestion)
 

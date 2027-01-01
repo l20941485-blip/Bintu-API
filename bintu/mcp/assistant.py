@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 from fastapi import HTTPException, Request
 from postgrest.exceptions import APIError
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from bintu.access.models import AccessContext
 from bintu.api.dependencies import (
@@ -29,17 +29,11 @@ from bintu.mcp.schemas import TOOL_NAME
 from bintu.metering.enforcement import enforce_entitlement
 from bintu.metering.models import UsageEvent
 from bintu.metering.service import queue_usage_event
-from bintu.rag.answer import RagAnswerService
+from bintu.rag.answer_factory import build_rag_answer_service
 from bintu.rag.ingestion_workflow import ingest_public_knowledge
 from bintu.rag.refresh_workflow import refresh_user_knowledge
-from bintu.rag.retrieval import RagRetrievalService
-from bintu.rag.supabase import (
-    SupabaseDocumentDeletionRepository,
-    SupabaseDocumentDetailRepository,
-    SupabaseDocumentRepository,
-)
-from bintu.rag.supabase_retrieval import SupabaseRetrievalRepository
 from bintu.settings import Settings
+from bintu.storage import StorageFactory
 
 CHAT_TOOL_NAME = "assist"
 CHAT_TOOL_TITLE = "Bintu Assist"
@@ -139,7 +133,19 @@ class AssistantArguments(BaseModel):
     max_tokens: int = Field(default=6000, ge=100, le=50000)
     limit: int = Field(default=5, ge=1, le=20)
     offset: int = Field(default=0, ge=0)
+    summary_mode: Literal["none", "leading", "key_sentences"] = "none"
+    summary_sentence_count: int = Field(default=3, ge=1, le=10)
 
+    @field_validator("document_id")
+    @classmethod
+    def _validate_document_id(cls, value):
+        if value is None:
+            return value
+        try:
+            uuid.UUID(str(value))
+        except (ValueError, AttributeError, TypeError):
+            raise ValueError("document_id must be a valid UUID") from None
+        return value
     @model_validator(mode="after")
     def _validate_action(self) -> AssistantArguments:
         if self.url is not None:
@@ -333,6 +339,139 @@ def _tool_payload(result: dict[str, object]) -> dict[str, object]:
     return {}
 
 
+def _summary_text(payload: Any) -> str:
+    """Join extractive summary sentences; mirrors the extraction helper without importing it."""
+    if not isinstance(payload, dict):
+        return ""
+    parts: list[str] = []
+    for item in payload.get("sentences") or []:
+        text = item.get("text") if isinstance(item, dict) else item
+        if isinstance(text, str) and text.strip():
+            parts.append(text.strip())
+    return "\n\n".join(parts)
+
+
+_INTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("delete_document", re.compile(r"\b(delete|remove|erase)\b")),
+    ("refresh_document", re.compile(r"\b(refresh|re-?fetch|re-?index|update)\b")),
+    ("inspect_document", re.compile(r"\b(inspect|details?|info about)\b")),
+    ("add_to_knowledge", re.compile(r"\b(add|ingest|save|store)\b")),
+    ("summarize", re.compile(r"\b(summari[sz]e|summary|overview|tl;?dr)\b")),
+    (
+        "list_documents",
+        re.compile(r"\b(list|show|what)\b.*\b(documents?|docs|knowledge base|library)\b"),
+    ),
+)
+_LATEST = re.compile(r"\b(latest|newest|last|most recent)\b")
+_DOC_WORD = re.compile(r"\b(documents?|docs?|knowledge|library)\b")
+_DOC_INTENTS = {"delete_document", "refresh_document", "inspect_document"}
+
+
+def _classify_intent(lowered: str, url: str | None, has_doc_id: bool = False) -> str:
+    doc_ref = has_doc_id or bool(_DOC_WORD.search(lowered))
+    for name, pattern in _INTENT_PATTERNS:
+        if not pattern.search(lowered):
+            continue
+        if name in _DOC_INTENTS and not doc_ref:
+            continue
+        if name == "add_to_knowledge" and not (url or doc_ref):
+            continue
+        return name
+    if url:
+        return "summarize"
+    return "ask_document" if doc_ref else "unknown"
+
+
+def _resolve_document(message: str, documents: list[dict[str, Any]]) -> dict[str, Any]:
+    explicit = _extract_document_id(message)
+    if explicit:
+        return {"document_id": explicit}
+    if not documents:
+        return {"error": "empty"}
+    lowered = message.lower()
+    if _LATEST.search(lowered) or len(documents) == 1:
+        newest = max(documents, key=lambda d: str(d.get("updated_at") or ""))
+        return {"document_id": newest["document_id"]}
+    matches = [
+        d
+        for d in documents
+        if (d.get("title") or "").strip()
+        and (
+            d["title"].lower() in lowered
+            or str(d.get("canonical_url") or "").lower() in lowered
+        )
+    ]
+    if len(matches) == 1:
+        return {"document_id": matches[0]["document_id"]}
+    return {"error": "ambiguous", "candidates": matches or documents}
+
+
+def _unwrap(result: dict[str, Any]) -> dict[str, Any]:
+    inner = result.get("result")
+    return inner if isinstance(inner, dict) else result
+
+
+def _with_assist_meta(
+    result: dict[str, Any], intent: str, summary: str, status: str | None = None
+) -> dict[str, Any]:
+    inner = _unwrap(result)
+    payload = dict(_tool_payload(inner))
+    if status is None:
+        if inner.get("isError"):
+            status = "error"
+        elif payload.get("requires_user_action"):
+            status = "needs_clarification"
+        else:
+            status = "ok"
+    payload["assist"] = {"intent": intent, "status": status, "summary": summary}
+    wrapped = _tool_result(payload)
+    wrapped["isError"] = bool(inner.get("isError"))
+    return wrapped
+
+
+def _clarify(intent: str, message: str, **extra: Any) -> dict[str, Any]:
+    payload = {"message": message, "requires_user_action": True, **extra}
+    return _with_assist_meta(_tool_result(payload), intent, message)
+
+
+async def _pick_document(run, message: str, intent: str):
+    explicit = _extract_document_id(message)
+    if explicit:
+        return explicit, None
+    listing = await run(
+        {
+            "domain": "knowledge",
+            "action": "manage_knowledge",
+            "operation": "list",
+            "limit": 20,
+            "offset": 0,
+        }
+    )
+    inner = _unwrap(listing)
+    if inner.get("isError"):
+        return None, _with_assist_meta(listing, intent, "Could not read your knowledge base.")
+    documents = list(_tool_payload(inner).get("documents") or [])
+    picked = _resolve_document(message, documents)
+    if "document_id" in picked:
+        return picked["document_id"], None
+    if picked["error"] == "empty":
+        return None, _clarify(
+            intent, "Your knowledge base is empty. Provide a public URL to add."
+        )
+    return None, _clarify(
+        intent,
+        "Which document do you mean?",
+        documents=[
+            {
+                "document_id": d.get("document_id"),
+                "title": d.get("title"),
+                "canonical_url": d.get("canonical_url"),
+            }
+            for d in picked["candidates"]
+        ],
+    )
+
+
 async def call_chat_tool(
     request: Request,
     settings: Settings,
@@ -342,7 +481,7 @@ async def call_chat_tool(
     """Handle a natural-language Bintu chat request."""
     try:
         arguments = ChatArguments(**(params.get("arguments") or {}))
-    except Exception as error:
+    except Exception:
         return build_mcp_tool_error_result(
             ToolError(
                 code="invalid_arguments",
@@ -354,303 +493,61 @@ async def call_chat_tool(
 
     message = arguments.message.strip()
     lowered = message.lower()
+    url = _extract_url(message)
+    explicit_id = _extract_document_id(message)
+    intent = _classify_intent(lowered, url, bool(explicit_id))
 
-    url = None
-    for token in message.split():
-        candidate = token.strip("(),[]{}\"'")
-        if candidate.startswith(("http://", "https://")):
-            url = candidate
-            break
+    async def run(args: dict[str, Any]) -> dict[str, Any]:
+        return await call_assistant_tool(request, settings, request_id, {"arguments": args})
 
-    wants_summary = any(
-        phrase in lowered
-        for phrase in ("summarize", "summary", "what is this about", "overview")
-    )
-
-    if url and wants_summary:
-        assistant_params = {
-            "arguments": {
-                "domain": "knowledge",
-                "action": "add_knowledge",
+    if intent == "summarize" and url:
+        result = await run(
+            {
+                "domain": "extraction",
+                "action": "scrape",
                 "url": url,
+                "summary_mode": "key_sentences",
+                "summary_sentence_count": 5,
             }
-        }
-        ingestion = await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            assistant_params,
         )
-        ingestion_payload = _tool_payload(ingestion)
-        document_id = ingestion_payload.get("document_id")
-        if not document_id:
-            return ingestion
+        inner = _unwrap(result)
+        if inner.get("isError"):
+            return _with_assist_meta(result, "summarize_url", "Could not fetch that page.")
+        payload = dict(_tool_payload(inner))
+        extractive = payload.get("extractive_summary") or (
+            payload.get("content_cleaning") or {}
+        ).get("extractive_summary")
+        text = _summary_text(extractive)
+        if text:
+            payload["summary_text"] = text
+            note = "Key sentences selected from the page (extractive). Nothing was saved."
+        else:
+            note = "Page content returned; no summary sentences could be selected. Nothing was saved."
+        return _with_assist_meta(_tool_result(payload), "summarize_url", note)
 
-        answer_params = {
-            "arguments": {
-                "domain": "knowledge",
-                "action": "ask_knowledge",
-                "document_id": document_id,
-                "query": "Provide a comprehensive grounded summary of this document.",
-                "mode": "summary",
-            }
-        }
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            answer_params,
-        )
-
-    if wants_summary or "uploaded document" in lowered:
-        list_params = {
-            "arguments": {
-                "domain": "knowledge",
-                "action": "manage_knowledge",
-                "operation": "list",
-                "limit": 20,
-                "offset": 0,
-            }
-        }
-        listing = await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            list_params,
-        )
-        listing_payload = _tool_payload(listing)
-        documents = listing_payload.get("documents") or []
-
-        if not documents:
-            return _tool_result(
-                {
-                    "message": "Your knowledge base is empty. Provide a public URL to add and summarize.",
-                    "requires_user_action": True,
-                }
-            )
-
-        if len(documents) > 1:
-            return _tool_result(
-                {
-                    "message": "Which document would you like me to summarize?",
-                    "documents": [
-                        {
-                            "document_id": document.get("document_id"),
-                            "title": document.get("title"),
-                            "canonical_url": document.get("canonical_url"),
-                        }
-                        for document in documents
-                    ],
-                    "requires_user_action": True,
-                }
-            )
-
-        document_id = documents[0]["document_id"]
-        answer_params = {
-            "arguments": {
-                "domain": "knowledge",
-                "action": "ask_knowledge",
-                "document_id": document_id,
-                "query": "Provide a comprehensive grounded summary of this document.",
-                "mode": "summary",
-            }
-        }
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            answer_params,
-        )
-
-    wants_ingestion = any(
-        phrase in lowered
-        for phrase in (
-            "add to my knowledge base",
-            "add to knowledge base",
-            "add this to my knowledge base",
-            "ingest into my knowledge base",
-            "ingest to my knowledge base",
-            "save to my knowledge base",
-            "store in my knowledge base",
-        )
-    )
-
-    if url and wants_ingestion:
-        assistant_params = {
-            "arguments": {
-                "domain": "knowledge",
-                "action": "add_knowledge",
-                "url": url,
-            }
-        }
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            assistant_params,
-        )
-
-    wants_ingestion = any(
-        phrase in lowered
-        for phrase in (
-            "add to my knowledge base",
-            "add to knowledge base",
-            "add this to my knowledge base",
-            "ingest into my knowledge base",
-            "ingest to my knowledge base",
-            "save to my knowledge base",
-            "store in my knowledge base",
-        )
-    ) or bool(
-        re.search(
-            r"\b(?:add|ingest|save|store)\b.*\bto\s+(?:my\s+)?knowledge\s+base\b",
-            lowered,
-            flags=re.IGNORECASE,
-        )
-    )
-
-    if wants_ingestion:
-        url = _extract_url(message)
+    if intent == "add_to_knowledge":
         if not url:
-            return _tool_result(
-                {
-                    "message": (
-                        "Provide an absolute public HTTP or HTTPS URL to add "
-                        "to your knowledge base."
-                    ),
-                    "requires_user_action": True,
-                }
+            return _clarify(
+                intent,
+                "Provide an absolute public HTTP or HTTPS URL to add to your knowledge base.",
             )
+        result = await run({"domain": "knowledge", "action": "add_knowledge", "url": url})
+        return _with_assist_meta(result, intent, "Added the page to your knowledge base.")
 
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            {
-                "arguments": {
-                    "domain": "knowledge",
-                    "action": "add_knowledge",
-                    "url": url,
-                }
-            },
+    if intent == "list_documents":
+        result = await run(
+            {"domain": "knowledge", "action": "manage_knowledge", "operation": "list"}
         )
+        return _with_assist_meta(result, intent, "Listed your documents.")
 
-    if any(
-        phrase in lowered
-        for phrase in (
-            "list my knowledge base",
-            "list my documents",
-            "show my knowledge base",
-            "show my documents",
-            "what documents do i have",
-        )
-    ):
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            {
-                "arguments": {
-                    "domain": "knowledge",
-                    "action": "manage_knowledge",
-                    "operation": "list",
-                }
-            },
-        )
-
-    document_id = _extract_document_id(message)
-
-    wants_inspect = any(
-        phrase in lowered
-        for phrase in (
-            "inspect document",
-            "show document details",
-            "document details for",
-            "inspect knowledge document",
-        )
-    )
-
-    if wants_inspect:
-        if not document_id:
-            return _tool_result(
-                {
-                    "message": "Provide the document ID to inspect.",
-                    "requires_user_action": True,
-                }
-            )
-
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            {
-                "arguments": {
-                    "domain": "knowledge",
-                    "action": "manage_knowledge",
-                    "operation": "inspect",
-                    "document_id": document_id,
-                }
-            },
-        )
-
-    wants_refresh = any(
-        phrase in lowered
-        for phrase in (
-            "refresh document",
-            "refresh knowledge document",
-            "update document from source",
-            "re-fetch document",
-        )
-    )
-
-    if wants_refresh:
-        if not document_id:
-            return _tool_result(
-                {
-                    "message": "Provide the document ID to refresh.",
-                    "requires_user_action": True,
-                }
-            )
-
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            {
-                "arguments": {
-                    "domain": "knowledge",
-                    "action": "manage_knowledge",
-                    "operation": "refresh",
-                    "document_id": document_id,
-                }
-            },
-        )
-
-    wants_delete = any(
-        phrase in lowered
-        for phrase in (
-            "delete document",
-            "remove document",
-            "delete from my knowledge base",
-            "remove from my knowledge base",
-        )
-    )
-
-    if wants_delete:
-        if not document_id:
-            return _tool_result(
-                {
-                    "message": (
-                        "Provide the document ID to delete. Deletion requires "
-                        "explicit confirmation."
-                    ),
-                    "requires_user_action": True,
-                }
-            )
-
-        if "confirm" not in lowered:
-            return _tool_result(
-                {
+    if intent in {"inspect_document", "refresh_document", "delete_document"}:
+        document_id, early = await _pick_document(run, message, intent)
+        if early:
+            return early
+        operation = intent.split("_")[0]
+        if operation == "delete":
+            if not explicit_id or "confirm" not in lowered:
+                payload = {
                     "message": (
                         "To permanently delete this document, reply: "
                         f"'Delete document {document_id} and confirm.'"
@@ -658,55 +555,58 @@ async def call_chat_tool(
                     "document_id": document_id,
                     "requires_user_action": True,
                 }
-            )
-
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
-            {
-                "arguments": {
+                return _with_assist_meta(
+                    _tool_result(payload),
+                    intent,
+                    "Deletion needs your confirmation.",
+                    status="needs_confirmation",
+                )
+            result = await run(
+                {
                     "domain": "knowledge",
                     "action": "manage_knowledge",
                     "operation": "delete",
                     "document_id": document_id,
                     "confirm": True,
                 }
-            },
-        )
-
-    if document_id and any(
-        phrase in lowered
-        for phrase in (
-            "what does document",
-            "answer from document",
-            "ask about document",
-            "query document",
-        )
-    ):
-        query = message
-        return await call_assistant_tool(
-            request,
-            settings,
-            request_id,
+            )
+            return _with_assist_meta(result, intent, "Deleted the document.")
+        result = await run(
             {
-                "arguments": {
-                    "domain": "knowledge",
-                    "action": "ask_knowledge",
-                    "document_id": document_id,
-                    "query": query,
-                }
-            },
+                "domain": "knowledge",
+                "action": "manage_knowledge",
+                "operation": operation,
+                "document_id": document_id,
+            }
         )
+        return _with_assist_meta(result, intent, f"Completed {operation} on the document.")
 
-    return _tool_result(
-        {
-            "message": (
-                "I can summarize, explain, or answer questions about a public URL. "
-                "I can also answer questions from a document in your knowledge base."
-            ),
-            "requires_user_action": True,
-        }
+    if intent in {"summarize", "ask_document"}:
+        document_id, early = await _pick_document(run, message, intent)
+        if early:
+            return early
+        is_summary = intent == "summarize"
+        result = await run(
+            {
+                "domain": "knowledge",
+                "action": "ask_knowledge",
+                "document_id": document_id,
+                "query": (
+                    "Provide a comprehensive grounded summary of this document."
+                    if is_summary
+                    else message
+                ),
+                "mode": "summary" if is_summary else "question",
+            }
+        )
+        label = "summarize_document" if is_summary else "ask_document"
+        return _with_assist_meta(result, label, "Answered from your document.")
+
+    return _clarify(
+        "unknown",
+        "I can summarize a public URL, add a page to your knowledge base, list, "
+        "inspect, refresh or delete your documents, and answer questions from a "
+        "document. Deletion requires explicit confirmation.",
     )
 
 
@@ -842,7 +742,7 @@ async def _call_assistant_tool_impl(
             )
 
         if arguments.operation == "list":
-            repository = SupabaseDocumentRepository(supabase_client)
+            repository = StorageFactory(supabase_client).documents()
             try:
                 documents, total = await repository.list_documents(
                     access_context=access_context,
@@ -877,7 +777,7 @@ async def _call_assistant_tool_impl(
             )
 
         if arguments.operation == "delete":
-            repository = SupabaseDocumentDeletionRepository(supabase_client)
+            repository = StorageFactory(supabase_client).document_deletion()
             try:
                 deleted = await repository.delete_document(
                     access_context=access_context,
@@ -938,7 +838,7 @@ async def _call_assistant_tool_impl(
                 }
             )
 
-        repository = SupabaseDocumentDetailRepository(supabase_client)
+        repository = StorageFactory(supabase_client).document_details()
         try:
             details = await repository.get_document_details(
                 access_context=access_context,
@@ -1050,6 +950,14 @@ async def _call_assistant_tool_impl(
             "url": arguments.url,
             "mode": "scrape",
             "max_tokens": arguments.max_tokens,
+            **(
+                {
+                    "summary_mode": arguments.summary_mode,
+                    "summary_sentence_count": arguments.summary_sentence_count,
+                }
+                if arguments.summary_mode != "none"
+                else {}
+            ),
         }
         from bintu.mcp.streamable import _tools_call_result
 
@@ -1098,9 +1006,7 @@ async def _call_assistant_tool_impl(
             "Upgrade your plan or wait for the next billing period.",
         )
 
-    repository = SupabaseRetrievalRepository(supabase_client)
-    retrieval = RagRetrievalService(repository)
-    answer_service = RagAnswerService(retrieval)
+    answer_service = build_rag_answer_service(supabase_client)
 
     try:
         answer = await answer_service.answer(
@@ -1132,6 +1038,28 @@ async def _call_assistant_tool_impl(
             "answer": answer.answer,
             "insufficient_evidence": answer.insufficient_evidence,
             "abstention_reason": answer.abstention_reason,
+            "evidence_score": getattr(answer, "evidence_score", None),
+            "evidence_confidence": getattr(answer, "confidence", None),
+            "status": (
+                "answered"
+                if not answer.insufficient_evidence
+                else ("partial" if answer.related_passages else "insufficient_evidence")
+            ),
+            "related_passages": [
+                {
+                    "chunk_id": citation.chunk_id,
+                    "revision_id": citation.revision_id,
+                    "document_id": citation.document_id,
+                    "source_url": citation.source_url,
+                    "final_url": citation.final_url,
+                    "heading_path": list(citation.heading_path),
+                    "char_start": citation.char_start,
+                    "char_end": citation.char_end,
+                    "quote": citation.quote,
+                    "citation_origin": citation.citation_origin,
+                }
+                for citation in answer.related_passages
+            ],
             "citations": [
                 {
                     "chunk_id": citation.chunk_id,
