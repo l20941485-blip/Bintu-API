@@ -6,7 +6,7 @@ redis==8.2.1
 playwright==1.64.1
 supabase==2.34.1
 httpx==0.28.1
-trafilatura==2.3.1
+trafilatura==2.4.0
 starlette==1.10.0
 python-dotenv
 idna==3.20
