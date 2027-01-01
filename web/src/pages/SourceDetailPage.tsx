@@ -48,7 +48,7 @@ export function SourceDetailPage() {
           onRetry={() => refetch()}
         />
         <Link
-          to=\"/app\"
+          to="/app"
           onClick={backToWorkspace}
           className="inline-block mt-4 text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline"
         >
@@ -100,7 +100,7 @@ export function SourceDetailPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <Link
-        to=\"/app\"
+        to="/app"
           onClick={backToWorkspace}
         className="inline-block mb-6 text-sm text-primary-600 dark:text-[#8AB4F8] hover:underline"
       >
