@@ -36,14 +36,17 @@ async def close_auth_client() -> None:
 
 def _supabase_auth_config(request: Request) -> tuple[str, str]:
     settings = getattr(request.app.state, "settings", None)
-    supabase_url = (getattr(settings, "supabase_url", "") or "").strip().rstrip("/")
+    from bintu.settings import resolve_auth_base_url
+
+    auth_url = resolve_auth_base_url(settings)
+    custom_auth = bool((getattr(settings, "auth_url", "") or "").strip())
     supabase_anon_key = (getattr(settings, "supabase_anon_key", "") or "").strip()
-    if not supabase_url or not supabase_anon_key:
+    if not auth_url or not (supabase_anon_key or custom_auth):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Supabase authentication is not configured on the server.",
         )
-    return supabase_url, supabase_anon_key
+    return auth_url, supabase_anon_key
 
 
 def _extract_bearer_token(request: Request) -> str | None:
@@ -95,9 +98,9 @@ async def _post_supabase_auth(
 
 @router.post("/signin")
 async def sign_in(payload: AuthCredentials, request: Request) -> dict:
-    supabase_url, anon_key = _supabase_auth_config(request)
+    auth_url, anon_key = _supabase_auth_config(request)
     return await _post_supabase_auth(
-        f"{supabase_url}/auth/v1/token?grant_type=password",
+        f"{auth_url}/token?grant_type=password",
         headers={"apikey": anon_key, "Content-Type": "application/json"},
         json_payload={"email": payload.email, "password": payload.password},
         fallback_error="Invalid email or password.",
@@ -106,9 +109,9 @@ async def sign_in(payload: AuthCredentials, request: Request) -> dict:
 
 @router.post("/signup")
 async def sign_up(payload: AuthCredentials, request: Request) -> dict:
-    supabase_url, anon_key = _supabase_auth_config(request)
+    auth_url, anon_key = _supabase_auth_config(request)
     return await _post_supabase_auth(
-        f"{supabase_url}/auth/v1/signup",
+        f"{auth_url}/signup",
         headers={"apikey": anon_key, "Content-Type": "application/json"},
         json_payload={"email": payload.email, "password": payload.password},
         fallback_error="Unable to create account.",
@@ -117,13 +120,13 @@ async def sign_up(payload: AuthCredentials, request: Request) -> dict:
 
 @router.post("/signout")
 async def sign_out(request: Request) -> dict:
-    supabase_url, anon_key = _supabase_auth_config(request)
+    auth_url, anon_key = _supabase_auth_config(request)
     token = _extract_bearer_token(request)
     if token:
         client = _get_auth_client()
         try:
             resp = await client.post(
-                f"{supabase_url}/auth/v1/logout",
+                f"{auth_url}/logout",
                 headers={
                     "apikey": anon_key,
                     "Authorization": f"Bearer {token}",
@@ -140,14 +143,14 @@ async def sign_out(request: Request) -> dict:
 
 @router.get("/session")
 async def get_session(request: Request) -> dict:
-    supabase_url, anon_key = _supabase_auth_config(request)
+    auth_url, anon_key = _supabase_auth_config(request)
     token = _extract_bearer_token(request)
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token.")
     client = _get_auth_client()
     try:
         resp = await client.get(
-            f"{supabase_url}/auth/v1/user",
+            f"{auth_url}/user",
             headers={
                 "apikey": anon_key,
                 "Authorization": f"Bearer {token}",

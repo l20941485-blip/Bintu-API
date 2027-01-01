@@ -158,6 +158,16 @@ _jwks_clients: dict[str, jwt.PyJWKClient] = {}
 _confirmed_users: dict[str, float] = {}
 
 
+def _auth_base(settings):
+    from bintu.settings import resolve_auth_base_url
+
+    return resolve_auth_base_url(settings)
+
+
+def _insecure_http_allowed(settings) -> bool:
+    return bool(getattr(settings, "auth_allow_insecure_http", False))
+
+
 def _jwks_client(base_url: str) -> jwt.PyJWKClient:
     with _state_lock:
         client = _jwks_clients.get(base_url)
@@ -231,7 +241,9 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
             headers={"WWW-Authenticate": _bearer_challenge_header(request, "Bearer")},
         )
 
-    if not settings.supabase_url or not settings.supabase_anon_key:
+    if not _auth_base(settings) or not (
+        settings.supabase_anon_key or getattr(settings, "auth_url", "")
+    ):
         raise HTTPException(
             status_code=503,
             detail={
@@ -241,7 +253,7 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
         )
 
     try:
-        parsed_url = urlsplit(settings.supabase_url)
+        parsed_url = urlsplit(getattr(settings, "auth_url", "") or settings.supabase_url)
     except ValueError as error:
         logger.error("invalid_supabase_url_configuration")
         raise HTTPException(
@@ -257,7 +269,7 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
     }
     invalid_url = (
         not parsed_url.hostname
-        or (parsed_url.scheme != "https" and not local_http)
+        or (parsed_url.scheme != "https" and not local_http and not _insecure_http_allowed(settings))
         or parsed_url.path not in {"", "/"}
         or bool(parsed_url.query or parsed_url.fragment or parsed_url.username or parsed_url.password)
     )
@@ -280,13 +292,17 @@ def verify_supabase_user(request: Request, settings: Settings) -> str:
             },
         )
 
-    verified_subject = _locally_verified_subject(token, settings.supabase_url)
+    verified_subject = (
+        None
+        if getattr(settings, "auth_url", "")
+        else _locally_verified_subject(token, settings.supabase_url)
+    )
     if verified_subject and _email_confirmed_recently(verified_subject):
         return verified_subject
 
     try:
         auth_request = URLRequest(
-            f"{settings.supabase_url}/auth/v1/user",
+            f"{_auth_base(settings)}/user",
             headers={
                 "apikey": settings.supabase_anon_key,
                 "Authorization": f"Bearer {token}",
@@ -397,7 +413,7 @@ def verify_supabase_email(request: Request, settings: Settings) -> str:
     )
     try:
         auth_request = URLRequest(
-            f"{settings.supabase_url}/auth/v1/user",
+            f"{_auth_base(settings)}/user",
             headers={
                 "apikey": settings.supabase_anon_key,
                 "Authorization": f"Bearer {token.strip()}",
