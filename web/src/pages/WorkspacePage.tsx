@@ -32,6 +32,7 @@ import { IngestionHub } from './workspace/IngestionHub';
 import type { IngestTab, UploadQueueItem } from './workspace/ingestTypes';
 import { CitationBadge } from './workspace/CitationBadge';
 import { toSourceView, sourceMetaById } from './workspace/sourceView';
+import { signOutEverywhere } from '../lib/signOut';
 
 type DrawerKind = 'auth' | 'diag' | null;
 type AuthMode = 'signin' | 'signup';
@@ -728,27 +729,11 @@ export function WorkspacePage() {
   };
 
   const handleSignOut = async () => {
-    const baseUrl = apiBase.replace(/\/+$/, '');
-    if (token) {
-      try {
-        await fetchWithTimeout(
-          `${baseUrl}/api/v1/auth/signout`,
-          {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-          },
-          5000
-        );
-      } catch {
-        // Proceed with clearing local session
-      }
-    }
+    await signOutEverywhere();
     setToken('');
     setUserEmail('');
     localStorage.removeItem(STORAGE_KEYS.token);
     localStorage.removeItem(STORAGE_KEYS.userEmail);
-    await supabase.auth.signOut().catch(() => {});
-    queryClient.clear();
     pushToast('Signed out', 'info');
   };
 

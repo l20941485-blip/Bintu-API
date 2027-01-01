@@ -1,0 +1,52 @@
+name: standalone-compose-smoke
+
+on:
+  pull_request:
+    paths:
+      - "docker-compose.standalone.yml"
+      - "standalone/**"
+      - "supabase/migrations/**"
+      - "Dockerfile"
+      - ".github/workflows/standalone-compose-smoke.yml"
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start stack
+        run: docker compose -f docker-compose.yml -f docker-compose.standalone.yml up -d --build
+
+      - name: Wait for API health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/healthz; then exit 0; fi
+            sleep 5
+          done
+          echo "API never became healthy" >&2
+          exit 1
+
+      - name: GoTrue signup issues a token
+        run: |
+          curl -fsS -X POST http://127.0.0.1:9999/signup \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-password-123"}' \
+            | tee signup.json
+          python3 -c "import json; assert json.load(open('signup.json')).get('access_token')"
+
+      - name: User landed in auth.users
+        run: |
+          n=$(docker compose -f docker-compose.yml -f docker-compose.standalone.yml exec -T postgres \
+            psql -U bintu -d bintu_standalone -tAc "select count(*) from auth.users")
+          test "$n" -ge 1
+
+      - name: Dump logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.standalone.yml logs --no-color
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.standalone.yml down -v

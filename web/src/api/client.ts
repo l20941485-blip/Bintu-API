@@ -55,6 +55,9 @@ export function clearStoredAuthState(): void {
   try {
     window.localStorage?.removeItem(BEARER_TOKEN_STORAGE_KEY);
     window.localStorage?.removeItem(USER_EMAIL_STORAGE_KEY);
+    window.localStorage?.removeItem('bintu_rag_threads_v2');
+    window.localStorage?.removeItem('bintu_rag_active_thread_v2');
+    window.localStorage?.removeItem('bintu_rag_selected_source_v1');
     window.sessionStorage?.removeItem(API_KEY_STORAGE_KEY);
   } catch {
     // ignore storage errors

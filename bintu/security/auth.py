@@ -423,7 +423,7 @@ def verify_supabase_email(request: Request, settings: Settings) -> str:
         with urlopen(auth_request, timeout=5) as response:
             body = response.read(65537)
         user = json.loads(body) if len(body) <= 65536 else None
-    except (ValueError, OSError) as error:
+    except (HTTPError, URLError, TimeoutError, ValueError, OSError) as error:
         logger.warning("supabase_email_lookup_failed error_type=%s", type(error).__name__)
         raise unavailable from error
     if not isinstance(user, dict):

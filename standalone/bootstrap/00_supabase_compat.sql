@@ -3,8 +3,10 @@
 -- Supabase-compatible shims that the Bintu migrations expect when running on
 -- plain PostgreSQL 16 + pgvector.
 --
--- This is temporary scaffolding for workstream 1. It will be replaced by
--- workstream 3's native auth implementation.
+-- The role password is applied separately by run-migrations.sh so this file
+-- remains executable by both psql and Python database clients.
+-- With GoTrue (Supabase Auth) in the stack, GoTrue creates auth.users itself;
+-- 01_auth_users_stub.sql provides a minimal table only for plain-Postgres CI.
 
 -- ============================================================================
 -- Roles (NOLOGIN, created only if they do not already exist)
@@ -33,20 +35,6 @@ CREATE SCHEMA IF NOT EXISTS extensions;
 
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
 GRANT USAGE ON SCHEMA extensions TO anon, authenticated, service_role;
-
--- ============================================================================
--- Table auth.users (columns referenced by Bintu migrations)
---
--- Columns referenced:
---   id uuid primary key            -- referenced as FK target from public.users.id
---                                    (20261202120000_bintu_v1_foundation.sql:27)
---   email text                     -- read by privacy_controls (20261220150000:240)
---                                    and deleted by privacy_controls (20261220150000:263)
--- ============================================================================
-CREATE TABLE IF NOT EXISTS auth.users (
-    id    uuid primary key,
-    email text
-);
 
 -- ============================================================================
 -- auth.uid() -- returns the current request's user id (uuid) or NULL
@@ -118,3 +106,18 @@ $$;
 -- ============================================================================
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.role() TO anon, authenticated, service_role;
+
+-- ============================================================================
+-- Supabase Auth (GoTrue) owner role
+-- ============================================================================
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_auth_admin') THEN
+        CREATE ROLE supabase_auth_admin LOGIN NOINHERIT CREATEROLE PASSWORD 'bintu_auth';
+    END IF;
+END $$;
+
+ALTER ROLE supabase_auth_admin SET search_path = auth;
+ALTER SCHEMA auth OWNER TO supabase_auth_admin;
+ALTER FUNCTION auth.uid() OWNER TO supabase_auth_admin;
+ALTER FUNCTION auth.role() OWNER TO supabase_auth_admin;

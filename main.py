@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from bintu.api.discovery import router as discovery_router
@@ -130,6 +130,9 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
         version=app_settings.service_version,
         license_info={"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
         lifespan=lifespan,
+        docs_url="/docs" if app_settings.expose_api_docs else None,
+        redoc_url="/redoc" if app_settings.expose_api_docs else None,
+        openapi_url="/openapi.json" if app_settings.expose_api_docs else None,
     )
     # /docs Authorize button: Security(api_key_scheme) / Security(bearer_scheme)
     # dependencies on the scrape routes (bintu.api.routes / bintu.mcp) make
@@ -163,6 +166,41 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
     application.state.reader_store = SnapshotStore()
     application.add_middleware(UsageMeteringMiddleware)
     application.add_middleware(RequestObservabilityMiddleware)
+
+    @application.middleware("http")
+    async def enforce_http_request_limits(request: Request, call_next):
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > app_settings.max_request_body_bytes:
+                    return JSONResponse(
+                        status_code=413,
+                        content={
+                            "detail": {
+                                "code": "request_too_large",
+                                "message": "The request body exceeds the maximum allowed size.",
+                                "hint": f"Maximum size is {app_settings.max_request_body_bytes} bytes.",
+                            }
+                        },
+                    )
+            except ValueError:
+                pass
+        try:
+            return await asyncio.wait_for(
+                call_next(request),
+                timeout=app_settings.request_handler_timeout_seconds,
+            )
+        except TimeoutError:
+            return JSONResponse(
+                status_code=504,
+                content={
+                    "detail": {
+                        "code": "request_timeout",
+                        "message": "The request exceeded the server processing timeout.",
+                        "hint": "Retry with a smaller request or later.",
+                    }
+                },
+            )
 
     security_headers = {
         "Strict-Transport-Security": "max-age=31536000; includeSubDomains",

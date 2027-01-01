@@ -37,7 +37,10 @@ def _unavailable() -> HTTPException:
 
 
 def quotas_enforced() -> bool:
-    return os.environ.get("BINTU_ENFORCE_QUOTAS", "").strip().lower() in {"1", "true", "yes"}
+    explicit = os.environ.get("BINTU_ENFORCE_QUOTAS", "").strip().lower()
+    if explicit:
+        return explicit in {"1", "true", "yes", "on"}
+    return is_production()
 
 
 async def _rpc_check(

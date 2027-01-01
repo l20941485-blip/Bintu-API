@@ -11,7 +11,7 @@ if [[ "$done_marker" == "t" ]]; then
     exit 0
 fi
 
-bash standalone/bootstrap/run-migrations.sh "$DSN"
+bash standalone/bootstrap/run-migrations.sh "$DSN" migrations
 
 psql -v ON_ERROR_STOP=1 "$DSN" -c \
   "create schema if not exists bintu_internal;

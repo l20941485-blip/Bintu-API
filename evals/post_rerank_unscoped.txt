@@ -1,0 +1,157 @@
+FAIL ent-banjul-mayor 14.1s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL ent-python-creator 1.1s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL num-dakar-pop 1.1s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL num-banjul-pop 4.7s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL num-banjul-area 2.0s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL abs-worldcup 2.8s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL abs-mars 3.0s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+SKIP rf-inst-method (needs_review)
+SKIP rf-inst-limit (needs_review)
+SKIP rf-inst-fact (needs_review)
+SKIP rf-inst-policy (needs_review)
+SKIP rf-inst-table (needs_review)
+SKIP rf-multi-hop (needs_review)
+SKIP rf-near-miss (needs_review)
+SKIP rf-contradiction (needs_review)
+FAIL rf-fact-transformer-bleu 3.7s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL rf-fact-transformer-improvement 3.3s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL rf-fact-transformer-task 2.9s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+SKIP rf-method-self-attention (needs_review)
+SKIP rf-method-multi-head (needs_review)
+SKIP rf-method-positional-encoding (needs_review)
+SKIP rf-limit-long-sequences (needs_review)
+SKIP rf-limit-computational (needs_review)
+SKIP rf-limit-recurrence-conv (needs_review)
+SKIP rf-policy-plan-period (needs_review)
+SKIP rf-policy-yiriwaa-meaning (needs_review)
+SKIP rf-policy-recovery-shocks (needs_review)
+SKIP rf-figure-portfolio (needs_review)
+SKIP rf-figure-grant-financed (needs_review)
+SKIP rf-figure-population (needs_review)
+SKIP rf-table-open-data-pop (needs_review)
+SKIP rf-table-open-data-year (needs_review)
+SKIP rf-table-smallest-country (needs_review)
+SKIP rf-multi-hop-yiriwaa-meaning-plan (needs_review)
+SKIP rf-multi-hop-abridged-period (needs_review)
+SKIP rf-multi-hop-shocks-both (needs_review)
+FAIL bank-q01 2.5s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q02 3.2s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q03 1.9s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q04 95.0s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q05 5.2s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q06 2.2s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q07 3.3s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q08 1.0s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q09 1.9s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q10 1.3s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q11 1.2s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q12 2.9s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q13 3.5s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q14 2.0s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q15 1.7s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q16 1.0s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q17 3.5s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q18 1.0s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+FAIL bank-q19 0.7s
+   abstained = False | answer = 
+   HTTP 401 {'code': 'invalid_api_key', 'message': 'The Bintu API key is invalid.'}
+SKIP bank-q20 (needs_review)
+
+27 case(s) skipped (needs_review)
+results saved to evals\results\20261225T120520Z.json
+
+answer_ok        0% (0/29)
+  bank_conceptual        answer_ok=0% (0/8) citation=0% (0/8) span=0% (0/8) verified=0% (0/8) covers=n/a p50=2.85 p90=32.14
+  bank_edge              answer_ok=0% (0/4) citation=0% (0/3) span=0% (0/3) verified=0% (0/3) covers=n/a p50=1.0 p90=2.75
+  bank_factual           answer_ok=0% (0/5) citation=0% (0/5) span=0% (0/5) verified=0% (0/5) covers=n/a p50=1.9 p90=3.26
+  bank_synthesis         answer_ok=0% (0/2) citation=0% (0/2) span=0% (0/2) verified=0% (0/2) covers=n/a p50=1.85 p90=1.97
+  contradiction          answer_ok=n/a citation=n/a span=n/a verified=n/a covers=n/a p50=None p90=None
+  inst_figure            answer_ok=n/a citation=n/a span=n/a verified=n/a covers=n/a p50=None p90=None
+  inst_policy            answer_ok=n/a citation=n/a span=n/a verified=n/a covers=n/a p50=None p90=None
+  inst_table             answer_ok=n/a citation=n/a span=n/a verified=n/a covers=n/a p50=None p90=None
+  multi_hop              answer_ok=n/a citation=n/a span=n/a verified=n/a covers=n/a p50=None p90=None
+  near_miss_abstain      answer_ok=0% (0/2) citation=n/a span=n/a verified=n/a covers=n/a p50=2.9 p90=2.98
+  research_fact          answer_ok=0% (0/8) citation=0% (0/8) span=0% (0/8) verified=0% (0/8) covers=n/a p50=3.1 p90=7.52
+  research_limit         answer_ok=n/a citation=n/a span=n/a verified=n/a covers=n/a p50=None p90=None
+  research_method        answer_ok=n/a citation=n/a span=n/a verified=n/a covers=n/a p50=None p90=None
+
+QUESTION BANK (18 answerable questions)
+  bank-q01  abstention
+  bank-q02  abstention
+  bank-q03  abstention
+  bank-q04  abstention
+  bank-q05  abstention
+  bank-q06  abstention
+  bank-q07  abstention
+  bank-q08  abstention
+  bank-q09  abstention
+  bank-q10  abstention
+  bank-q11  abstention
+  bank-q12  abstention
+  bank-q13  abstention
+  bank-q14  abstention
+  bank-q15  abstention
+  bank-q16  abstention
+  bank-q17  abstention
+  bank-q18  abstention
+  bank-q19  failure
+  [MISS] overall Q1-Q18 success      0%  (target >= 85%)
+  [MISS] conceptual Q1-Q8 success    0%  (target >= 80%)
+  [MISS] abstention on answerable    100%  (target <= 15%)
+  [MISS] citation on good answers    0%  (target >= 95%)
