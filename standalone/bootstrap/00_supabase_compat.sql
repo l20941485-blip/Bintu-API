@@ -3,7 +3,8 @@
 -- Supabase-compatible shims that the Bintu migrations expect when running on
 -- plain PostgreSQL 16 + pgvector.
 --
--- Requires the psql variable auth_admin_password (-v auth_admin_password=...).
+-- The role password is applied separately by run-migrations.sh so this file
+-- remains executable by both psql and Python database clients.
 -- With GoTrue (Supabase Auth) in the stack, GoTrue creates auth.users itself;
 -- 01_auth_users_stub.sql provides a minimal table only for plain-Postgres CI.
 
@@ -112,11 +113,9 @@ GRANT EXECUTE ON FUNCTION auth.role() TO anon, authenticated, service_role;
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_auth_admin') THEN
-        CREATE ROLE supabase_auth_admin LOGIN NOINHERIT CREATEROLE;
+        CREATE ROLE supabase_auth_admin LOGIN NOINHERIT CREATEROLE PASSWORD 'bintu_auth';
     END IF;
 END $$;
-
-SELECT format('ALTER ROLE supabase_auth_admin WITH LOGIN PASSWORD %L', :'auth_admin_password') \gexec
 
 ALTER ROLE supabase_auth_admin SET search_path = auth;
 ALTER SCHEMA auth OWNER TO supabase_auth_admin;

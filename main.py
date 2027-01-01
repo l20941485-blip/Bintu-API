@@ -190,7 +190,7 @@ def create_app(settings: Settings | None = None, *, strict_startup: bool = False
                 call_next(request),
                 timeout=app_settings.request_handler_timeout_seconds,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return JSONResponse(
                 status_code=504,
                 content={

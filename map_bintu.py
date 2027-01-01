@@ -1,10 +1,20 @@
-import ast, pathlib, re, collections
+import ast
+import collections
+import pathlib
+import re
+
 root = pathlib.Path("bintu")
+
+
 def read(p): return p.read_text(encoding="utf-8-sig", errors="replace")
+
+
 mods = {}
 for p in root.rglob("*.py"):
-    try: mods[p] = ast.parse(read(p))
-    except SyntaxError as e: print("SKIP", p, e)
+    try:
+        mods[p] = ast.parse(read(p))
+    except SyntaxError as e:
+        print("SKIP", p, e)
 
 print("== PACKAGE IMPORT GRAPH ==")
 g = collections.defaultdict(set)
@@ -12,12 +22,15 @@ for p, t in mods.items():
     src = p.relative_to(root).parts[0].replace(".py", "")
     for n in ast.walk(t):
         names = [n.module] if isinstance(n, ast.ImportFrom) and n.module else []
-        if isinstance(n, ast.Import): names = [a.name for a in n.names]
+        if isinstance(n, ast.Import):
+            names = [a.name for a in n.names]
         for m in names:
             if m.startswith("bintu."):
                 dst = m.split(".")[1]
-                if dst != src: g[src].add(dst)
-for k in sorted(g): print(f"{k:14} -> {', '.join(sorted(g[k]))}")
+                if dst != src:
+                    g[src].add(dst)
+for k in sorted(g):
+    print(f"{k:14} -> {', '.join(sorted(g[k]))}")
 
 print("\n== REST ROUTES ==")
 for p, t in mods.items():
@@ -25,7 +38,7 @@ for p, t in mods.items():
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
             for d in n.decorator_list:
                 if isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in ("get","post","put","delete","patch") and d.args and isinstance(d.args[0], ast.Constant):
-                    print(f"{d.func.attr.upper():6} {str(d.args[0].value):40} {p}:{n.lineno} {n.name}")
+                    print(f"{d.func.attr.upper():6} {d.args[0].value!s:40} {p}:{n.lineno} {n.name}")
 
 print("\n== MCP ACTIONS ==")
 for p in (root/"mcp").glob("*.py"):
@@ -35,13 +48,15 @@ for p in (root/"mcp").glob("*.py"):
 
 print("\n== CLASSES AND FUNCTIONS: rag/ and mcp/assistant.py ==")
 for p in sorted((root/"rag").glob("*.py")) + [root/"mcp"/"assistant.py"]:
-    if p not in mods: continue
+    if p not in mods:
+        continue
     print(f"\n-- {p} --")
     for n in mods[p].body:
         if isinstance(n, ast.ClassDef):
             print(f"class {n.name}  ({n.lineno})")
             for f in n.body:
-                if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)): print(f"    def {f.name}  ({f.lineno})")
+                if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    print(f"    def {f.name}  ({f.lineno})")
         elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
             print(f"def {n.name}  ({n.lineno})")
 
